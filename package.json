@@ -4,7 +4,7 @@
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "format": "biome format --write .",
-    "typecheck": "node web/scripts/make-sentences.ts && tsc -p ."
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

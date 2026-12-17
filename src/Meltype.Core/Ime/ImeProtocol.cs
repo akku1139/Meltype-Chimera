@@ -15,7 +15,7 @@ namespace Meltype.Ime;
 // フロントは state を毎回まるごと置き換え、result をそのまま適用する。表示・時間・番号の出し分けもフロントは決めない。
 // 判断がフロントに残っているのは、ImeTrait.Game・NonText の推測と、TSF の DLL のパスワード欄の判定 (打鍵を Meltype.exe に送らない) だけ。
 // JSON の項目名を変えたら、JSON を読む 6 つのフロント (native/tip/impl/src/protocol/response.rs・linux/fcitx5/meltype.cpp・linux/ibus-engine-meltype・
-// mac/Sources/MeltypeIME/NativeCore.swift・android/app/src/main/kotlin/app/meltype/keyboard/core/ImeJson.kt・tui/meltype-tty) を直す (FrontProtocolTests が突き合わせる)。
+// android/app/src/main/kotlin/app/meltype/keyboard/core/ImeJson.kt・tui/meltype-tty) を直す (FrontProtocolTests が突き合わせる)。
 
 /// <summary>
 /// フロントが送る出来事。種類ごとの型が、その種類に要る値だけを持つ。JSON の type は型の名前。

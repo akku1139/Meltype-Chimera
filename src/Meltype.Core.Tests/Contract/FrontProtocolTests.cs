@@ -57,11 +57,6 @@ public static class FrontProtocolTests
                 "printableAsciiExcept", "kanaKeys", "shortcuts", "vk", "modifiers", "ctrlKeysWhileComposing", "revision", "currentWord", "insertByPaste",
                 "keyReleases", "caretBack"],
             Others: []),
-        new("macOS", "mac/Sources/MeltypeIME/NativeCore.swift", source => source[source.IndexOf("struct ImeOutput", StringComparison.Ordinal)..source.IndexOf("/// libMeltypeNative", StringComparison.Ordinal)],
-            new([], Fields: "let"),
-            Unused: ["version", "handlesInput", "imeOpen", "capture", "printableAscii", "printableAsciiExcept", "kanaKeys", "shortcuts", "vk", "modifiers",
-                "ctrlKeysWhileComposing", "revision", "currentWord", "insertByPaste", "keyReleases", "altKeys"],
-            Others: []),
     ];
 
     [Fact]
