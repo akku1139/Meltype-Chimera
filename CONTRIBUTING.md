@@ -105,14 +105,13 @@ Issue を直す Pull Request を送るつもりの場合は、その Issue の�
 <img src="docs/images/headings/contributing/s01.svg" alt="ソースファイルの先頭の表記" height="40">
 
 
-新しく作ったソースファイルの先頭には、ライセンスと著作権の行を入れてください。
+全てのソースファイルは `GPL-3.0-or-later` と互換性があるライセンスが必要です。
+新しく作ったソースファイルの先頭には、ライセンスヘッダーを入れてください。
 
 ```
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Meltype Contributors
+// Copyright (C) 2026 `git config user.name`
 ```
-
-Pull Request を作ると「license-header」のチェックが確かめます。手元では `node tools/check-license-headers.ts` で確かめられます。
 
 <br>
 

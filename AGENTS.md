@@ -69,11 +69,11 @@
 - 分岐・状態・ルールは追加せず、既存のものを削減して解決する。追加するのは削減で解決できないときだけにする。ルールを追加するなら、リンター (`.editorconfig` の `dotnet_diagnostic`) で強制できるものはリンターで設定する。
 - 同じ機能に複数の経路を作らない。
 - 不具合の原因のある構造の整理は、1 つの機能の中ならそのまま PR にしてよい。
-- 新しいソースファイルの先頭にライセンスと著作権を入れる。著作権の名前は、誰が書いても `Meltype Contributors` にする。
+- 新しいソースファイルの先頭にライセンスヘッダーを入れる。著作者の名前は原則 `git config user.name` の出力にする。
 
 ```
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Meltype Contributors
+// Copyright (C) 2026 `git config user.name`
 ```
 
 ### コメント
