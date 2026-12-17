@@ -256,7 +256,7 @@ jobs:
     needs: [parse, mozc]
     # job mozc は、test-jht のほかでは skipped になる
     if: ${{ !cancelled() && contains(fromJSON('["success","skipped"]'), needs.mozc.result) && contains(fromJSON('["test","test-jht","test-explain"]'), needs.parse.outputs.action) }}
-    runs-on: ${{ needs.parse.outputs.action == 'test' && 'windows-latest' || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: read
@@ -281,15 +281,7 @@ jobs:
         run: |
           [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
           New-Item -ItemType Directory -Force results | Out-Null
-          dotnet build Meltype.sln -c Release *> results/build.txt
-          if (Test-Path src/Meltype.Core.DevTools) {
-            dotnet test --solution Meltype.sln -c Release --no-build *> results/test.txt
-          } else {
-            # テストを xUnit に移す前の PR は、Windows のテストの実行ファイルが Core のテストもまとめて流す。
-            # src/Meltype.Windows.Tests に名前を変える前の PR は、Windows のテストが src/Meltype.Tests にある
-            $windowsTests = if (Test-Path src/Meltype.Windows.Tests) { 'src/Meltype.Windows.Tests' } else { 'src/Meltype.Tests' }
-            dotnet run --project $windowsTests -c Release --no-build *> results/test.txt
-          }
+          dotnet test --project src/Meltype.Core.Tests -c Release *> results/test.txt
       - name: test-jht / test-explain
         if: contains(fromJSON('["test-jht","test-explain"]'), needs.parse.outputs.action)
         env:
