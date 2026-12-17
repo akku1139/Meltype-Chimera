@@ -190,8 +190,6 @@ Windows の必須チェック `test` はダミー配布物でのインストー�
 - `mac` の署名・公証
 - `android-preview` (Android のビルド。手動実行だけ)
 
-`nix` (Nix の flake のビルド) は、Core・設定アプリ・辞書を変えた PR では走らず、main への push で走る。NuGet の PackageReference を変えると main の `nix` が失敗するので、Nix があれば同じ PR で [nix/AGENTS.md](nix/AGENTS.md) の手順で `deps.json` を作り直す。Nix が無ければ作り直さずに出してよい (main で失敗したら、Nix を使う人が直す)。
-
 判定・変換を変更したら、次をテストに追加する。
 
 - 報告された例

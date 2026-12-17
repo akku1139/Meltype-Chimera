@@ -47,7 +47,7 @@ GUI の無いコンソールでは、端末版 `meltype-tty` を使います。[
 
 ## インストール
 
-Ubuntu・Debian は apt で、Fedora と RHEL 9 系は dnf で、Arch Linux は pacman で、NixOS は flake で、fcitx5 を Flatpak で使う環境は Flatpak で入れます。IBus と fcitx5 の両方に入れます (RHEL 9 系は IBus だけ、Flatpak は fcitx5 だけ)。
+Ubuntu・Debian は apt で、Fedora と RHEL 9 系は dnf で、Arch Linux は pacman で、fcitx5 を Flatpak で使う環境は Flatpak で入れます。IBus と fcitx5 の両方に入れます (RHEL 9 系は IBus だけ、Flatpak は fcitx5 だけ)。
 
 以前の版の zip にあった `install.sh` / `uninstall.sh`（後の `*-legacy.sh`）は廃止しました。今後の zip にはインストール・アンインストール用スクリプトを同梱しません。以前のスクリプトで入れた人も、先に外す必要はありません。apt / dnf で入れると、旧スクリプトが配置したファイルはパッケージのものに置き換わり、apt / dnf で外すときにまとめて消えます。
 
@@ -139,52 +139,6 @@ sudo pacman -U ./meltype-<version>-1-x86_64.pkg.tar.zst
 ```
 
 IBus と fcitx5 は依存に入れていないので、使う方 (`ibus` か `fcitx5`) を入れておきます。
-
-<a name="nixos--home-manager"></a>
-
-### NixOS / home-manager
-
-このリポジトリの flake の overlay を当てて、NixOS の `i18n.inputMethod` に足します。overlay は利用者の nixpkgs でビルドするので、nixpkgs は nixos-unstable を使います (安定版の channel では、.NET の式が古くてビルドできないことがあります)。
-
-Mozc と llama.cpp はビルドに 30 分ほどかかるので、ビルド済みのものを Cachix の `meltype` から取れるようにしておきます。
-
-```nix
-# flake.nix の inputs (リリースの版に固定するときは github:meltype/Meltype/v<version>)
-meltype.url = "github:meltype/Meltype";
-```
-
-```nix
-# NixOS の設定
-nixpkgs.overlays = [ inputs.meltype.overlays.default ];
-
-nix.settings = {
-  extra-substituters = [ "https://meltype.cachix.org" ];
-  extra-trusted-public-keys = [ "meltype.cachix.org-1:6ebYVEN5YbzCI65/He8QbjiSzZPI7tkwni3E3kky9ao=" ];
-};
-
-# fcitx5 のとき
-i18n.inputMethod = {
-  enable = true;
-  type = "fcitx5";
-  fcitx5.addons = [ pkgs.fcitx5-meltype ];
-};
-
-# IBus のとき
-i18n.inputMethod = {
-  enable = true;
-  type = "ibus";
-  ibus.engines = [ pkgs.ibus-engines.meltype ];
-};
-```
-
-home-manager では、overlay を当てて、上の fcitx5 のときと同じ `i18n.inputMethod` を書きます。NixOS 以外で Cachix の `meltype` を使うには、`/etc/nix/nix.conf` に次を書いて nix-daemon を再起動します (home-manager の `nix.settings` に書いたものは、nix-daemon の `trusted-users` に入っていないと使われません)。
-
-```
-extra-substituters = https://meltype.cachix.org
-extra-trusted-public-keys = meltype.cachix.org-1:6ebYVEN5YbzCI65/He8QbjiSzZPI7tkwni3E3kky9ao=
-```
-
-NixOS 以外では、home-manager が入れる nixpkgs の fcitx5 で動きます (ディストリビューションの fcitx5 は、Nix で入れたアドオンを読めません)。
 
 <a name="fcitx5-の-flatpak-steamos-など"></a>
 
