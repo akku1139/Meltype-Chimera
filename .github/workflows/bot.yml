@@ -312,17 +312,6 @@ jobs:
           path: results/
           retention-days: 7
 
-  # PR のコードでテスト版の配布物を作る (メンテナーのみ。parse で author_association と SHA を確認済み)。
-  # 配布物は windows.yml だけが作る (Mozc のビルドと Zenzai の同梱をリリースと同じ手順にする)。署名の秘密は渡さない
-  pack:
-    needs: parse
-    if: needs.parse.outputs.action == 'pack'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/windows.yml
-    with:
-      ref: ${{ needs.parse.outputs.sha }}
-
   report:
     needs: [parse, run, pr, pack]
     # キャンセルされた実行は報告しない。concurrency で後の実行にキャンセルされたときは、後の実行が報告する

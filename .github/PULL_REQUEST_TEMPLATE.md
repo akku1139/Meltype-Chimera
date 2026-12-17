@@ -15,8 +15,6 @@
 
 <!-- この変更で動きが変わる環境すべてに x を付けてください。環境によらない変更 (文書・CI など) では、この節を消してください -->
 
-- [ ] Windows (Meltype IME)
-- [ ] Windows (Meltype キーボード)
 - [ ] Linux (fcitx5)
 - [ ] Linux (IBus)
 
@@ -24,7 +22,7 @@
 
 <!-- 当てはまるものに x を付けてください -->
 
-- [ ] `dotnet test --project src/Meltype.Core.Tests` のテストが通る (Windows なら `dotnet test --solution Meltype.sln`)
+- [ ] `dotnet test --project src/Meltype.Core.Tests` のテストが通る
 - [ ] 判定・変換を変えたときは、報告された例と、偽陽性になりそうな似た入力の例をテストに足した
 - [ ] 辞書だけの変更
 - [ ] 実際に打って確かめた (OS とアプリ: )

@@ -34,11 +34,6 @@ const platforms: Record<string, { zip: string; name: string }> = {
     zip: `Meltype-${version}-linux-arm64.zip`,
     name: "linux-arm64",
   },
-  "darwin-arm64": { zip: `Meltype-${version}-mac.zip`, name: "mac" },
-  "win32-x64": {
-    zip: `Meltype-${version}-windows-portable.zip`,
-    name: "windows",
-  },
 };
 const platform = platforms[`${process.platform}-${process.arch}`];
 if (!platform)
@@ -122,7 +117,7 @@ const server = process.platform === "win32" ? "mozc_server.exe" : "mozc_server";
 if (!entries.some((e) => e.name === server)) {
   throw new Error(
     `${tag} の ${platform.zip} の mozc/ に ${server} がありません。` +
-      `main の linux・mac・windows のワークフローの Artifacts の zip から ${server} を取り出し、MELTYPE_MOZC にその場所を入れてください`,
+      `main の linux のワークフローの Artifacts の zip から ${server} を取り出し、MELTYPE_MOZC にその場所を入れてください`,
   );
 }
 
