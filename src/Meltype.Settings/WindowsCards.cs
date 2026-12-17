@@ -13,7 +13,7 @@ using Meltype.Config;
 
 namespace Meltype.SettingsApp;
 
-/// <summary>Windows だけのカード: 動いている Meltype.exe の画面を開くもの (<see cref="AppWindow"/>) と、起動・アンインストール。</summary>
+/// <summary>Windows だけのカード: 動いている Meltype.exe の画面を開くもの (<see cref="AppWindow"/>) と、起動。</summary>
 [SupportedOSPlatform("windows")]
 internal static class WindowsCards
 {
@@ -25,13 +25,12 @@ internal static class WindowsCards
         yield return WindowCard("直した誤判定を報告", AppWindow.Corrections);
     }
 
-    /// <summary>ホームのいちばん下に並べるカード: 終了と、インストール版ならアンインストール (うっかり押さないように、よく使うものから離す)。</summary>
+    /// <summary>ホームのいちばん下に並べるカード</summary>
     public static IEnumerable<Control> Bottom()
     {
         var message = Pages.Message();
         yield return Row("Meltype を終了",
             SettingEditors.Button("終了", () => Exit(message)), message);
-        if (!AppPaths.IsPortable) yield return Uninstall();
     }
 
     /// <summary>
@@ -60,7 +59,7 @@ internal static class WindowsCards
 
     /// <summary>
     /// このフォルダーの Meltype.exe が終わったら、設定アプリも閉じる。終了はどの設定アプリ (スタートメニューから 2 つ開いたとき・単語の登録の窓)
-    /// からも、インストーラーからも届くので、合図を送った設定アプリだけでなく、全部の設定アプリがそれぞれ閉じる。
+    /// からも届くので、合図を送った設定アプリだけでなく、全部の設定アプリがそれぞれ閉じる。
     /// Meltype.exe が動いていなければ (ほかのフォルダーの Meltype.exe が動いている・起動できなかった) 閉じない。画面を開くカードが知らせる。
     /// 管理者として動いている Meltype.exe はプロセスを開いて待てないので、合図の窓が無くなるのを見る。
     /// </summary>
@@ -101,30 +100,11 @@ internal static class WindowsCards
     public static IEnumerable<Control> After(SettingItem item) => item.Property.Name switch
     {
         nameof(Settings.FileLog) => [WindowCard("ログ / 判定理由", AppWindow.Log)],
-        _ when AppPaths.IsPortable => [],
         nameof(Settings.Enabled) => [StartupCard()],
         nameof(Settings.AutoUpdate) => [WindowCard("今すぐ更新を確認", AppWindow.CheckForUpdate, "確認")],
         nameof(Settings.ShowReleaseNotesAfterUpdate) => [WindowCard("リリースノート", AppWindow.ReleaseNotes)],
         _ => [],
     };
-
-    private static Border Uninstall()
-    {
-        var message = Pages.Message();
-        // 確認はアンインストーラーが出す
-        var start = SettingEditors.Button("アンインストール…", () =>
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, Setup.Payload.Uninstaller), ["/UNINSTALL"]) { UseShellExecute = true, WorkingDirectory = Path.GetTempPath() })?.Dispose();
-            }
-            catch (Win32Exception ex)
-            {
-                Pages.Show(message, $"アンインストールを始められませんでした: {ex.Message}\nWindows の「設定」→「アプリ」→「インストールされているアプリ」からアンインストールしてください。", error: true);
-            }
-        });
-        return Row("アンインストール", start, message);
-    }
 
     private static Border StartupCard()
     {

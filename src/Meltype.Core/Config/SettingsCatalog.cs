@@ -25,8 +25,6 @@ public static class SettingsCatalog
         return typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.CanWrite && p.GetCustomAttribute<BrowsableAttribute>()?.Browsable != false)
             .Where(p => p.GetCustomAttribute<PlatformsAttribute>() is not { } platforms || platforms.Platforms.HasFlag(platform))
-            // ポータブル版は Meltype IME を登録しないので、動作モードを選ばせない
-            .Where(p => !AppPaths.IsPortable || p.Name != nameof(Settings.Mode))
             .Select(p => (Property: p, Category: p.GetCustomAttribute<CategoryAttribute>()?.Category ?? ""))
             .GroupBy(p => p.Category)
             .Select(g => (g.Key, (IReadOnlyList<SettingItem>)g.Select(p => new SettingItem(
