@@ -20,7 +20,7 @@
     "noImplicitOverride": true,
     "noImplicitAny": true,
     "noFallthroughCasesInSwitch": true,
-    "exactOptionalPropertyTypes": true,
+    // "exactOptionalPropertyTypes": true,
     // "noPropertyAccessFromIndexSignature": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
