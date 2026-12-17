@@ -28,7 +28,6 @@
 | --- | --- | --- |
 | Windows: Meltype IME (TSF) | `native/tip/` | アプリのプロセスに読み込まれる DLL。名前付きパイプで Meltype.exe (`src/Meltype.Windows/Tip/TipServer.cs`) に JSON を送る |
 | Windows: Meltype キーボード | `src/Meltype.Windows/Keyboard/KeyboardFront.cs` | Meltype.exe の中で `ImeHost` を呼ぶ |
-| macOS | `mac/Sources/MeltypeIME/InputController.swift` | `src/Meltype.Core.CApi` を NativeAOT でビルドした `libMeltypeNative.dylib` を dlopen する |
 | Linux: IBus | `linux/ibus-engine-meltype` | `src/Meltype.Core.CApi` を Linux 向けにビルドした `libMeltypeNative.so` を dlopen する |
 | Linux: fcitx5 | `linux/fcitx5/meltype.cpp` | `libMeltypeNative.so` を dlopen する |
 | 端末 (pty) | `tui/meltype-tty` | 同じフォルダーの `libMeltypeNative.so` を dlopen する。`tui/build.sh` が同梱する |
@@ -105,7 +104,7 @@ OS 間の差分はできるだけ作らない。
 ```bash
 dotnet build Meltype.sln
 
-# コアのテスト（Linux / macOS / Windows どれでも。xUnit）
+# コアのテスト（Linux / Windows どれでも。xUnit）
 dotnet test --project src/Meltype.Core.Tests
 dotnet test --project src/Meltype.Core.Tests --filter-class '*TypingKeysTests' # クラスの名前で絞る (--filter-method でメソッドの名前)
 
@@ -156,7 +155,7 @@ dotnet format whitespace --folder
 pnpm run format
 pnpm run typecheck
 
-# 静的解析（CI は警告が 1 件でもあれば失敗する。EnableWindowsTargeting で Linux / macOS でも Windows 版を検査できる）
+# 静的解析（CI は警告が 1 件でもあれば失敗する。EnableWindowsTargeting で Linux でも Windows 版を検査できる）
 dotnet build Meltype.sln -c Release -p:AnalysisLevel=latest-recommended -p:TreatWarningsAsErrors=true -p:EnableWindowsTargeting=true
 
 # ソースファイルの先頭のライセンス・著作権の表記

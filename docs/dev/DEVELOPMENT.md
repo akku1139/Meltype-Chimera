@@ -95,7 +95,7 @@ dotnet test --project src/Meltype.Core.Tests --filter-class '*TypingKeysTests'  
 
 ### Mac・Linux でのテスト
 
-OS に依存しない部分 (`src/Meltype.Core`) とそのテストは、Mac・Linux でも動きます。.NET 11 SDK を入れて次を実行します。GitHub Actions でも、Ubuntu と macOS で毎回流しています。
+OS に依存しない部分 (`src/Meltype.Core`) とそのテストは、Mac・Linux でも動きます。.NET 11 SDK を入れて次を実行します。GitHub Actions でも、Ubuntu で毎回流しています。
 
 ```bash
 dotnet test --project src/Meltype.Core.Tests                    # すべてのテスト
@@ -253,7 +253,7 @@ Meltype IME は TSF の DLL が入力を受け、名前付きパイプで Meltyp
 
 ### 変更後の確認
 
-文書だけを変更した場合は、相対リンク・見出しへのリンク・図の構文を確認します。[公式サイトのガイド](../../web/scripts/make-guide.ts) に使う `USAGE.md`・`WINDOWS.md`・`MACOS.md`・`LINUX.md` は、`web/` で `pnpm install` の後に `pnpm test` と `pnpm run guide` を実行します。ガイドの生成物はコミットしません。
+文書だけを変更した場合は、相対リンク・見出しへのリンク・図の構文を確認します。[公式サイトのガイド](../../web/scripts/make-guide.ts) に使う `USAGE.md`・`WINDOWS.md`・`LINUX.md` は、`web/` で `pnpm install` の後に `pnpm test` と `pnpm run guide` を実行します。ガイドの生成物はコミットしません。
 
 C# を変更した場合のフォーマットと静的解析は次のとおりです。
 

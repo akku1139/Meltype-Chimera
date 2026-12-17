@@ -17,7 +17,7 @@ pnpm run dev
 
 ## 使い方ガイド
 
-`/guide/` の使い方ガイドは、`docs/` の利用者向けの文書 (`USAGE.md`・`WINDOWS.md`・`MACOS.md`・`LINUX.md`) から `scripts/make-guide.ts` で作ります。中身を変えるときは `docs/` の Markdown を直してください (`public/guide/` は作るたびに作り直すので、コミットしません)。
+`/guide/` の使い方ガイドは、`docs/` の利用者向けの文書 (`USAGE.md`・`WINDOWS.md`・`LINUX.md`) から `scripts/make-guide.ts` で作ります。中身を変えるときは `docs/` の Markdown を直してください (`public/guide/` は作るたびに作り直すので、コミットしません)。
 
 ```bash
 pnpm run guide

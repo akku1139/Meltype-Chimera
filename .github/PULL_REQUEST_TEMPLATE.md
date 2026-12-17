@@ -17,7 +17,6 @@
 
 - [ ] Windows (Meltype IME)
 - [ ] Windows (Meltype キーボード)
-- [ ] macOS
 - [ ] Linux (fcitx5)
 - [ ] Linux (IBus)
 

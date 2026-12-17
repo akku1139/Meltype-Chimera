@@ -13,7 +13,6 @@
 | ゲーム | Windows・Meltype キーボード (GLFW など入力コンテキストを外さないゲーム) | なし | ゲームでは止める。チャット欄が開いたことが分からないので、Meltype キーボードではチャットを打てない (Meltype IME を使う) |
 | ゲーム | Windows・Meltype IME | なし | 英数で始め、利用者が 半角/全角 で日本語にする。Enter・Esc で確定したら英数に戻す |
 | ゲーム | Linux・IBus・fcitx5 | IBus の `focus_in`・fcitx5 の有効化 (下の「Linux」の L1〜L3)。ゲームとは分からない。Wine で動く Windows のゲームは届かない (L7) | ゲームと判定しないので、前のモードのまま |
-| ゲーム | macOS・InputMethodKit | `activateServer:` (下の「macOS」の M1)。ゲームがテキスト入力を始めたときに届くかは未確認。ゲームとは分からない | ゲームと判定しないので、前のモードのまま |
 | ターミナルの vim | すべて | なし | ターミナルなのでコードの行 ([CODE_INPUT.md](CODE_INPUT.md))。英数で通し、利用者が日本語に切り替える。アプリに通した Esc で英数に戻す |
 | 入力欄にフォーカスが入った | すべて | 入力欄に入ったこと | 入力欄ごとに覚えたモード (アプリと要素のクラス名ごと)。覚えていなければ前のモードのまま |
 
@@ -107,29 +106,6 @@ text-input-v3 の `enable` はフォーカスのある入力欄が変わるた�
 | Wine (winewayland) | | L7。キーボードフォーカスを得ると `enable`、失うと `disable`。content type は normal で固定 (`wayland_text_input.c`) | |
 | Unity 2019.4 | L4 (テキストの欄でも) | 接続しない (X11 だけ) | `Input.imeCompositionMode` の既定 (Auto) は「テキストの欄を選んだときだけ IME の入力を有効にする」。Linux のプレイヤーの実装は非公開。プレイヤー (`UnityPlayer.so`) は SDL2 の X11 を同梱し、Wayland の関数を含まない。実測 (2026-12-08、Unity 2019.4.41f2 の Kingdoms and Castles、GNOME Shell 50・IBus、`XMODIFIERS=@im=ibus`): ゲームの名前の欄に打ったキーは英字のまま入り、打っている間、IBus にはどのクライアントからも `FocusIn`・`ProcessKeyEvent` が届かない。新しい版のプレイヤーは未確認 |
 | Unreal (UE5) | 未確認 | 未確認 | Steam Deck で UE 5.7 のゲームが画面キーボードを常に出し、`SDL_ENABLE_SCREEN_KEYBOARD=0` で止めたという報告がある (Unreal Engine フォーラム) |
-
-### macOS
-
-| 経路 | アプリが呼ぶ API | 中継 | Meltype に届く形 | Meltype の対応 |
-| --- | --- | --- | --- | --- |
-| M1 キーを IME に渡さない | first responder を `NSTextInputClient` でないビューにする・`inputContext` で nil を返す・`interpretKeyEvents:` を呼ばない | AppKit・IMK | 未確認 (`deactivateServer:` が来るのか、キーが `handle` に来なくなるだけか)。`activateServer:` はアプリが前面に来たときに呼ばれ、入力欄の選択とは対応しない。フォーカスのある入力欄に `activateServer:` が呼ばれる保証は無く、`handle` は `activateServer:` によらず呼ばれる (fcitx5-macos `src/controller.swift` のコメント)。`deactivateServer:`・`activateServer:` は、`handle` の中でアプリを同期で呼んだときに入れ子で届く (Chromium・Electron でも。ghostface2232/PriType-Swift#15) | `InputController` が `activateServer:` を `focusEntered`、`deactivateServer:` を `focusLeft` として送る |
-| M2 入力ソースを切り替える | `TISSelectInputSource` | TIS | 入力ソースの切り替え | |
-| M3 使える入力ソースを制限する | `NSTextInputContext.allowedInputSourceLocales` (`NSAllRomanInputSourcesLocaleIdentifier` を指定できる) | AppKit | 未確認 | |
-| M4 使える入力ソースを ASCII に限る・Secure Event Input | `TSMSetDocumentProperty` の `kTSMDocumentEnabledInputSourcesPropertyTag` に `TISCreateASCIICapableInputSourceList()` を設定する。パスワードの欄では `EnableSecureEventInput` と組にする | TSM。有効な入力ソースが 1 つだけなら自動で選ばれる (`TextServices.h`) | 入力ソースの切り替え (`kTISNotifySelectedKeyboardInputSourceChanged`)。ASCII の入力ソースが複数あるときに何が起きるかは文書に無く、未確認。Secure Event Input はシステム全体の状態 (`IsSecureEventInputEnabled`・`CGSessionCopyCurrentDictionary` の `kCGSSessionSecureInputPID`)。ほかのアプリの TSM document のプロパティを読む手段は見つからない | 打鍵ごとに `IsSecureEventInputEnabled` と今の入力ソースが ABC かを読み、パスワードの欄としてキーを通す (#1932) |
-| M5 Accessibility のフォーカス | アプリが AX の focused element・role・subrole を出す | Accessibility。フォーカスの移動は `AXObserver` の `kAXFocusedUIElementChangedNotification` (アプリの pid ごとに登録する。AX の信頼が要る) | フォーカスのある要素の role (`AXTextField`・`AXTextArea` など)・subrole (`AXSecureTextField`) | 打鍵ごとに `kAXFocusedUIElementAttribute` の subrole・role を読み、パスワードの欄を判定する。フォーカスの移動の通知は使わない |
-
-| クライアント | 経路 | 根拠 |
-| --- | --- | --- |
-| SDL3 (`SDL_StopTextInput`) | M1 | `SDL_cocoakeyboard.m`: `fieldEdit` を外す |
-| Chromium | M1・M4・M5 | `render_widget_host_view_cocoa.mm` の `-inputContext`: `TEXT_INPUT_TYPE_NONE`・`TEXT_INPUT_TYPE_PASSWORD`・一度パスワードだった欄 (`TEXT_INPUT_FLAG_HAS_BEEN_PASSWORD`) で nil を返す。パスワードの欄では `secure_password_input.mm` の `SetPasswordInputEnabled` で M4 (WebKit の `WebHTMLView.mm` から移したもの)。AX は、VoiceOver などが `AXEnhancedUserInterface` を設定するか `accessibilityRole` を読むまで有効にしない (`chrome_browser_application_mac.mm`)。Electron は `AXManualAccessibility` でも有効になる (`electron_application.mm`) |
-| Firefox | M1・M4 | `nsCocoaWindow.mm` の `SetInputContext`: IME が無効の欄では `EnableIME(false)` で `interpretKeyEvents:` を呼ばない (`TextInputHandler.mm` の `HandleKeyDownEvent`)。パスワードの欄では `SetASCIICapableOnly(true)` で M4 と Secure Event Input。`NotifyIMEOfFocusChangeInGecko` は、ページの中でフォーカスが移ると `[inputContext deactivate]`・`[inputContext activate]` を呼ぶ |
-| LWJGL 版 GLFW (`GLFW_IME`) | M2 | `cocoa_window.m`: 止めると ASCII の入力ソースに、始めると `TISCopyInputSourceForLanguage` (優先言語の入力ソース) に切り替える。Meltype が選ばれるとは限らない |
-| Godot (`window_set_ime_active`) | なし | `display_server_macos.mm`: フラグを立てて `cancelComposition` するだけ |
-| winit (`set_ime_allowed`) | M1 | `winit-appkit/src/view.rs`: `inputContext` は変えず、IME を止めている間は `keyDown` で `interpretKeyEvents:` を呼ばない。止めるときに `discardMarkedText` を呼ぶ |
-| Unity | 未確認 | `Input.imeCompositionMode` の既定 (Auto) は「テキストの欄を選んだときだけ IME の入力を有効にする」。macOS のプレイヤーの実装は非公開 |
-| Unreal (UE5) | 未確認 | |
-| 本家 GLFW | なし | `NSTextInputClient` を常に有効にしている |
-| im-select・macism | M2 | macism は、CJKV の入力ソースへの切り替えが表示だけ変わって効かない macOS の不具合を、一時的なウィンドウを出して回避する |
 
 ### 端末
 
@@ -229,10 +205,6 @@ L5 は、fcitx5 5.1.23 の dbusfrontend で入力コンテキストを作って�
 fcitx.vim を使えば、ノーマルモードでは `keyboard-us` がキーを通し、挿入モードでは Meltype が前のモードで受け持つ。
 <kbd>半角/全角</kbd> (`Zenkaku_Hankaku`) は fcitx5 の既定のトリガーキーなので、Meltype の英数・日本語の切り替えでなく fcitx5 の入力メソッドの切り替えになる。
 
-### macOS
-
-まだ実測していない。
-
 ## Meltype キーボードのチャット欄の判定
 
 Meltype キーボードが、ゲームでチャット欄が開いている間だけキーを受け持ち、閉じている間は移動のキー (WASD) をそのままゲームに通す仕組み。Unity・GLFW のチャット欄は UI Automation・キャレットに出てこない (#2248) ので、W1 を手がかりにする。
@@ -243,7 +215,7 @@ Meltype キーボードが、ゲームでチャット欄が開いている間だ
 
 ゲームかは、Windows のフロントが、実行ファイルの場所 (Steam などのゲームのフォルダー) とウィンドウのクラス (ゲームエンジン) から推測する (`ForegroundTracker.LooksLikeGame`・`IsGameWindowClass`)。設定では変えない。1.8.0-pre.3 までは、設定「全画面アプリでは無効」(既定 ON) が全画面のゲーム (Warframe など) で Meltype を止める。この設定は main で削除された (#1032)。
 
-結び付いたことを送るのは Windows の Meltype キーボードだけで、Windows の Meltype IME・Linux・macOS のフロントエンドは送らない。
+結び付いたことを送るのは Windows の Meltype キーボードだけで、Windows の Meltype IME・Linux のフロントエンドは送らない。
 
 ゲームと判定した入力欄は、ターミナルの性質が付いていても、コードの入力欄 ([CODE_INPUT.md](CODE_INPUT.md)) にしない (`CodeLines.CodeFocusOf`)。
 

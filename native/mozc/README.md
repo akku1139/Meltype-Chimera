@@ -14,12 +14,12 @@ Android では同じプロセス内の Mozc を JNI 経由で使い、1 行の�
 | `MOZC_RELEASE` | 開発の道具 (`src/Meltype.Core.DevTools`) が使う `mozc_server` のリリースのタグ。`node tools/fetch-mozc.ts` がそのリリースの zip から `bin/release/<タグ>/` に取り出す。`mozc.patch` や `MOZC_COMMIT` を変えたら、その変更を含むリリースのタグに上げる。リリースの `mozc.data` はそのリリースのときの語の辞書で作ったもので、`dictionaries/words/` の変更は入っていない (語の辞書を変えたら `build-mozc.sh` でビルドして `MELTYPE_MOZC` に指定する) |
 | `BAZEL_SHA256` | Bazelisk が取得する Bazel の SHA-256。`MOZC_COMMIT` を上げて Mozc の Bazel の版が変わったら、ファイルの先頭のコメントに従って置き換える (無いとビルドが止まる) |
 | `Build-Mozc.ps1` | Mozc を取得してパッチを当て、`mozc_server.exe` と `mozc.data` (下の「Mozc のデータ」) をビルドし、`bin\` にライセンスと一緒に置く |
-| `build-mozc.sh` | 同じことを Linux・macOS で行う (`bin/linux/`・`bin/mac/` に置く) |
+| `build-mozc.sh` | 同じことを Linux で行う (`bin/linux/`・`bin/mac/` に置く) |
 | `make-meltype-dictionary.py` | Meltype の語の辞書 (`dictionaries/words/`) から、Mozc の辞書に無い語を Mozc の辞書の形にする (下の「Mozc のデータ」) |
 | `merge-ut-dictionary.py` | `UT_DICTIONARIES` の Mozc-UT の辞書を取ってきて、Mozc の辞書の形にする (下の「Mozc のデータ」) |
 | `UT_DICTIONARIES` | `mozc.data` に入れる Mozc-UT の辞書の版 (commit と SHA-256) |
 | `MOZC-UT-NOTICE.txt` | Mozc-UT の辞書のライセンスと帰属の表示。`bin\` に置き、配布物で `mozc_server` の隣に同梱する |
-| `bazel-downloader.cfg` | Linux・macOS の Bazel が、GitHub Releases の依存ファイルを公式ミラーからも取得するための設定 |
+| `bazel-downloader.cfg` | Linux の Bazel が、GitHub Releases の依存ファイルを公式ミラーからも取得するための設定 |
 | `tests/` | `merge-ut-dictionary.py`・`make-meltype-dictionary.py` のテスト。本物の Mozc も Mozc-UT の辞書も要らない |
 | `bin\` | ビルドした `mozc_server` と `mozc.data` (Git には入れない)。`Build-Package.ps1` / `Install-Meltype.ps1` が `app\mozc\` に同梱する。`bin/release/` は `tools/fetch-mozc.ts` が取り出したもの |
 
@@ -42,7 +42,7 @@ Mozc のユーザー辞書は、語が 100 語ほど増えるとほかの語が�
 
 | 箇所 | 消すとどうなるか | パッチを使わない方法 |
 | --- | --- | --- |
-| `base/system_util.cc`: プロファイルの場所を環境変数 `MELTYPE_MOZC_PROFILE` で受け取る | Windows のプロファイルは `%LOCALAPPDATA%` 系の `Mozc` に固定で、利用者の Mozc の `user_dictionary.db` を Meltype の語で上書きする | Linux は `HOME`・`XDG_CONFIG_HOME`、macOS は `CFFIXED_USER_HOME` (確かめていない) で分けられる。Windows には無い |
+| `base/system_util.cc`: プロファイルの場所を環境変数 `MELTYPE_MOZC_PROFILE` で受け取る | Windows のプロファイルは `%LOCALAPPDATA%` 系の `Mozc` に固定で、利用者の Mozc の `user_dictionary.db` を Meltype の語で上書きする | Linux は `HOME`・`XDG_CONFIG_HOME` で分けられる。Windows には無い |
 | `ipc/ipc_path_manager.cc`: Windows の IPC のキーにプロファイルの場所を混ぜる | Windows のキーは利用者の SID だけから作られ、名前付きパイプの名前が利用者の Mozc と同じになる | 無い |
 | `ipc/*`: macOS も Unix ソケット (`unix_ipc.cc`) で IPC する | macOS の Mozc は launchd に登録した Mach port (名前は `org.mozc.inputmethod.Japanese.Converter.session` に固定) を使う | launchd に `MachServices` を登録し、Core から Mach の IPC (`mach_msg`) を呼ぶ |
 
@@ -60,7 +60,7 @@ Google 日本語入力は名前 (`googlejapaneseinput.`・`com.google…`) が�
 初回は Mozc の依存関係 (LLVM など約 1 GB) を取得します。
 GitHub Actions では `.github/workflows/windows.yml` の `mozc` ジョブが同じスクリプトでビルドし、`package` ジョブが同梱します。
 
-Linux・macOS では `native/mozc/build-mozc.sh` でビルドします (macOS は Xcode が要る。`mac.yml` の Mac 版のビルドも同じスクリプト)。GitHub Releases の依存ファイルは Bazel の公式ミラー (`mirror.bazel.build`) を先に試し、なければ元の URL から取得します。取得した内容は、依存関係の定義にあるハッシュで Bazel が検証します。
+Linux では `native/mozc/build-mozc.sh` でビルドします。GitHub Releases の依存ファイルは Bazel の公式ミラー (`mirror.bazel.build`) を先に試し、なければ元の URL から取得します。取得した内容は、依存関係の定義にあるハッシュで Bazel が検証します。
 
 Meltype は Mozc に学習させません。Mozc のユーザーデータの場所 (OS ごとの Meltype データフォルダーの `mozc/`) から、Meltype は起動のたびに学習データ (`boundary.db`・`segment.db`) だけを消します。データフォルダーの場所は [共通の使い方](../../docs/USAGE.md#データと学習) を参照してください。
 

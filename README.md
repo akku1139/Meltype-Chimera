@@ -79,7 +79,6 @@ VS Code やターミナルでは英数が基本で、コメントと文字列の
 
 <p align="center">
   <a href="docs/WINDOWS.md"><img src="docs/images/cards/os-windows.svg" alt="Windows" width="30%"></a>
-  <a href="docs/MACOS.md"><img src="docs/images/cards/os-mac.svg" alt="Mac" width="30%"></a>
   <a href="docs/LINUX.md"><img src="docs/images/cards/os-linux.svg" alt="Linux" width="30%"></a>
 </p>
 

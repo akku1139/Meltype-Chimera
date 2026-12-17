@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Mozc の変換サーバー (mozc_server) に mozc.patch を当てて、Linux・macOS 用にビルドする (Windows 版は Build-Mozc.ps1)。
+# Mozc の変換サーバー (mozc_server) に mozc.patch を当てて、Linux 用にビルドする (Windows 版は Build-Mozc.ps1)。
 # Meltype の語の辞書の語と Mozc-UT の辞書 (UT_DICTIONARIES に固定したもの) を足した Mozc のデータ (mozc.data) もビルドする。
 # Core は mozc_server を起動したら mozc.data を読ませる。取ってきた Mozc-UT の辞書は、Mozc を置く場所の ut-dictionaries/ に置いて使い回す。
 #   native/mozc/build-mozc.sh [Mozc を置く場所 (既定: ~/mozc)] [Bazel のディスクキャッシュ]
 # 必要なもの: git、Bazelisk (bazel、環境変数 BAZEL で場所を指定できる)、perl、Python 3.10 以降 (PYTHON で場所を指定できる)、
-# Linux は clang と Mozc の Linux のビルドに要るライブラリ (README.md)、macOS は Xcode。
-# できたもの (mozc_server・mozc.data) は native/mozc/bin/linux/ (macOS は bin/mac/) に置く。
+# Linux は clang と Mozc の Linux のビルドに要るライブラリ (README.md)。
+# できたもの (mozc_server・mozc.data) は native/mozc/bin/linux/ に置く。
 # 環境変数 MELTYPE_WORDS に語の辞書のフォルダー、MELTYPE_MOZC_OUT に置く場所を指定できる
 # (「精度の比較」が main の語の辞書で main の側の mozc.data を作る。core.yml)。
 set -euo pipefail
@@ -18,7 +18,6 @@ cache="${2:-}"
 commit="$(tr -d '[:space:]' < "$here/MOZC_COMMIT")"
 case "$(uname -s)" in
     Linux) platform=linux; bazel_config=oss_linux ;;
-    Darwin) platform=mac; bazel_config=oss_macos ;;
     *) echo "対応していない OS です: $(uname -s)" >&2; exit 1 ;;
 esac
 out="${MELTYPE_MOZC_OUT:-$here/bin/$platform}"
@@ -97,8 +96,6 @@ if [[ -z "$BAZELISK_VERIFY_SHA256" ]]; then
 fi
 export BAZELISK_VERIFY_SHA256
 options=(build //server:mozc_server --config "$bazel_config" --config release_build)
-# 最低の macOS を Meltype.app (mac/Resources/Info.plist の LSMinimumSystemVersion) に合わせる (指定しないと、ビルドした Mac の SDK の版になる)
-if [[ $platform == mac ]]; then options+=(--macos_minimum_os=14.0); fi
 options+=("--downloader_config=$here/bazel-downloader.cfg")
 [[ -n "$cache" ]] && options+=("--disk_cache=$cache")
 "${BAZEL:-bazel}" "${options[@]}"
