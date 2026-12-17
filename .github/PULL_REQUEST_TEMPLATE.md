@@ -30,7 +30,3 @@
 - [ ] 辞書だけの変更
 - [ ] 実際に打って確かめた (OS とアプリ: )
 - [ ] AI を使った (使った部分: ) — 中身を理解し、自分で確かめた。**使ったら必ずチェックしてください** (書かずに AI で作ったものに見える場合はクローズすることがあります) ([AI の利用について](https://github.com/meltype/Meltype/blob/main/CONTRIBUTING.md#ai-の利用について))
-
-## 貢献者ライセンス契約 (CLA)
-
-まだ CLA v2.0 に同意していない方には、bot が全文と同意文をコメントします。同意していただける場合は、その Pull Request に同意文を 1 行だけコメントしてください。一度同意すれば次からは不要です。詳しくは https://github.com/meltype/Meltype/blob/main/CONTRIBUTING.md
