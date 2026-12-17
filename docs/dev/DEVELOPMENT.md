@@ -14,15 +14,12 @@
 | `src/Meltype.Core.CApi/` | Mac・Linux・TTY・Android 版から呼ぶ C の関数 (Meltype.Core を NativeAOT で dylib・so にする) |
 | `tui/` | Linux の pty で動く端末版 (`meltype-tty`、Python) |
 | `android/` | Android のソフトウェアキーボード (Kotlin・JNI・NativeAOT) |
-| `src/Meltype.Settings/` | 設定アプリ (Windows・Mac・Linux 共通、Avalonia)。設定・ユーザー辞書・定型文・学習データ・バックアップ。各 OS のビルドが NativeAOT で同梱する。Windows のインストーラーのウィザードの画面も出す (`SetupWindow`) |
-| `src/Meltype.Setup/`・`src/Meltype.Setup.Core/` | Windows のインストーラー (setup.exe・uninstall.exe。NativeAOT) と、入れる・外す処理 |
+| `src/Meltype.Settings/` | 設定アプリ (Windows・Mac・Linux 共通、Avalonia)。設定・ユーザー辞書・定型文・学習データ・バックアップ。各 OS のビルドが NativeAOT で同梱する。 |
 | `mac/` | Mac 版の IME (Swift、Input Method Kit) |
 | `linux/` | Linux 版 (IBus・fcitx5 のエンジン) |
 | `native/` | Meltype IME (Windows の TSF の DLL)・Mozc (mozc_server)・Zenzai の取得とビルド ([native/mozc/README.md](../../native/mozc/README.md)) |
 | `src/Meltype.Core.Tests/` | 共通部分のテスト (判定・変換ボックス・学習・品質テスト。xUnit)。Mac・Linux でも動く |
 | `src/Meltype.Core.DevTools/` | 共通部分の調査・計測の CLI (`--repro`・`--perf`・`--accuracy` など) と、テストと共有する打鍵の土台 |
-| `src/Meltype.Windows.Tests/` | Windows 版のテスト (xUnit) |
-| `src/Meltype.Windows.DevTools/` | Windows 版の調査・パッケージ作成の CLI (`--tip-e2e`・`--runtime-closure` など) |
 | `dictionaries/words/` | 組み込みの語の辞書 (`表記<Tab>CLASS …<Tab>READING …`。候補辞書・絵文字・分野の辞書など)。形式は `src/Meltype.Core/Libraries/Lexicon/WordDictionary.cs` |
 | `dictionaries/tables/` | 組み込みの表 (読みの一覧・英単語・かな配列など)。形式はファイルごとに違い、`tools/check-dictionaries.ts` が検査する |
 | `tools/` | 辞書の生成と検査 |
@@ -162,55 +159,6 @@ node bots/github/pr-checks.ts compare "$tmp/base.json" "$tmp/current.json" "$tmp
 **よく使う語の判定の変化 (影響範囲の確認)**: 品質テストの例は数百個なので、そこに無い語が変わっても気づけません。
 「精度の比較」は、よく使う語の読み (`dictionaries/tables/readings.txt` をローマ字にしたもの)・英単語 (`dictionaries/tables/english-words.txt`)・日本語の文の中に英単語を入れた入力 (`soredealcoholicwotsukau` など約 550 例) を 1 つずつ打って確定し、main と見え方が変わった語を「結果が変わった例」に出します。
 変わった語が間違いとは限らない (直したかった語は変わって当然) ので期待を持たず、意図しない語が変わっていないかを人が確かめるための参考にします。
-
-## 配布用のパッケージを作る
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Build-Package.ps1
-```
-
-`dist\Meltype\app` にビルド済みのアプリを作り、インストーラーのエンジン ([src/Meltype.Setup](../../src/Meltype.Setup)) に付けてインストーラー `dist\Meltype-test-<日時>-setup.exe` を作ります。ウィザードの画面は設定アプリ (`MeltypeSettings.exe --setup`) が出します。リリースビルドでは版番号を含む `Meltype-<版>-setup.exe` になります。
-新規インストール・アプリ内の自動更新・winget・`Install-Meltype.ps1` は、どれもこのインストーラーで入れます。
-あわせて作る `Meltype-<版>-windows.zip` は、1.6.0 以前の Meltype の自動更新用です (インストーラーと、それを実行するだけの `install.ps1` が入っています)。
-
-先に Mozc (mozc_server) を `native\mozc\bin\` に作っておきます ([native/mozc/README.md](../../native/mozc/README.md))。無ければ `Build-Package.ps1` は止まります。Zenzai (llama-server とモデル) は `Build-Package.ps1` が `native\zenzai\Get-Zenzai.ps1` で取ってきます。
-
-- .NET のランタイムを `app\dotnet` に同梱しているので、使う人の PC に .NET は要りません (`Meltype.exe` がそこを使う: `AppHostDotNetSearch=AppRelative`)
-- 同梱ランタイムを小さくするために、ランタイムから Meltype が使わない部品を削ります
-  1. Meltype.dll が使う型から参照をたどり、要らないアセンブリを削る (`Meltype.Windows.DevTools -- --runtime-closure`)
-  2. 自己診断 (`Meltype.exe --selftest`) を走らせ、実際に読み込まれなかった大きなアセンブリを削る
-  3. もう一度自己診断を走らせ、削りすぎていないことを確かめる (失敗したらインストーラーを作らない)
-- 自己診断は、設定・判定・辞書・変換エンジン・Windows の候補 API・UI Automation・各画面・タスクトレイ・データの保存を、キーボードフックを掛けずに一通り動かします
-- 本体のインストール先は `%LOCALAPPDATA%\Programs\Meltype` で、管理者権限は要りません。Meltype IME の登録・DLL の更新には管理者権限が必要です。配布用のファイルの元は [packaging/](../../packaging/) にあります
-
-インストーラーや Meltype IME の登録を変えたときは、実機で次を確かめます。
-
-- 新しく入れる: Meltype IME の登録 (UAC)、メモ帳などでの入力と変換、Win + Space で Meltype を選べること
-- 前の版 (リリースの setup.exe) からの上書き更新:
-  - 更新の前から開いていたアプリで打てるか、再起動の案内が出るか
-  - 再起動したあとに、入力・変換ができ、設定と学習した辞書が引き継がれているか
-- アンインストール: Meltype IME の登録が外れ、`C:\Program Files\Meltype` が消えるか (使われていた DLL は再起動のあと)
-- ARM64 の PC では、ARM64 のアプリ (メモ帳など)・x64 のアプリ・32 ビットのアプリのそれぞれで打てるか
-
-ポータブル版は次で作れます。
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Build-Package.ps1 -Portable
-```
-
-通常版と分けて `dist\Meltype-test-<日時>-windows-portable.zip` を作ります。リリースビルドでは版番号を含む `Meltype-<版>-windows-portable.zip` になります。ZIPをフォルダーごと展開し、その中の `Meltype.exe` を実行してください。アプリと.NETランタイムを同梱するため、.NET未導入のPCでも起動できます。ユーザーデータは `Meltype.exe` の隣の `data` に保存します。IME登録、自動起動、アプリ内更新は含めません。
-
-### ウイルス対策ソフトの検査
-
-GitHub Actions の配布ジョブは、公開する前に Microsoft Defender の定義を更新し、できたフォルダー・zip・インストーラーを検査します。検出・検査のエラー・Defender が無効のときは、公開を止めます。
-手元で配布するときも、管理者の PowerShell で次を実行してください。
-
-```powershell
-packaging/Scan-WindowsPackage.ps1 -Path @('dist/Meltype', 'dist/Meltype-<version>-setup.exe')
-```
-
-検査は駆除せずに行い、検出した内容をコマンドの出力に残します。検出されたら、対象のファイル・版・ハッシュ・Defender の定義の版を確かめ、誤検知が疑われるときは [Microsoft の審査窓口](https://www.microsoft.com/en-us/wdsi/filesubmission) に出してください。
-検査に通ったことは、その時点の判定で、安全や将来の判定を保証するものではありません。検査に失敗したときの動きは `powershell -NoProfile -File packaging/Test-WindowsPackageScan.ps1` で確かめられます。
 
 ## 動作の仕組み
 
