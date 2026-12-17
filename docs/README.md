@@ -29,7 +29,6 @@ Android はプレビュー版です。Android の APK は、デスクトップ�
 | Mozc (mozc_server)・辞書 (Mozc-UT の辞書を含む) の組み込み | [native/mozc/README.md](../native/mozc/README.md) |
 | 性能計測 | [tools/performance/README.md](../tools/performance/README.md) |
 | ブラウザーでの実 IME テスト | [tools/ime-tests/README.md](../tools/ime-tests/README.md) |
-| 公式サイト・報告フォーム・ガイドの生成 | [web/README.md](../web/README.md) |
 | 版を出す・パッケージマネージャー | [リリース手順](dev/RELEASE.md) |
 | Windows の署名 | [コード署名](CODE-SIGNING.md) / [SignPath のテスト設定](SIGNPATH-SETUP.md) |
 | 貢献・PR・bot の使い方 | [CONTRIBUTING.md](../CONTRIBUTING.md) |
