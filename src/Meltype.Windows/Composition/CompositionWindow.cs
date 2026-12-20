@@ -118,8 +118,7 @@ internal sealed class CompositionWindow : PopupForm
         _hintFont.Dispose();
         _textFont = new Font(_family, 13F * _scale * _monitorScale);
         _candidateFont = new Font(_family, 11F * _scale * _monitorScale);
-        // 案内の文字は小さくしすぎると読めないので、縮めるのは少しだけ
-        _hintFont = new Font(_family, 8.5F * Math.Max(_scale, 0.9F) * _monitorScale);
+        _hintFont = new Font(_family, 8.5F * _scale * _monitorScale);
     }
 
     private CompositionView? _view;
