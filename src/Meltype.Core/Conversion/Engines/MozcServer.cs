@@ -45,10 +45,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
     private IPCPathInfo? _server;
     // 最後につないだ mozc_server のプロセス ID (起動し直したかを見る)
     private uint _attachedProcessId;
-    // 要る DLL が無くて起動できない (Visual C++ のランタイムが無いなど)。起動し直しても同じなので、もう試さない
-    private volatile bool _missingDependency;
-
-    public bool IsInstalled => File.Exists(serverPath) && !_missingDependency;
+    public bool IsInstalled => File.Exists(serverPath);
 
     public int Launches { get; private set; }
 
@@ -70,7 +67,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         }
     }
 
-    private string KeyFile => Path.Combine(profileDirectory, OperatingSystem.IsWindows() ? "session.ipc" : ".session.ipc");
+    private string KeyFile => Path.Combine(profileDirectory, ".session.ipc");
 
     public bool Start() => _server is not null || Connect();
 
@@ -230,7 +227,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
     {
         try
         {
-            return Output.Parser.ParseFrom(OperatingSystem.IsWindows() ? CallPipe(key, input.ToByteArray()) : CallSocket(key, input.ToByteArray()));
+            return Output.Parser.ParseFrom(CallSocket(key, input.ToByteArray()));
         }
         catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or UnauthorizedAccessException or InvalidProtocolBufferException)
         {
@@ -253,25 +250,6 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         return response.ToArray();
     }
 
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static byte[] CallPipe(string key, byte[] request)
-    {
-        using var pipe = new NamedPipeClientStream(".", $"mozc.{key}.session", PipeDirection.InOut, PipeOptions.None, System.Security.Principal.TokenImpersonationLevel.Identification);
-        pipe.Connect(TimeoutMs);
-        pipe.ReadMode = PipeTransmissionMode.Message;
-        pipe.Write(request);
-        using var response = new MemoryStream();
-        var buffer = new byte[16384];
-        do
-        {
-            var read = pipe.ReadAsync(buffer).AsTask();
-            if (!read.Wait(TimeoutMs)) throw new TimeoutException();
-            if (read.Result == 0) break;
-            response.Write(buffer, 0, read.Result);
-        } while (!pipe.IsMessageComplete);
-        return response.ToArray();
-    }
-
     /// <summary>動いている mozc_server につなぐ。無ければ起動してつなぐ。つなげなければ false (理由はログに書く)。</summary>
     private bool Connect()
     {
@@ -287,12 +265,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
             if (_process is { HasExited: true } exited)
             {
                 if (Attach(endForeign: false)) return true;
-                if (OperatingSystem.IsWindows() && IsLoaderFailure(exited.ExitCode))
-                {
-                    _missingDependency = true;
-                    Diagnostics.Log.Warn($"Mozc を起動できません (DLL を読み込めない: 0x{exited.ExitCode:X8}。同梱の Visual C++ のランタイムが無いか壊れている)。漢字に変換できません。");
-                }
-                else Diagnostics.Log.Warn($"Mozc が起動しませんでした (終了コード {exited.ExitCode})。");
+                Diagnostics.Log.Warn($"Mozc が起動しませんでした (終了コード {exited.ExitCode})。");
                 Stop();
                 return false;
             }
@@ -302,9 +275,6 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         Stop();
         return false;
     }
-
-    // STATUS_DLL_NOT_FOUND / STATUS_ENTRYPOINT_NOT_FOUND / STATUS_INVALID_IMAGE_FORMAT (起動のときに DLL を読み込めなかった)
-    private static bool IsLoaderFailure(int exitCode) => exitCode is unchecked((int)0xC0000135) or unchecked((int)0xC0000139) or unchecked((int)0xC000007B);
 
     /// <summary>
     /// キーのファイルの mozc_server が答えればつなぐ。endForeign なら、同梱の mozc_server と違う実行ファイル (更新の前の版が残したもの) を終わらせる
@@ -440,7 +410,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         try
         {
             Directory.CreateDirectory(profileDirectory);
-            _process = OperatingSystem.IsWindows() ? WindowsMozcServer.Start(serverPath, profileDirectory) : StartProcess();
+            _process = StartProcess();
             return true;
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or ArgumentException || Config.DataFile.IsFileError(ex))

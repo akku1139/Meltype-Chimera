@@ -563,14 +563,13 @@ public sealed class Settings
     /// 固定の操作ガイドを出すか。Mac・Android と Meltype IME は、表示を揃える前 (1.5.0) と同じく出さない
     /// (Mac・Android は候補ウィンドウに重なる)。フロントごとの表示を揃えるときは、ここと <see cref="EffectiveModeIndicator"/> を直す。
     /// </summary>
-    public bool ShowsGuide => ShowGuide && !OperatingSystem.IsMacOS() && !IsAndroidHost && !(OperatingSystem.IsWindows() && Mode == InputMode.Tsf);
+    public bool ShowsGuide => ShowGuide && !IsAndroidHost;
 
     /// <summary>
     /// 入力モードを表示するとき。既定は、表示を揃える前 (1.5.0) のフロントごとの既定と同じ:
     /// Meltype キーボードは入力欄に入ったときも、Meltype IME は出さない、Mac・Linux は切り替えたときだけ。
     /// </summary>
     public ModeIndicatorTiming EffectiveModeIndicator => ModeIndicator != ModeIndicatorTiming.Default ? ModeIndicator
-        : OperatingSystem.IsWindows() ? Mode == InputMode.Keyboard ? ModeIndicatorTiming.OnSwitchAndFocus : ModeIndicatorTiming.Never
         : ModeIndicatorTiming.OnSwitch;
 
     /// <summary>変換ボックスをライトの色で出すか。windowsLight は Windows のアプリ モードがライトか (分からなければ null = ダーク)。</summary>
@@ -781,7 +780,7 @@ public sealed class Settings
     {
         if (fileVersion < 8) MigrateToV8(raw);
         if (fileVersion < 9) MigrateToV9(raw);
-        if (fileVersion < 10) MigrateToV10(raw, OperatingSystem.IsWindows(), Mode == InputMode.Keyboard);
+        if (fileVersion < 10) MigrateToV10(raw, Mode == InputMode.Keyboard);
         if (fileVersion < 11) MigrateToV11(raw);
         if (fileVersion < 13) MigrateToV13(raw);
         if (fileVersion < 15) MigrateToV15(raw);
@@ -1105,15 +1104,10 @@ public sealed class Settings
     /// Mac のメニューで表示を OFF にしていたら (MacShowModeIndicator。Mac のフロントが UserDefaults から移す) 出さない。
     /// </summary>
     /// <param name="keyboard">動作モードが Meltype キーボードか。動作モードは全プロファイル共通で、config.json の一番上にだけある。</param>
-    internal static void MigrateToV10(JsonObject values, bool windows, bool keyboard)
+    internal static void MigrateToV10(JsonObject values, bool keyboard)
     {
         var tsf = values.Remove("ShowTsfModeIndicator", out var shown) && shown is JsonValue value && value.TryGetValue<bool>(out var on) && on;
         var macOff = values.Remove("MacShowModeIndicator", out var mac) && mac is JsonValue macValue && macValue.TryGetValue<bool>(out var macOn) && !macOn;
-        if (windows)
-        {
-            if (!keyboard) values[nameof(ModeIndicator)] = (tsf ? ModeIndicatorTiming.OnSwitch : ModeIndicatorTiming.Never).ToString();
-            return;
-        }
         values.Remove(nameof(ModeIndicator));
         if (macOff) values[nameof(ModeIndicator)] = ModeIndicatorTiming.Never.ToString();
     }
@@ -1357,7 +1351,7 @@ public sealed class Settings
         if (version < 10)
         {
             var keyboard = IsKeyboardMode(values);
-            MigrateWithProfiles(values, v => MigrateToV10(v, OperatingSystem.IsWindows(), keyboard));
+            MigrateWithProfiles(values, v => MigrateToV10(v, keyboard));
         }
         if (version < 11) MigrateWithProfiles(values, MigrateToV11);
         if (version < 13) MigrateWithProfiles(values, MigrateToV13);

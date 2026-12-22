@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Meltype.Core の調査・計測の CLI (repro・perf・accuracy など。Program.cs) と、テストと CLI が共有する打鍵の土台 (TypingHarness など)。
-    テスト (Meltype.Core.Tests・Meltype.Windows.Tests) はこのプロジェクトを参照する。
+    テスト (Meltype.Core.Tests) はこのプロジェクトを参照する。
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -16,7 +16,5 @@
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
     <Using Include="Xunit" />
     <InternalsVisibleTo Include="Meltype.Core.Tests" />
-    <InternalsVisibleTo Include="Meltype.Windows.DevTools" />
-    <InternalsVisibleTo Include="Meltype.Windows.Tests" />
   </ItemGroup>
 </Project>

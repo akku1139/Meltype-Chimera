@@ -31,8 +31,6 @@ internal static class Program
     /// </summary>
     private static string JapaneseFont()
     {
-        if (OperatingSystem.IsWindows()) return "Yu Gothic UI";
-        if (OperatingSystem.IsMacOS()) return "Hiragino Sans";
         try
         {
             using var match = Process.Start(new ProcessStartInfo("fc-match", ["--format=%{family[0]}", "sans-serif:lang=ja"]) { RedirectStandardOutput = true })!;
@@ -63,11 +61,6 @@ internal sealed class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            WindowsCards.StartMeltype();
-            WindowsCards.CloseWithMeltype();
-        }
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.MainWindow = new MainWindow(desktop.Args ?? []);
         base.OnFrameworkInitializationCompleted();
     }

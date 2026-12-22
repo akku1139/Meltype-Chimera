@@ -215,7 +215,7 @@ public sealed class MeltypeRuntime : IDisposable
 
     /// <summary>同梱の mozc_server の実行ファイル。</summary>
     internal static string MozcServerPath(string appDirectory) =>
-        Path.Combine(appDirectory, "mozc", OperatingSystem.IsWindows() ? "mozc_server.exe" : "mozc_server");
+        Path.Combine(appDirectory, "mozc", "mozc_server");
 
     /// <summary>
     /// データフォルダーの mozc/ をプロファイルにする mozc_server。Meltype は Mozc に学習させないので、起動のたびに学習データだけを消す。
@@ -280,7 +280,7 @@ public sealed class MeltypeRuntime : IDisposable
         return new SessionParts(Detector, new ConversionService(converter), services)
         {
             // Mac・Linux では判定しない。判定すると、判定中の英字があるときにかなキーで日本語に切り替わらない (#1724)
-            ClassifyDirect = OperatingSystem.IsWindows() ? ClassifyDirect : null,
+            ClassifyDirect = null,
             ReadingOf = readingOf,
             NowPlaying = () => _nowPlaying?.Read(),
             Corrected = corrected,
