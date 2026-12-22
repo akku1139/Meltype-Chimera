@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Meltype Contributors
 #
 # linux/build.sh で組み立てたもの (または Meltype-<版>-linux.zip を展開したフォルダー) を、パッケージの中身として <出力先> の下に並べる。
-# Linux 版の配置はここにだけ書く。build-deb.sh・build-rpm.sh と、ディストリビューションのパッケージ (PKGBUILD など) はこれを呼ぶ。
+# Linux 版の配置はここにだけ書く。ディストリビューションのパッケージ (PKGBUILD など) はこれを呼ぶ。
 # 例外は Nix の fcitx5 のアドオン (nix/fcitx5-meltype) で、fcitx5 のアドオンの決まりの場所に linux/fcitx5/CMakeLists.txt の install() で置く。
 # パッケージ管理の外にファイルを置くインストーラーは廃止したので、利用者に直接実行させない。
 # <出力先> が / なのは、Nix のように --prefix がパッケージ自身の場所のときだけ。

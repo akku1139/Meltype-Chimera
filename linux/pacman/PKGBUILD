@@ -18,7 +18,7 @@ pkgdesc='Japanese input method without the Hankaku/Zenkaku key'
 arch=('x86_64' 'aarch64')
 url='https://github.com/akku1139/Meltype-Chimera'
 license=('GPL-3.0-or-later')
-# 依存の理由は build-deb.sh と同じ: 本体 (NativeAOT)・Mozc (mozc_server) が使う C / C++ のライブラリと zlib、
+# 依存の理由: 本体 (NativeAOT)・Mozc (mozc_server) が使う C / C++ のライブラリと zlib、
 # .NET が実行時に dlopen する ICU、IBus のエンジン (Python と PyGObject)、
 # 設定アプリ (Avalonia) が日本語のフォントを fc-match で探す fontconfig と、dlopen で読む X11 のライブラリ。
 # IBus と fcitx5 はどちらか片方だけで使う人がいるので optdepends にする (IBus の GObject Introspection のデータは ibus に入っている)
