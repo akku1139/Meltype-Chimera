@@ -67,7 +67,6 @@ cat > "$stage/meltype.spec" << 'EOF'
 # 本体とアドオンはビルド済み。rpmbuild の strip や #! の書き換えはしない
 %global __os_install_post %{nil}
 %global target /opt/meltype-chimera
-%global __provides_exclude_from ^%{target}/zenzai/.*$
 %global __requires_exclude ^lib(llama|llama-common|llama-server-impl|mtmd|ggml|ggml-base|ggml-cpu-.*)\\.so
 
 Name: meltype
@@ -114,7 +113,6 @@ pkill -f %{target}/ibus-engine-meltype-chimera > /dev/null 2>&1 || :
 %{target}/libHarfBuzzSharp.so
 %{target}/icon.png
 %{target}/mozc
-%{target}/zenzai
 %{target}/THIRD-PARTY-NOTICES.md
 %license %{target}/LICENSE
 %{_datadir}/ibus/component/meltype-chimera.xml
