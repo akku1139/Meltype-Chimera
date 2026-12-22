@@ -113,7 +113,7 @@ dotnet run -c Release --project src/Meltype.Core.DevTools -- --perf perf.json  #
 `mixed-context-cases.tsv` は、変換ボックスの中の英単語で同音の語が決まる例 (`TypeScriptの型`・`mergeしたら競合`・`pianoを弾く`) と、その対照 (英単語の無い文・英単語が関係ない文) です。どの例も英単語が英語として区切られることを確かめてあります。1 行に「打つキー<Tab>期待する確定結果<Tab>種類」で、種類は技術・ゲーム・日常・対照・表記ゆれです。表記ゆれ (`coffeeを淹れる` / `coffeeを入れる`) の例は、4 列目からほかの正しい表記を書いてあります。`--mixed-context` は、種類ごとに Mozc だけ (A)・Zenzai も使ったとき (B) の Enter で確定した結果の正解率と、Space で変換したときに出てほしい表記が文節ごとに候補の 10 番目以内にある割合 (C) を表にします (B は `MELTYPE_ZENZAI_*` があるときだけ)。
 多くの文の正解率を測るときは、`--jht-batch 1` に「出てほしい文 / 読み」を 1 行ずつ渡します (打ち方を 1 通りだけ試す)。結果の `rank` は、文節ごとに出てほしい表記が候補の何番目にあるかの最大で、候補から選び直せば届くかを数えるのに使えます。
 
-Windows のアプリ本体・Mac / Linux の IME も同じ形で版を出せます (`Meltype.exe --version`、`Meltype.app/.../Meltype --version`、`ibus-engine-meltype --version`)。
+Windows のアプリ本体・Mac / Linux の IME も同じ形で版を出せます (`Meltype.exe --version`、`Meltype.app/.../Meltype --version`、`ibus-engine-meltype-chimera --version`)。
 Windows のアプリ本体は GUI アプリ (WinExe) なので、cmd では版がプロンプトの後に出ます。
 コンソールアプリ (Exe) にすると、エクスプローラーやタスク スケジューラから起動したときにコンソールの窓が一瞬フォーカスを取り、その間に打ったキーが消えるので、WinExe のままにしています。
 

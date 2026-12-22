@@ -80,7 +80,7 @@ InputContext *terminal(Instance *instance, AddonInstance *frontend, ICUUID &uuid
     // foot advertises surrounding text, but a TUI may not supply valid text.
     flags |= CapabilityFlag::SurroundingText;
     ic->setCapabilityFlags(flags);
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "meltype-chimera", true);
     return ic;
 }
 
@@ -193,7 +193,7 @@ bool triggerKeepsCode(Instance *instance, AddonInstance *frontend) {
     frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("Control_L"), true);
     if (!expect(press(frontend, uuid, "Control+space"), "Fcitx trigger enables Meltype")) return false;
     frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("Control_L"), true);
-    if (!expect(instance->inputMethod(ic) == "meltype", "Meltype is selected after the Fcitx trigger")) return false;
+    if (!expect(instance->inputMethod(ic) == "meltype-chimera", "Meltype is selected after the Fcitx trigger")) return false;
     if (!expect(passes(frontend, uuid, "kyouha"), "reactivation forgets the Japanese code line")) return false;
     frontend->call<ITestFrontend::destroyInputContext>(uuid);
     std::cout << "PASS: Fcitx reactivation returns the terminal to code keys\n";
@@ -223,7 +223,7 @@ bool focusOutLeavesClientPreedit(Instance *instance, AddonInstance *frontend) {
     auto *ic = instance->inputContextManager().findByUUID(uuid);
     if (!expect(ic != nullptr, "client preedit input context exists")) return false;
     ic->setCapabilityFlags(CapabilityFlags{CapabilityFlag::ClientUnfocusCommit, CapabilityFlag::Preedit});
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "meltype-chimera", true);
     type(frontend, uuid, "kan");
     if (!expect(ic->inputPanel().clientPreedit().toString() == "かん", "client preedit shows what will be committed: " + ic->inputPanel().clientPreedit().toString())) return false;
     // ここで Meltype が確定すると、testfrontend が期待していない確定として失敗する
@@ -253,7 +253,7 @@ int main() {
         {FCITX5_MELTYPE_BINARY_DIR, FCITX5_SYSTEM_ADDON_DIR}, {"test"});
     char arg0[] = "testterminal";
     char arg1[] = "--disable=all";
-    char arg2[] = "--enable=testfrontend,testui,testim,meltype";
+    char arg2[] = "--enable=testfrontend,testui,testim,meltype-chimera";
     char *argv[] = {arg0, arg1, arg2};
     Instance instance(FCITX_ARRAY_SIZE(argv), argv);
     instance.addonManager().registerDefaultLoader(nullptr);
@@ -261,12 +261,12 @@ int main() {
     dispatcher.attach(&instance.eventLoop());
     dispatcher.schedule([&]() {
         auto *frontend = instance.addonManager().addon("testfrontend");
-        bool loaded = frontend && instance.addonManager().addon("meltype", true);
+        bool loaded = frontend && instance.addonManager().addon("meltype-chimera", true);
         if (loaded) {
             auto group = instance.inputMethodManager().currentGroup();
             group.inputMethodList().clear();
             group.inputMethodList().push_back(InputMethodGroupItem("keyboard-us"));
-            group.inputMethodList().push_back(InputMethodGroupItem("meltype"));
+            group.inputMethodList().push_back(InputMethodGroupItem("meltype-chimera"));
             group.setDefaultInputMethod("");
             instance.inputMethodManager().setGroup(group);
             bool ok = explicitJapaneseWithoutSurrounding(&instance, frontend);

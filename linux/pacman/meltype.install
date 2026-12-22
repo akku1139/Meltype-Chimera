@@ -13,7 +13,7 @@ post_install() {
 
 # 外す前・更新の前: 動いている IBus のエンジンを止める (IBus は次に使うときに新しいものを起動する)
 pre_upgrade() {
-  pkill -f /opt/meltype/ibus-engine-meltype > /dev/null 2>&1 || true
+  pkill -f /opt/meltype-chimera/ibus-engine-meltype-chimera > /dev/null 2>&1 || true
 }
 
 pre_remove() {

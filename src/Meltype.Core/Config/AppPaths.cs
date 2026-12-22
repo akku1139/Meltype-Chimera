@@ -6,7 +6,7 @@ namespace Meltype.Config;
 /// <summary>通常版とポータブル版でデータの保存先を切り替える。</summary>
 public static class AppPaths
 {
-    private const string PortableMarker = "Meltype.portable";
+    private const string PortableMarker = "Meltype-Chimera.portable";
 
     /// <summary>
     /// 設定・学習データ・辞書の保存場所。MELTYPE_DATA_DIR は開発時の上書きに使う。
@@ -24,7 +24,7 @@ public static class AppPaths
     {
         if (overrideDirectory is { Length: > 0 })
             return overrideDirectory;
-        return Path.Combine(localAppDataDirectory, "Meltype");
+        return Path.Combine(localAppDataDirectory, "Meltype-Chimera");
     }
 
     /// <summary>
@@ -39,24 +39,25 @@ public static class AppPaths
 
     public static string WithoutDataDirectory(string text) => text.Replace(DataDirectoryMark, "", StringComparison.Ordinal);
 
-    /// <summary>旧名 (AutoIME) のときの保存場所。</summary>
-    private static string OldDataDirectory =>
-        Path.Combine(LocalAppData, "AutoIME");
+    /// <summary>旧名 (AutoIME・Meltype) のときの保存場所。AutoIME は Meltype の旧名、Meltype は Meltype-Chimera の旧名。</summary>
+    private static IEnumerable<string> OldDataDirectories =>
+        new[] { Path.Combine(LocalAppData, "AutoIME"), Path.Combine(LocalAppData, "Meltype") };
 
     /// <summary>旧名 (AutoIME) の設定・学習データ・ユーザー辞書があれば、新しい保存場所に移す。</summary>
     public static void MigrateFromOldName()
     {
-        try
+        foreach (var oldDataDirectory in OldDataDirectories)
         {
-            if (Directory.Exists(DataDirectory) || !Directory.Exists(OldDataDirectory)) return;
-            Directory.Move(OldDataDirectory, DataDirectory);
-            var oldLog = Path.Combine(DataDirectory, "autoime.log");
-            if (File.Exists(oldLog)) File.Move(oldLog, LogFile, overwrite: true);
-            Diagnostics.Log.Info($"旧名 (AutoIME) の設定と学習データを {DataDirectory} に移しました。");
-        }
-        catch (Exception ex) when (DataFile.IsFileError(ex))
-        {
-            Diagnostics.Log.Warn($"旧名 (AutoIME) の設定と学習データを移せませんでした: {ex.Message}");
+            try
+            {
+                if (Directory.Exists(DataDirectory) || !Directory.Exists(oldDataDirectory)) continue;
+                Directory.Move(oldDataDirectory, DataDirectory);
+                Diagnostics.Log.Info($"旧名 ({Path.GetFileName(oldDataDirectory)}) の設定と学習データを {DataDirectory} に移しました。");
+            }
+            catch (Exception ex) when (DataFile.IsFileError(ex))
+            {
+                Diagnostics.Log.Warn($"旧名 ({Path.GetFileName(oldDataDirectory)}) の設定と学習データを移せませんでした: {ex.Message}");
+            }
         }
     }
 

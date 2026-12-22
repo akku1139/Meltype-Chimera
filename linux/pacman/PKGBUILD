@@ -37,11 +37,11 @@ prepare() {
 }
 
 build() {
-  cmake -S "${MELTYPE_LINUX:?}/fcitx5" -B fcitx5 -DMELTYPE_DIR=/opt/meltype -DCMAKE_BUILD_TYPE=Release
+  cmake -S "${MELTYPE_LINUX:?}/fcitx5" -B fcitx5 -DMELTYPE_DIR=/opt/meltype-chimera -DCMAKE_BUILD_TYPE=Release
   cmake --build fcitx5
-  cp fcitx5/meltype.so Meltype-linux/fcitx5/meltype.so
+  cp fcitx5/meltype-chimera.so Meltype-linux/fcitx5/meltype-chimera.so
 }
 
 package() {
-  "${MELTYPE_LINUX:?}/stage.sh" --meltype-dir /opt/meltype --fcitx5-addondir /usr/lib/fcitx5 Meltype-linux "$pkgdir"
+  "${MELTYPE_LINUX:?}/stage.sh" --meltype-dir /opt/meltype-chimera --fcitx5-addondir /usr/lib/fcitx5 Meltype-linux "$pkgdir"
 }

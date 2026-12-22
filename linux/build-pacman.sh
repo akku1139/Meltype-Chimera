@@ -16,10 +16,10 @@ src="$(cd "${2:-$here/build/Meltype-linux}" && pwd)"
 out="${3:-$here/build}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
-# 版: 指定が無ければ meltype.xml の <version> を使う
+# 版: 指定が無ければ meltype-chimera.xml の <version> を使う
 version="${1:-}"
 if [[ -z "$version" ]]; then
-    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$src/meltype.xml" | head -n 1)"
+    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$src/meltype-chimera.xml" | head -n 1)"
 fi
 version="${version#v}"
 # pacman の版には「-」を使えない。「-」と build-deb.sh の形の「~」を除く (pacman では 1.2.2pre.2 < 1.2.2、1.8.0test.20261214 < 1.8.0)。

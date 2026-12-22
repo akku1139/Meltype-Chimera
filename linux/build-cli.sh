@@ -200,7 +200,7 @@ if [[ $install -eq 1 ]]; then
         exit 1
     fi
     # 同じ版のまま入れ直しても更新として入るように、+dev.<日時> を付ける (同じ版のリリース版よりも新しい扱いになる)
-    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$root/linux/build/Meltype-linux/meltype.xml" | head -n 1)+dev.$(date +%Y%m%d%H%M%S)"
+    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$root/linux/build/Meltype-linux/meltype-chimera.xml" | head -n 1)+dev.$(date +%Y%m%d%H%M%S)"
     case "$distro" in
         apt)
             rm -f "$root"/linux/build/meltype_*.deb

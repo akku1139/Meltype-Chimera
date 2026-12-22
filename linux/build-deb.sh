@@ -11,14 +11,14 @@
 # 必要なもの: dpkg-deb (1.19 以降。--root-owner-group を使うので fakeroot は要らない)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-target=/opt/meltype
+target=/opt/meltype-chimera
 
 src="${2:-$here/build/Meltype-linux}"
 out="${3:-$here/build}"
-# 版: 指定が無ければ meltype.xml の <version> を使う
+# 版: 指定が無ければ meltype-chimera.xml の <version> を使う
 version="${1:-}"
 if [[ -z "$version" ]]; then
-    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$src/meltype.xml" | head -n 1)"
+    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$src/meltype-chimera.xml" | head -n 1)"
 fi
 version="${version#v}"
 # Debian の版の決まり: 1.2.2-pre.2 は 1.2.2 より前なので「~」にする (1.2.2~pre.2 < 1.2.2)。
@@ -52,7 +52,7 @@ root="$stage/root"
 
 echo "== 中身を並べる ($root)"
 "$here/stage.sh" --meltype-dir "$target" --fcitx5-addondir "$addondir" "$src" "$root"
-if [[ -f "$src/fcitx5/meltype.so" ]]; then with_fcitx5=true; else with_fcitx5=false; fi
+if [[ -f "$src/fcitx5/meltype-chimera.so" ]]; then with_fcitx5=true; else with_fcitx5=false; fi
 mkdir -p "$root/usr/share/doc/meltype" "$root/DEBIAN"
 cat > "$root/usr/share/doc/meltype/copyright" << 'EOF'
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
@@ -64,7 +64,7 @@ Copyright: 2026 Yukishiro
 License: GPL-3.0-or-later
  On Debian systems, the full text of the GNU General Public License
  version 3 can be found in /usr/share/common-licenses/GPL-3.
- Third-party components: /opt/meltype/THIRD-PARTY-NOTICES.md
+ Third-party components: /opt/meltype-chimera/THIRD-PARTY-NOTICES.md
 EOF
 find "$root" -type d -exec chmod 755 {} +
 
@@ -109,7 +109,7 @@ cat > "$root/DEBIAN/prerm" << 'EOF'
 set -e
 case "$1" in
     remove|upgrade|deconfigure)
-        pkill -f /opt/meltype/ibus-engine-meltype > /dev/null 2>&1 || true
+        pkill -f /opt/meltype-chimera/ibus-engine-meltype-chimera > /dev/null 2>&1 || true
         ;;
 esac
 exit 0

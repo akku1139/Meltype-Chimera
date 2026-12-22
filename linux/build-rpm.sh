@@ -8,7 +8,7 @@
 #   linux/build-rpm.sh [版] [組み立てたフォルダー] [出力先]
 #   例: linux/build-rpm.sh 1.2.2-pre.2 linux/build/Meltype-linux linux/build
 #   使う人: sudo dnf install ./meltype-1.2.2~pre.2-1.x86_64.rpm / sudo dnf remove meltype
-# fcitx5 のアドオン (fcitx5/meltype.so) は、入れる先のディストリビューションの fcitx5 に対してビルドしたものを置いておく
+# fcitx5 のアドオン (fcitx5/meltype-chimera.so) は、入れる先のディストリビューションの fcitx5 に対してビルドしたものを置いておく
 # (Ubuntu でビルドしたものは fcitx5 の版が違う)。CI は Fedora のコンテナでビルドし直してから、これを実行する。
 # 必要なもの: rpmbuild (Fedora なら rpm-build)
 set -euo pipefail
@@ -16,10 +16,10 @@ here="$(cd "$(dirname "$0")" && pwd)"
 
 src="$(cd "${2:-$here/build/Meltype-linux}" && pwd)"
 out="${3:-$here/build}"
-# 版: 指定が無ければ meltype.xml の <version> を使う
+# 版: 指定が無ければ meltype-chimera.xml の <version> を使う
 version="${1:-}"
 if [[ -z "$version" ]]; then
-    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$src/meltype.xml" | head -n 1)"
+    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$src/meltype-chimera.xml" | head -n 1)"
 fi
 version="${version#v}"
 # rpm の版には「-」を使えない。build-deb.sh と同じく「~」にする (rpm でも 1.2.2~pre.2 < 1.2.2)
@@ -43,7 +43,7 @@ case "$machine" in
     b700) arch=aarch64 ;;
     *) echo "libMeltypeNative.so の CPU が分かりません (e_machine: $machine)" >&2; exit 1 ;;
 esac
-if [[ -f "$src/fcitx5/meltype.so" ]]; then
+if [[ -f "$src/fcitx5/meltype-chimera.so" ]]; then
     with_fcitx5=1
 else
     echo "fcitx5 のアドオンが無いので、IBus だけのパッケージにします。"
@@ -66,7 +66,7 @@ cat > "$stage/meltype.spec" << 'EOF'
 %global _build_id_links none
 # 本体とアドオンはビルド済み。rpmbuild の strip や #! の書き換えはしない
 %global __os_install_post %{nil}
-%global target /opt/meltype
+%global target /opt/meltype-chimera
 %global __provides_exclude_from ^%{target}/zenzai/.*$
 %global __requires_exclude ^lib(llama|llama-common|llama-server-impl|mtmd|ggml|ggml-base|ggml-cpu-.*)\\.so
 
@@ -102,14 +102,14 @@ echo "Meltype を入れました。ログアウトしてログインし直して
 
 # 外す前・更新の前: 動いている IBus のエンジンを止める (IBus は次に使うときに新しいものを起動する)
 %preun
-pkill -f %{target}/ibus-engine-meltype > /dev/null 2>&1 || :
+pkill -f %{target}/ibus-engine-meltype-chimera > /dev/null 2>&1 || :
 
 # 設定と学習データ (~/.local/share/Meltype) は人ごとのものなので消さない
 %files
 %dir %{target}
 %{target}/libMeltypeNative.so
-%{target}/ibus-engine-meltype
-%{target}/meltype-settings
+%{target}/ibus-engine-meltype-chimera
+%{target}/meltype-chimera-settings
 %{target}/libSkiaSharp.so
 %{target}/libHarfBuzzSharp.so
 %{target}/icon.png
@@ -117,15 +117,15 @@ pkill -f %{target}/ibus-engine-meltype > /dev/null 2>&1 || :
 %{target}/zenzai
 %{target}/THIRD-PARTY-NOTICES.md
 %license %{target}/LICENSE
-%{_datadir}/ibus/component/meltype.xml
-%{_bindir}/meltype-settings
-%{_datadir}/applications/ibus-setup-meltype.desktop
+%{_datadir}/ibus/component/meltype-chimera.xml
+%{_bindir}/meltype-chimera-settings
+%{_datadir}/applications/ibus-setup-meltype-chimera.desktop
 
 %if %{with_fcitx5}
 %files fcitx5
-%{_libdir}/fcitx5/meltype.so
-%{_datadir}/fcitx5/addon/meltype.conf
-%{_datadir}/fcitx5/inputmethod/meltype.conf
+%{_libdir}/fcitx5/meltype-chimera.so
+%{_datadir}/fcitx5/addon/meltype-chimera.conf
+%{_datadir}/fcitx5/inputmethod/meltype-chimera.conf
 %endif
 EOF
 

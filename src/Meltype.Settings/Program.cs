@@ -18,7 +18,7 @@ internal static class Program
     {
         // OS の設定 (GNOME の入力ソースなど) から開くと、標準エラー出力はどこにも残らない
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-            CrashLog.Write($"Meltype の設定 {ProjectInfo.WithCommit(ProjectInfo.CoreVersion)}", e.ExceptionObject);
+            CrashLog.Write($"Meltype-Chimera の設定 {ProjectInfo.WithCommit(ProjectInfo.CoreVersion)}", e.ExceptionObject);
         FamilylessFonts.Exclude();
         return AppBuilder.Configure(() => new App()).UsePlatformDetect()
             .With(new FontManagerOptions { DefaultFamilyName = JapaneseFont() })
@@ -51,7 +51,7 @@ internal sealed class App : Application
 {
     public override void Initialize()
     {
-        Name = "Meltype";
+        Name = "Meltype-Chimera";
         // UseSystemFontOnWindows: 既定のフォントを Segoe UI にしない (Segoe UI に漢字が無い。JapaneseFont を参照)
         // ワークアラウンド: FluentAvalonia 3.1.0 は、PreferSystemTheme・PreferUserAccentColor で Linux の OS の設定を gsettings で読み、gsettings が無いと起動時に例外を投げる (GUI の無い環境など)。
         // ライト / ダークは Avalonia の既定 (RequestedThemeVariant = Default) で OS に合わせる。アクセントの色は OS ではなく Meltype の水色にする

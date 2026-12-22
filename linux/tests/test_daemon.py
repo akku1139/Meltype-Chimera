@@ -106,7 +106,7 @@ class PrivateDaemonTests(unittest.TestCase):
         cls.bus = IBus.Bus()
         cls.wait_for(cls.bus.is_connected, "private IBus connection")
         cls.product = cls.start_process("packaged Meltype", [
-            sys.executable, str(cls.package / "ibus-engine-meltype")])
+            sys.executable, str(cls.package / "ibus-engine-meltype-chimera")])
 
         cls.context = cls.bus.create_input_context("meltype-private-synthetic-client")
         if cls.context is None:
@@ -606,7 +606,7 @@ def main():
         package = args.package.resolve(strict=True)
     except FileNotFoundError:
         parser.error("package directory does not exist")
-    for relative in ("ibus-engine-meltype", "libMeltypeNative.so", "mozc/mozc_server"):
+    for relative in ("ibus-engine-meltype-chimera", "libMeltypeNative.so", "mozc/mozc_server"):
         if not (package / relative).is_file():
             parser.error("package is missing " + relative)
     PrivateDaemonTests.package = package

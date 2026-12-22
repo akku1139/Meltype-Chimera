@@ -129,7 +129,7 @@ sudo pacman -Syu meltype
 以前の版の zip のファイルを手で置いていた・`install.sh` で入れていたときは、pacman がファイルの衝突で止まります。そのときは、次のコマンドでパッケージのファイルに置き換えます。
 
 ```bash
-sudo pacman -Syu --overwrite '/opt/meltype/*,/usr/bin/meltype-settings,/usr/share/applications/ibus-setup-meltype.desktop,/usr/share/ibus/component/meltype.xml,/usr/lib/fcitx5/meltype.so,/usr/share/fcitx5/*/meltype.conf' meltype
+sudo pacman -Syu --overwrite '/opt/meltype-chimera/*,/usr/bin/meltype-chimera-settings,/usr/share/applications/ibus-setup-meltype-chimera.desktop,/usr/share/ibus/component/meltype-chimera.xml,/usr/lib/fcitx5/meltype-chimera.so,/usr/share/fcitx5/*/meltype-chimera.conf' meltype
 ```
 
 リポジトリを登録せずに入れるときは、[Releases](https://github.com/meltype/Meltype/releases/latest) から `meltype-<version>-1-x86_64.pkg.tar.zst` をダウンロードして、次のコマンドでインストールします。
@@ -228,11 +228,11 @@ IBus で動かないときは、端末で次を実行してから操作すると
 ```bash
 ibus restart
 sleep 2
-pkill -f ibus-engine-meltype || true
-/opt/meltype/ibus-engine-meltype
+pkill -f ibus-engine-meltype-chimera || true
+/opt/meltype-chimera/ibus-engine-meltype-chimera
 ```
 
-「Meltype」が開かないときは、`~/.local/share/Meltype/crash.log` (Flatpak は `~/.var/app/org.fcitx.Fcitx5/data/Meltype/crash.log`) の内容を送ってください。
+「Meltype」が開かないときは、`~/.local/share/Meltype-Chimera/crash.log` (Flatpak は `~/.var/app/org.fcitx.Fcitx5/data/Meltype-Chimera/crash.log`) の内容を送ってください。
 
 fcitx5 では、ログアウト・ログイン後も動かなければ、fcitx5 の設定に Meltype が追加されているか、IBus と fcitx5 を同時に使っていないかを確かめてください。
 

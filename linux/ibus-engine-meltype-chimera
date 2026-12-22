@@ -5,8 +5,8 @@
 # Meltype の Linux 版 (IBus の入力エンジン)。IBus から読んだ事実 (キー・キャレットの前後の文字・入力欄の種類) を
 # 本体 (libMeltypeNative.so の ImeHost) に渡し、返ってきた指示 (確定・変換中の表示・候補・入力モードの表示) を入力欄に出す。
 # 入力モードとモードを切り替えるキーの意味は本体が決めるので、ここでは持たない。漢字変換は Mozc (mozc_server) を本体が呼ぶ。
-#   ibus-engine-meltype --ibus   IBus から起動されるとき (コンポーネントの <exec>)
-#   ibus-engine-meltype --version  版だけを出して終わる
+#   ibus-engine-meltype-chimera --ibus   IBus から起動されるとき (コンポーネントの <exec>)
+#   ibus-engine-meltype-chimera --version  版だけを出して終わる
 import ctypes
 import json
 import os
@@ -359,7 +359,7 @@ class MeltypeEngine(IBus.Engine):
     def do_property_activate(self, prop_name, state):
         if prop_name == "settings":
             try:
-                subprocess.Popen([os.path.join(HERE, "meltype-settings")])
+                subprocess.Popen([os.path.join(HERE, "meltype-chimera-settings")])
             except OSError as error:
                 print(f"Meltype: 設定画面を開けませんでした: {error}", file=sys.stderr)
 

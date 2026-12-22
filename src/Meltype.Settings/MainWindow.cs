@@ -67,7 +67,7 @@ internal sealed class MainWindow : Window
 
     public MainWindow(string[] args)
     {
-        Title = "Meltype";
+        Title = "Meltype-Chimera";
         // 大きさは指定せず Avalonia の既定に任せる。固定すると、拡大率が高い画面で作業領域に入らない (#3105)
         MinWidth = 640;
         MinHeight = 400;
@@ -160,12 +160,12 @@ internal sealed class MainWindow : Window
     }
 
     /// <summary>
-    /// 入力プレビュー: 変えた設定を、入力している Meltype でそのまま試す欄。ページの外に置くので、ページを移っても打った文章が残る。
+    /// 入力プレビュー: 変えた設定を、入力している Meltype-Chimera でそのまま試す欄。ページの外に置くので、ページを移っても打った文章が残る。
     /// 設定アプリの中で入力の本体 (ImeHost) を動かさない: OS の IME とキーを取り合い、候補の表示も本物と別に描くことになる。
     /// </summary>
     private static Border Preview()
     {
-        var text = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 72, PlaceholderText = "Meltype でここに打つと、今の設定を試せます (変えた設定は 1 秒ほどで反映します)" };
+        var text = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 72, PlaceholderText = "Meltype-Chimera でここに打つと、今の設定を試せます (変えた設定は 1 秒ほどで反映します)" };
         AutomationProperties.SetName(text, "入力プレビュー");
         var header = new DockPanel();
         // 入力欄にフォーカスを戻さない: 戻すと、fcitx5 では変換中の文字が、消した後の入力欄に確定する
@@ -181,7 +181,7 @@ internal sealed class MainWindow : Window
     private static StackPanel Brand()
     {
         var logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeSettings/Assets/icon.png"))), Width = 28, Height = 28 };
-        var name = new TextBlock { Text = "Meltype", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var name = new TextBlock { Text = "Meltype-Chimera", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         return new StackPanel
         {
             Orientation = Orientation.Horizontal,

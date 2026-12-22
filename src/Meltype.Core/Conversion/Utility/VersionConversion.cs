@@ -48,6 +48,7 @@ internal sealed class VersionConversion : IUtilityConversion
     {
         ["fcitx5"] = "fcitx5",
         ["ibus-engine-meltype"] = "IBus",
+        ["ibus-engine-meltype-chimera"] = "IBus",
         ["meltype-tty"] = "端末",
     }.ToFrozenDictionary();
 
