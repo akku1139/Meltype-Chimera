@@ -8,3 +8,5 @@
 鯖主	CLASS NOUN	READING さばぬし
 # Zenzai が 決しておく にする (Mozc だけなら 消しておく)
 消しておく	CLASS VERB_GODAN_K	READING けしておく
+# Issue #2976: Zenzai が あごでは絵を追う にする (Mozc だけなら 顎で蠅を追う。この語が無いと、Mozc も 追った の形は 顎では絵を追った にする)
+顎で蠅を追う	CLASS VERB_GODAN_W	READING あごではえをおう
