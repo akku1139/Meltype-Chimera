@@ -39,7 +39,7 @@ class IntegrationTests(unittest.TestCase):
             "ModeIndicator": "OnSwitchAndFocus", "AltKeysSwitchKeyboard": True, "SettingsVersion": 10}),
             encoding="utf-8")
         loader = importlib.machinery.SourceFileLoader(
-            "meltype_integration_product", str(cls.package / "ibus-engine-meltype"))
+            "meltype_integration_product", str(cls.package / "ibus-engine-meltype-chimera"))
         spec = importlib.util.spec_from_loader(loader.name, loader)
         cls.product = importlib.util.module_from_spec(spec)
         loader.exec_module(cls.product)

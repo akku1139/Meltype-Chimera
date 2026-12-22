@@ -27,7 +27,7 @@ modules:
     build-commands:
       - cmake -S fcitx5 -B build -DMELTYPE_DIR=${FLATPAK_DEST}/lib/meltype -DCMAKE_BUILD_TYPE=Release
       - cmake --build build
-      - cp build/meltype.so Meltype-linux/fcitx5/meltype.so
+      - cp build/meltype-chimera.so Meltype-linux/fcitx5/meltype-chimera.so
       - ./stage.sh --prefix ${FLATPAK_DEST} --meltype-dir ${FLATPAK_DEST}/lib/meltype --fcitx5-addondir ${FLATPAK_DEST}/lib/fcitx5
         Meltype-linux /
     sources:

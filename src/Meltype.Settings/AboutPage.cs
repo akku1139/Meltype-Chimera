@@ -8,12 +8,12 @@ using Meltype.Config;
 namespace Meltype.SettingsApp;
 
 /// <summary>
-/// 設定アプリを開いて最初に出すページ。上に Meltype の有効 / 一時停止と動作モード (分類「Meltype」の設定)、
+/// 設定アプリを開いて最初に出すページ。上に Meltype-Chimera の有効 / 一時停止と動作モード (分類「Meltype」の設定)、
 /// 下に版 (ライセンスの全文は別の窓) と、データフォルダー (設定・辞書・学習データの置き場所) を開くボタン。
 /// </summary>
 internal static class AboutPage
 {
-    public const string Title = "Meltype";
+    public const string Title = "Meltype-Chimera";
 
     public static Control Build(Window owner, SettingsStore store, Control settings)
     {
@@ -33,7 +33,7 @@ internal static class AboutPage
             settings,
             .. home,
             Pages.Card(
-                Pages.Heading($"Meltype {ProjectInfo.WithCommit(ProjectInfo.CoreVersion)}"),
+                Pages.Heading($"Meltype-Chimera {ProjectInfo.WithCommit(ProjectInfo.CoreVersion)}"),
                 Pages.Hint("Copyright (C) 2026 雪代 / Yukishiro。GNU GPL v3 以降で配布する無保証のソフトウェアです。"),
                 Pages.Row(source, SettingEditors.Button("ライセンス…", async () => await Pages.Popup(owner, "ライセンス", 640, Pages.Layout("ライセンス", "", License()))))),
             Pages.Card(
@@ -73,7 +73,7 @@ internal static class AboutPage
         });
         return Pages.Card(
             Pages.Heading("不具合の報告・提案"),
-            Pages.Hint("Meltype の版と実行環境を入れた、GitHub の報告の画面を開きます。"),
+            Pages.Hint("Meltype-Chimera の版と実行環境を入れた、GitHub の報告の画面を開きます。"),
             Pages.Row(open),
             message);
     }

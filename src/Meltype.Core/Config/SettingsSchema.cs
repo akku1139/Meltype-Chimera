@@ -16,7 +16,7 @@ namespace Meltype.Config;
 /// <summary>
 /// config.json の JSON Schema。config.json と同じフォルダーに config.schema.json として書き、config.json の "$schema" から指す
 /// (Mac・Linux 版で config.json を手で書くとき、エディターが補完・説明・値の検査を出す)。
-/// Linux 版の設定画面 (linux/meltype-settings) も、この schema から画面を組み立てる。
+/// Linux 版の設定画面 (linux/meltype-chimera-settings) も、この schema から画面を組み立てる。
 /// Settings の型と、設定画面に出す名前・説明・分類 (DisplayName・Description・Category) から、起動のたびに作る。
 /// </summary>
 internal static class SettingsSchema

@@ -50,7 +50,7 @@ class LinuxImeRunnerTests(unittest.TestCase):
     def test_rejects_incomplete_product_instead_of_using_a_test_double(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / "ibus-engine-meltype").write_text("engine")
+            (root / "ibus-engine-meltype-chimera").write_text("engine")
             with self.assertRaisesRegex(RuntimeError, "libMeltypeNative.so"):
                 runner.package_files(root)
             (root / "libMeltypeNative.so").write_bytes(b"native")

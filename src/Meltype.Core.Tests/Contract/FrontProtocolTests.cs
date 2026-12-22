@@ -33,7 +33,7 @@ public static class FrontProtocolTests
             Unused: ["version", "handlesInput", "imeOpen", "printableAscii", "printableAsciiExcept", "kanaKeys", "shortcuts", "vk", "modifiers",
                 "ctrlKeysWhileComposing", "revision", "currentWord", "insertByPaste", "keyReleases", "colors"],
             Others: []),
-        new("IBus", "linux/ibus-engine-meltype", source => source, new(["get"], Index: true),
+        new("IBus", "linux/ibus-engine-meltype-chimera", source => source, new(["get"], Index: true),
             Unused: ["version", "handlesInput", "imeOpen", "printableAscii", "printableAsciiExcept", "kanaKeys", "shortcuts", "vk", "modifiers",
                 "ctrlKeysWhileComposing", "revision", "currentWord", "insertByPaste", "keyReleases", "colors"],
             // 送る入力欄の事実

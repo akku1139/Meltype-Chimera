@@ -97,7 +97,7 @@ public static class VersionConversionTests
     {
         // Linux のフロントは、Core を読み込んだプロセスのコマンドラインで分かる
         Assert.Equal("fcitx5", VersionConversion.LinuxFrontOf(["/usr/bin/fcitx5", "-d"]));
-        Assert.Equal("IBus", VersionConversion.LinuxFrontOf(["python3", "/opt/meltype/ibus-engine-meltype", "--ibus"]));
+        Assert.Equal("IBus", VersionConversion.LinuxFrontOf(["python3", "/opt/meltype-chimera/ibus-engine-meltype-chimera", "--ibus"]));
         Assert.Equal("端末", VersionConversion.LinuxFrontOf(["/usr/bin/python3", "/home/u/Meltype-tty/meltype-tty"]));
         Assert.Null(VersionConversion.LinuxFrontOf(["python3", "src/Meltype.Core.CApi/tests/test-native-boundaries.py", "libMeltypeNative.so"]));
     }

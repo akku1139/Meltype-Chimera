@@ -24,7 +24,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PRODUCT_FILES = ("ibus-engine-meltype", "libMeltypeNative.so", "mozc/mozc_server")
+PRODUCT_FILES = ("ibus-engine-meltype-chimera", "libMeltypeNative.so", "mozc/mozc_server")
 KEYS = {"Return", "space", "Escape", "BackSpace", "Tab", "Shift+Tab", "Shift+Return",
         "Left", "Right", "Up", "Down", "Home", "End", "ctrl+a"}
 SETTINGS = {"LiveConversion": False, "LearningEnabled": False, "SpaceAroundEnglish": False,
@@ -280,7 +280,7 @@ def session(playwright_args):
             GLib, IBus = ibus_api()
             bus = IBus.Bus()
             wait_for(bus.is_connected, "private IBus connection", check)
-            product = start("meltype", [sys.executable, str(files["ibus-engine-meltype"])])
+            product = start("meltype", [sys.executable, str(files["ibus-engine-meltype-chimera"])])
             wait_for(lambda: any(e.get_name() == "meltype" for e in bus.list_active_engines()),
                      "product engine registration", check)
             runtime = {"version": 1, "ibusAddress": address, "daemonPid": daemon.pid, "productPid": product.pid}

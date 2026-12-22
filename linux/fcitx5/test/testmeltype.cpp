@@ -41,32 +41,32 @@ void typeKeys(AddonInstance *frontend, ICUUID uuid, const std::string &keys) {
 void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
     dispatcher->schedule([dispatcher, instance]() {
         auto *frontend = instance->addonManager().addon("testfrontend");
-        FCITX_ASSERT(instance->addonManager().addon("meltype", true)) << "Meltype のアドオンを読めません";
-        // fcitx5 の設定ツールで Meltype の設定を開くと、設定画面 (meltype-settings) を起動する
-        const auto *entry = instance->inputMethodManager().entry("meltype");
+        FCITX_ASSERT(instance->addonManager().addon("meltype-chimera", true)) << "Meltype のアドオンを読めません";
+        // fcitx5 の設定ツールで Meltype の設定を開くと、設定画面 (meltype-chimera-settings) を起動する
+        const auto *entry = instance->inputMethodManager().entry("meltype-chimera");
         FCITX_ASSERT(entry && entry->isConfigurable());
         RawConfig description;
-        instance->inputMethodEngine("meltype")->getConfigForInputMethod(*entry)->dumpDescription(description);
+        instance->inputMethodEngine("meltype-chimera")->getConfigForInputMethod(*entry)->dumpDescription(description);
         FCITX_ASSERT(description.valueByPath("MeltypeConfig/Settings/Type") &&
                      *description.valueByPath("MeltypeConfig/Settings/Type") == "External");
         const auto *command = description.valueByPath("MeltypeConfig/Settings/External");
-        FCITX_ASSERT(command && stringutils::endsWith(*command, "/meltype-settings")) << (command ? *command : "");
+        FCITX_ASSERT(command && stringutils::endsWith(*command, "/meltype-chimera-settings")) << (command ? *command : "");
         auto group = instance->inputMethodManager().currentGroup();
         group.inputMethodList().clear();
         group.inputMethodList().push_back(InputMethodGroupItem("keyboard-us"));
-        group.inputMethodList().push_back(InputMethodGroupItem("meltype"));
+        group.inputMethodList().push_back(InputMethodGroupItem("meltype-chimera"));
         group.setDefaultInputMethod("");
         instance->inputMethodManager().setGroup(group);
         auto uuid = frontend->call<ITestFrontend::createInputContext>("testapp");
         auto *ic = instance->inputContextManager().findByUUID(uuid);
         FCITX_ASSERT(ic);
         ic->focusIn();
-        instance->setCurrentInputMethod(ic, "meltype", true);
-        FCITX_ASSERT(instance->inputMethod(ic) == "meltype");
+        instance->setCurrentInputMethod(ic, "meltype-chimera", true);
+        FCITX_ASSERT(instance->inputMethod(ic) == "meltype-chimera");
         // トレイのメニューに、設定画面を開く項目がある
         auto actions = ic->statusArea().actions(StatusGroup::InputMethod);
         FCITX_ASSERT(std::any_of(actions.begin(), actions.end(),
-                                 [](Action *action) { return action->name() == "meltype-settings"; }));
+                                 [](Action *action) { return action->name() == "meltype-chimera-settings"; }));
 
         // ローマ字の日本語 (Mozc が無いのでひらがなのまま確定)
         frontend->call<ITestFrontend::pushCommitExpectation>("にほんご");
@@ -108,7 +108,7 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
             auto *sensitive = instance->inputContextManager().findByUUID(sensitiveUuid);
             sensitive->setCapabilityFlags(CapabilityFlags{CapabilityFlag::Sensitive});
             sensitive->focusIn();
-            instance->setCurrentInputMethod(sensitive, "meltype", true);
+            instance->setCurrentInputMethod(sensitive, "meltype-chimera", true);
             FCITX_ASSERT(frontend->call<ITestFrontend::sendKeyEvent>(sensitiveUuid, Key("n"), false) == composes) << program;
             FCITX_ASSERT(sensitive->inputPanel().preedit().empty() != composes) << program;
             if (composes) frontend->call<ITestFrontend::pushCommitExpectation>("ん");
@@ -169,7 +169,7 @@ int main() {
     FCITX_ASSERT(setenv("MELTYPE_DATA_DIR", data, 1) == 0);
     char arg0[] = "testmeltype";
     char arg1[] = "--disable=all";
-    char arg2[] = "--enable=testfrontend,testui,testim,keyboard,meltype";
+    char arg2[] = "--enable=testfrontend,testui,testim,keyboard,meltype-chimera";
     char *argv[] = {arg0, arg1, arg2};
     fcitx::Log::setLogRule("default=5");
     Instance instance(FCITX_ARRAY_SIZE(argv), argv);

@@ -68,7 +68,7 @@ bool manualProposal(Instance *instance, AddonInstance *frontend) {
     auto flags = ic->capabilityFlags();
     flags |= CapabilityFlag::Preedit;
     ic->setCapabilityFlags(flags);
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "meltype-chimera", true);
     type(frontend, uuid, "google");
     if (!expect(ic->inputPanel().clientPreedit().toString() == "ごおgぇ", "手動判定では勝手に英字へ変えない")) return false;
     const auto hint = ic->inputPanel().auxDown().toString();
@@ -91,13 +91,13 @@ bool compositionGuides(Instance *instance, AddonInstance *frontend, bool showGui
     const auto uuid = frontend->call<ITestFrontend::createInputContext>("testapp");
     auto *ic = instance->inputContextManager().findByUUID(uuid);
     if (!expect(ic != nullptr, "通常入力の入力欄を作れる")) return false;
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "meltype-chimera", true);
     type(frontend, uuid, "nihongo");
     if (!expect(ic->inputPanel().preedit().toString() == "にほんご", "ガイド設定によらず入力文字を表示する")) return false;
     const auto typingHint = ic->inputPanel().auxDown().toString();
-    // 固定ガイドを隠しても、打ったキーは出す
-    if (!expect((typingHint.find("F7 カタカナ") != std::string::npos) == showGuide && typingHint.rfind("nihongo", 0) == 0,
-        showGuide ? "入力中の固定ガイドを表示する" : "入力中の固定ガイドを隠す")) return false;
+    // 打っている間は固定の操作ガイドを出さない (#3)。打ったキーは出す。
+    if (!expect(typingHint.find("F7 カタカナ") == std::string::npos && typingHint.rfind("nihongo", 0) == 0,
+        "入力中の固定ガイドを出さない")) return false;
     press(frontend, uuid, "space");
     if (!expect(ic->inputPanel().candidateList() != nullptr, "ガイド設定によらず変換候補を表示する")) return false;
     const auto convertingHint = ic->inputPanel().auxDown().toString();
@@ -122,7 +122,7 @@ bool verticalCandidates(Instance *instance, AddonInstance *frontend) {
     auto flags = ic->capabilityFlags();
     flags |= CapabilityFlag::Preedit;
     ic->setCapabilityFlags(flags);
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "meltype-chimera", true);
     type(frontend, uuid, "kawa");
     press(frontend, uuid, "space");
     const auto list = ic->inputPanel().candidateList();
@@ -142,7 +142,7 @@ bool spellingProposal(Instance *instance, AddonInstance *frontend) {
     const auto uuid = frontend->call<ITestFrontend::createInputContext>("testapp");
     auto *ic = instance->inputContextManager().findByUUID(uuid);
     if (!expect(ic != nullptr, "訂正提案の入力欄を作れる")) return false;
-    instance->setCurrentInputMethod(ic, "meltype", true);
+    instance->setCurrentInputMethod(ic, "meltype-chimera", true);
     type(frontend, uuid, "buresureddo");
     if (!expect(ic->inputPanel().preedit().toString() == "ぶれすれっど", "訂正前の文字を表示する")) return false;
     if (!expect(ic->inputPanel().auxDown().toString() == "buresureddo　もしかして: ブレスレット　<Tab>で修正", "実際の辞書の訂正提案だけを表示する: " + ic->inputPanel().auxDown().toString())) return false;
@@ -171,7 +171,7 @@ int main(int argc, char *args[]) {
         {FCITX5_MELTYPE_BINARY_DIR, FCITX5_SYSTEM_ADDON_DIR}, {"test"});
     char arg0[] = "testpopup";
     char arg1[] = "--disable=all";
-    char arg2[] = "--enable=testfrontend,testui,testim,meltype";
+    char arg2[] = "--enable=testfrontend,testui,testim,meltype-chimera";
     char *argv[] = {arg0, arg1, arg2};
     Instance instance(FCITX_ARRAY_SIZE(argv), argv);
     instance.addonManager().registerDefaultLoader(nullptr);
@@ -180,11 +180,11 @@ int main(int argc, char *args[]) {
     int result = 1;
     dispatcher.schedule([&]() {
         auto *frontend = instance.addonManager().addon("testfrontend");
-        if (frontend && instance.addonManager().addon("meltype", true)) {
+        if (frontend && instance.addonManager().addon("meltype-chimera", true)) {
             auto group = instance.inputMethodManager().currentGroup();
             group.inputMethodList().clear();
             group.inputMethodList().push_back(InputMethodGroupItem("keyboard-us"));
-            group.inputMethodList().push_back(InputMethodGroupItem("meltype"));
+            group.inputMethodList().push_back(InputMethodGroupItem("meltype-chimera"));
             group.setDefaultInputMethod("");
             instance.inputMethodManager().setGroup(group);
             bool ok = guideTest ? compositionGuides(&instance, frontend, true)

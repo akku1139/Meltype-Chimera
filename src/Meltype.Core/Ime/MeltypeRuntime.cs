@@ -96,10 +96,9 @@ public sealed class MeltypeRuntime : IDisposable
         }, null, SettingsFile.CheckInterval, SettingsFile.CheckInterval);
     }
 
-    /// <summary>既定の保存場所 (<see cref="AppPaths.DataDirectory"/>) で作る。旧名 (AutoIME) の保存場所があれば、先に移す。</summary>
+    /// <summary>既定の保存場所 (<see cref="AppPaths.DataDirectory"/>) で作る。</summary>
     public static MeltypeRuntime OpenDefault(LearningSaves? saves = null)
     {
-        AppPaths.MigrateFromOldName();
         return new MeltypeRuntime(AppPaths.DataDirectory, nowPlaying: true, saves);
     }
 

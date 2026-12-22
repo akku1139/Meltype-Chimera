@@ -45,7 +45,7 @@
 #include <fcitx/userinterfacemanager.h>
 
 #ifndef MELTYPE_DIR
-#define MELTYPE_DIR "/opt/meltype"
+#define MELTYPE_DIR "/opt/meltype-chimera"
 #endif
 
 namespace {
@@ -57,7 +57,7 @@ constexpr int ImeVersion = 1;
 constexpr size_t BeforeLength = 4000;
 constexpr size_t AfterLength = 20;
 
-// libMeltypeNative.so と設定画面 (meltype-settings) を入れた場所
+// libMeltypeNative.so と設定画面 (meltype-chimera-settings) を入れた場所
 std::string meltypeDir() {
     const char *dir = std::getenv("MELTYPE_DIR");
     return dir && *dir ? dir : MELTYPE_DIR;
@@ -65,7 +65,7 @@ std::string meltypeDir() {
 
 // fcitx5 の設定ツールは、External の項目が 1 つだけの設定を開くと、その項目のプログラムを直接起動する
 FCITX_CONFIGURATION(MeltypeConfig,
-                    fcitx::ExternalOption settings{this, "Settings", "設定", meltypeDir() + "/meltype-settings"};);
+                    fcitx::ExternalOption settings{this, "Settings", "設定", meltypeDir() + "/meltype-chimera-settings"};);
 
 // ---- 本体 (libMeltypeNative.so) ----
 
@@ -305,7 +305,7 @@ std::string quote(const std::string &text) {
 
 const char *boolean(bool value) { return value ? "true" : "false"; }
 
-// ---- キー: 文字の無いキー → 本体が使う Windows の仮想キーコード (ibus-engine-meltype と同じ)。文字を入力するキーは文字だけを渡す ----
+// ---- キー: 文字の無いキー → 本体が使う Windows の仮想キーコード (ibus-engine-meltype-chimera と同じ)。文字を入力するキーは文字だけを渡す ----
 
 int specialKey(fcitx::KeySym sym) {
     // F13〜F24 (切り替えキーに登録したときだけ本体が使う。CapsLock のロックを切り替えずに CapsLock の位置で切り替えるには、CapsLock を割り当て直す)
@@ -451,8 +451,8 @@ public:
         instance_->inputContextManager().registerProperty("meltypeState", &factory_);
         settingsAction_.setShortText("Meltype の設定…");
         settingsAction_.connect<fcitx::SimpleAction::Activated>(
-            [](fcitx::InputContext *) { fcitx::startProcess({meltypeDir() + "/meltype-settings"}); });
-        instance_->userInterfaceManager().registerAction("meltype-settings", &settingsAction_);
+            [](fcitx::InputContext *) { fcitx::startProcess({meltypeDir() + "/meltype-chimera-settings"}); });
+        instance_->userInterfaceManager().registerAction("meltype-chimera-settings", &settingsAction_);
     }
 
     ~MeltypeEngine() override {
