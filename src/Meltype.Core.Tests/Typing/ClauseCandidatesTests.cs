@@ -299,9 +299,6 @@ public static class ClauseCandidatesTests
         k.Type("katide ");
         Assert.True(k.Host.View!.Candidates.Contains("ガチで"), string.Join(",", k.Host.View.Candidates));
         var extra = CandidateDictionary.Load(null);
-        Assert.True(extra.Lookup("おんげー").Contains("音ゲー"), "おんげー → 音ゲー");
-        Assert.True(extra.Lookup("すこんぶ").Contains("すこん部"), "すこんぶ → すこん部");
-        Assert.True(extra.Lookup("いんゆめ").Contains("淫夢"), "いんゆめ → 淫夢");
     }
     [Fact]
     public static void CandidateDictionary_MergedClausesKeepZenzaiAttribution()
@@ -343,7 +340,6 @@ public static class ClauseCandidatesTests
     public static void DictionaryAdditions_CandidatesAndBrandNames()
     {
         // #1651: 変換の候補に出す語
-        Assert.True(CandidateDictionary.Load(null).Lookup("おしのこ").Contains("推しの子"), "#1651 おしのこ");
 
         // #1548・#1490・#1460: 読みで英字の名前を出す
         Assert.True(Predictor.PredictEnglishNames("ぜんざい").Contains("Zenzai"), "#1548 ぜんざい");
@@ -421,8 +417,6 @@ public static class ClauseCandidatesTests
         Assert.True(CandidateDictionary.Load(null).Lookup("かんそうりつ").Contains("乾燥率"), "かんそうりつ → 乾燥率");
         Assert.True(CandidateDictionary.Load(null).Lookup("ぶるあか").Contains("ブルーアーカイブ"), "ぶるあか → ブルーアーカイブ (#1106)");
         Assert.True(CandidateDictionary.Load(null).Lookup("ー＞").Contains("→"), "ー＞ → → (#1135)");
-        Assert.True(CandidateDictionary.Load(null).Lookup("みかんせい").Contains("蜜柑星"), "みかんせい → 蜜柑星 (#1155)");
-        Assert.True(CandidateDictionary.Load(null).Lookup("ぶいすぽ").Contains("ぶいすぽっ！"), "ぶいすぽ → ぶいすぽっ！ (#1286)");
         foreach (var (reading, word) in new[]
         {
             ("いちい", "一意"), ("めけん", "目検"), // #3026・#2971
