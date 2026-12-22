@@ -22,7 +22,7 @@ if [[ -z "$version" ]]; then
     version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$src/meltype-chimera.xml" | head -n 1)"
 fi
 version="${version#v}"
-# pacman の版には「-」を使えない。「-」と build-deb.sh の形の「~」を除く (pacman では 1.2.2pre.2 < 1.2.2、1.8.0test.20261214 < 1.8.0)。
+# pacman の版には「-」を使えない。「-」と「~」を除く (pacman では 1.2.2pre.2 < 1.2.2、1.8.0test.20261214 < 1.8.0)。
 # 「.」や「_」に置き換えると、pacman では 1.2.2.pre.2 > 1.2.2 になる
 pkgver="${version//[-~]/}"
 if [[ ! "$pkgver" =~ ^[0-9][A-Za-z0-9.+_]*$ ]]; then

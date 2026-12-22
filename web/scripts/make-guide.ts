@@ -40,7 +40,7 @@ export function rewriteUrl(url: string): string {
   const page = PAGES.find((p) => p.file === path);
   if (page) return pageUrl(page.slug) + suffix;
   if (path.startsWith("images/")) return `/guide/${path}`;
-  // ほかの文書・ソース (../README.md・../linux/build-deb.sh など) は GitHub で開く
+  // ほかの文書・ソース (../README.md・../linux/stage.sh など) は GitHub で開く
   return repo + posix.normalize(posix.join("docs", path)) + suffix;
 }
 

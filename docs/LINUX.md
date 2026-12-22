@@ -39,7 +39,7 @@ Linux 版のインストール・設定・困ったときの説明です。IBus 
 - glibc 2.34 以降、ICU。IBus は Python 3.9 以降と PyGObject も使います (パッケージから入れると依存関係も入ります)
 - 入力の仕組みが IBus (GNOME、Ubuntu の標準) か fcitx5 (KDE など) のもの
 
-fcitx5 のアドオンは、`.deb` は Ubuntu 24.04 の fcitx5 5.1、`.rpm` は Fedora 44 の fcitx5 5.1、Arch Linux のパッケージはリリースした時点の Arch Linux の fcitx5、Flatpak はリリースした時点の Flathub の fcitx5 で作っています。版が大きく違う fcitx5 では動かないことがあります。
+fcitx5 のアドオンは、Arch Linux のパッケージはリリースした時点の Arch Linux の fcitx5 で作っています。版が大きく違う fcitx5 では動かないことがあります。
 
 GUI の無いコンソールでは、端末版 `meltype-tty` を使います。[TTY.md](TTY.md) を見てください。
 
@@ -47,67 +47,9 @@ GUI の無いコンソールでは、端末版 `meltype-tty` を使います。[
 
 ## インストール
 
-Ubuntu・Debian は apt で、Fedora と RHEL 9 系は dnf で、Arch Linux は pacman で、fcitx5 を Flatpak で使う環境は Flatpak で入れます。IBus と fcitx5 の両方に入れます (RHEL 9 系は IBus だけ、Flatpak は fcitx5 だけ)。
+Arch Linux は pacman で入れます。ほかのディストリビューションは zip を展開して使います (下の「ほかのディストリビューション」)。
 
 以前の版の zip にあった `install.sh` / `uninstall.sh`（後の `*-legacy.sh`）は廃止しました。今後の zip にはインストール・アンインストール用スクリプトを同梱しません。以前のスクリプトで入れた人も、先に外す必要はありません。apt / dnf で入れると、旧スクリプトが配置したファイルはパッケージのものに置き換わり、apt / dnf で外すときにまとめて消えます。
-
-<a name="ubuntu--debian"></a>
-
-### Ubuntu / Debian
-
-apt リポジトリから入れると、以後 `sudo apt update && sudo apt upgrade` で更新できます。初回だけ、公開鍵とリポジトリを登録します。
-
-```bash
-sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://pkg.meltype.moe/apt/meltype-archive-key.asc | sudo tee /etc/apt/keyrings/meltype-archive-key.asc >/dev/null
-sudo chmod 0644 /etc/apt/keyrings/meltype-archive-key.asc
-sudo tee /etc/apt/sources.list.d/meltype.sources >/dev/null <<'EOF'
-Types: deb
-URIs: https://pkg.meltype.moe/apt
-Suites: stable
-Components: main
-Architectures: amd64 arm64
-Signed-By: /etc/apt/keyrings/meltype-archive-key.asc
-EOF
-sudo apt update
-sudo apt install meltype
-```
-
-リポジトリを登録せずに入れるときは、[Releases](https://github.com/meltype/Meltype/releases/latest) から CPU に合う `.deb` (x86_64 は `meltype_<version>_amd64.deb`、ARM64 は `meltype_<version>_arm64.deb`) をダウンロードして、次のコマンドでインストールします。
-
-```bash
-sudo apt install ./meltype_<version>_amd64.deb
-```
-
-IBus の部品は「おすすめ」なので、ふつうは一緒に入ります。
-
-<a name="fedora"></a>
-
-### Fedora
-
-dnf リポジトリから入れると、以後 `sudo dnf upgrade` で更新できます。初回だけ、リポジトリを登録します (公開鍵は最初のインストールのときに確認を求められます)。
-
-```bash
-sudo dnf config-manager addrepo --from-repofile=https://pkg.meltype.moe/rpm/meltype.repo
-sudo dnf install meltype
-```
-
-AlmaLinux 9・Rocky Linux 9 などの RHEL 9 系では、リポジトリを次のコマンドで登録します。
-
-```bash
-sudo dnf install dnf-plugins-core
-sudo dnf config-manager --add-repo https://pkg.meltype.moe/rpm/meltype.repo
-sudo dnf install meltype
-```
-
-fcitx5 のアドオンは別のパッケージ `meltype-fcitx5` です。fcitx5 が入っていれば、dnf が `meltype` と一緒に入れます。
-
-リポジトリを登録せずに入れるときは、[Releases](https://github.com/meltype/Meltype/releases/latest) から CPU に合う `.rpm` (x86_64 は `meltype-<version>-1.x86_64.rpm`、ARM64 は `meltype-<version>-1.aarch64.rpm`) をダウンロードして、次のコマンドでインストールします。fcitx5 で使うときは、`meltype-fcitx5-<version>-1.x86_64.rpm` も一緒に入れます。
-
-```bash
-sudo dnf install ./meltype-<version>-1.x86_64.rpm
-sudo dnf install ./meltype-<version>-1.x86_64.rpm ./meltype-fcitx5-<version>-1.x86_64.rpm  # fcitx5 で使うとき
-```
 
 <a name="arch-linux"></a>
 
@@ -140,45 +82,13 @@ sudo pacman -U ./meltype-<version>-1-x86_64.pkg.tar.zst
 
 IBus と fcitx5 は依存に入れていないので、使う方 (`ibus` か `fcitx5`) を入れておきます。
 
-<a name="fcitx5-の-flatpak-steamos-など"></a>
-
-### fcitx5 の Flatpak (SteamOS など)
-
-Flathub の fcitx5 (`org.fcitx.Fcitx5`) を使う環境では、fcitx5 の Flatpak の extension `org.fcitx.Fcitx5.Addon.Meltype` を入れます。Flatpak のリポジトリから入れると、以後 `flatpak update` で更新できます。初回だけ、リポジトリを登録します。
-
-```bash
-flatpak install flathub org.fcitx.Fcitx5  # fcitx5 の Flatpak をまだ入れていなければ
-flatpak remote-add --if-not-exists meltype https://pkg.meltype.moe/flatpak/meltype.flatpakrepo
-flatpak install meltype org.fcitx.Fcitx5.Addon.Meltype
-```
-
-リポジトリを登録せずに入れるときは、[Releases](https://github.com/meltype/Meltype/releases/latest) から CPU に合う `.flatpak` (x86_64 は `meltype-<version>-x86_64.flatpak`、ARM64 は `meltype-<version>-aarch64.flatpak`) をダウンロードして、次のコマンドでインストールします。この入れ方では `flatpak update` で更新されません。
-
-```bash
-flatpak install ./meltype-<version>-x86_64.flatpak
-```
-
-Meltype は fcitx5 の Flatpak のサンドボックスの中で動きます。ほかの入れ方と次の点が違います。
-
-- アプリの一覧に「Meltype」は出ません。設定は、fcitx5 のトレイのメニューの「Meltype の設定…」か、fcitx5 の設定の Meltype の「設定」で開きます
-- 設定と学習データは `~/.var/app/org.fcitx.Fcitx5/data/Meltype` にあります。ほかの入れ方の Meltype (`~/.local/share/Meltype`) とは共有しません
-- `config.json` の `"ZenzaiServerPath"`・`"ZenzaiModelPath"` には、サンドボックスの中から見える場所 (`~/.var/app/org.fcitx.Fcitx5/` の下など) を書きます
-
 <a name="以前の-url-で登録した人"></a>
 
 ### 以前の URL で登録した人
 
 リポジトリの URL が `https://yksr-melt.github.io/Meltype/` から `https://pkg.meltype.moe/` に変わりました。以前の URL のままだと更新が届かないので、一度だけ次のコマンドで書き換えます。公開鍵は変わっていません。
 
-```bash
-# Ubuntu / Debian
-sudo sed -i 's#yksr-melt.github.io/Meltype#pkg.meltype.moe#' /etc/apt/sources.list.d/meltype.sources
-sudo apt update && sudo apt upgrade
-
-# Fedora・RHEL 9 系
-sudo sed -i 's#yksr-melt.github.io/Meltype#pkg.meltype.moe#' /etc/yum.repos.d/meltype.repo
-sudo dnf upgrade --refresh
-```
+(pacman の人は、pacman.conf の Server を書き換えて `sudo pacman -Syu` してください)
 
 <a name="ほかのディストリビューション"></a>
 
