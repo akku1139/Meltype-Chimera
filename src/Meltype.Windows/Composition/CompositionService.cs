@@ -38,8 +38,14 @@ internal sealed class CompositionService : IDisposable
         }
     }
 
-    private void OnPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) =>
-        _textScalePercent = ReadTextScalePercent();
+    // 変わったときだけログに出す (「テキストのサイズ」を変えたときにこの通知が届くことを、ログで確かめられるように)
+    private void OnPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        var percent = ReadTextScalePercent();
+        if (percent == _textScalePercent) return;
+        _textScalePercent = percent;
+        Diagnostics.Log.Info($"Windows のテキストのサイズ: {percent}% (変換ボックスと候補の倍率)");
+    }
 
     private readonly Control _invoker;
     private readonly CompositionWindow _window = new();
