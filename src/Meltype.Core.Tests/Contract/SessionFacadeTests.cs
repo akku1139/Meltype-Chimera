@@ -497,7 +497,7 @@ public static class SessionFacadeTests
         var typing = Type(session, "decis", "I made ")[^1];
         Assert.True(typing.View?.Predictions?.Contains("decision") == true, string.Join(",", typing.View?.Predictions ?? []));
         Assert.Equal("Tab 予測の候補を選ぶ", typing.View!.ContextHint, "予測の選択案内は固定の操作一覧と分けて返す");
-        Assert.Equal("Tab 予測の候補を選ぶ" + Guide("　Space 変換　←→ 文節　Enter 確定　F7 カタカナ　F10 英字"), typing.View.Hint, "従来の予測の案内は変えない");
+        Assert.Equal("Tab 予測の候補を選ぶ", typing.View.Hint, "予測変換の浮動ウィンドウでは固定の操作ガイドを出さない (#3)");
         Assert.True(typing.View.Suggestion is null, "予測の案内は書き間違いの修正ではない");
         Assert.True(typing.ToJson(null, null).Contains("\"candidates\":{\"items\":[\"") && typing.ToJson(null, null).Contains("\"selected\":-1,"), typing.ToJson(null, null));
         var tab = session.HandleKey(VirtualKeys.Tab, null, false, false, false, false, "I made ");
@@ -510,7 +510,7 @@ public static class SessionFacadeTests
         Assert.Equal(-1, back.View?.SelectedPrediction, "Shift+Tab で前に戻る (最初の前は選ばない状態)");
         var kana = session.HandleKey(VirtualKeys.F6, null, false, false, false, false).View!;
         Assert.True(kana.ContextHint is null, "予測を出さない表示では固定の操作一覧だけに戻る");
-        Assert.Equal(Guide("Space/Tab 変換　←→ 文節　Enter 確定　F7 カタカナ　F10 英字"), kana.Hint);
+        Assert.Equal("", kana.Hint);
         var converting = session.HandleKey(VirtualKeys.Space, null, false, false, false, false).View!;
         Assert.True(converting.Converting && converting.ContextHint is null, "変換中の固定の操作一覧は文脈の案内に含めない");
         Assert.Equal(Guide("←→ 文節　Space/↓ 候補　1〜9 選択　Shift+←→ 区切り　Enter 確定　Esc 戻る"), converting.Hint);
@@ -710,8 +710,8 @@ public static class SessionFacadeTests
             var guide = settings.ShowsGuide;
             var session = new TestSession(() => settings, services: new CompositionServices { Predictor = new Predictor(null, null, null) });
             var typing = Type(session, "decis", "I made ")[^1];
-            Assert.Equal(guide ? "Tab 予測の候補を選ぶ　Space 変換　←→ 文節　Enter 確定　F7 カタカナ　F10 英字" : "Tab 予測の候補を選ぶ", typing.View!.Hint,
-                "ガイドを出さない設定では文脈の案内だけ");
+            Assert.Equal("Tab 予測の候補を選ぶ", typing.View!.Hint,
+                "予測変換の浮動ウィンドウでは固定の操作ガイドを出さない (#3)");
             using var json = JsonDocument.Parse(typing.ToJson(null, null));
             Assert.Equal(typing.View.Hint, json.RootElement.GetProperty("view").GetProperty("hint").GetString(), "JSON は表示のまま");
             Assert.True(typing.View.Predictions!.Contains("decision"), "表示設定によらず予測候補を残す");
