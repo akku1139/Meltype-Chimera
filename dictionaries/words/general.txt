@@ -8,11 +8,9 @@
 価格	CLASS NOUN	READING かがく MISSPELLED
 耐量子	CLASS NOUN	READING たいりょうし
 # Discord の変換レポートで不足していた語
-音ゲー	CLASS NOUN	READING おんげー
-すこん部	CLASS NOUN	READING すこんぶ
+すこん部	CLASS NOUN	READING すこんぶ RARE
 ガチ	CLASS NOUN	READING かち MISSPELLED
 めるちゃん	CLASS NOUN	READING めるちゃん
-淫夢	CLASS NOUN	READING いんゆめ
 誕おめ	CLASS NOUN	READING たんおめ
 # 協力してくださった方々 (README) の名前。かな・カタカナのままで出る名前 (しぐれ・あげちゃ・ウパー …) は入れない (issue #156)
 くらいど！	CLASS NOUN	READING くらいど
@@ -20,16 +18,12 @@
 Ray	CLASS PROPER_NOUN	SPELLING ray	READING れい
 # Issue #968
 乾燥率	CLASS NOUN	READING かんそうりつ
-# Issue #1155 (ボカロP の Orangestar の別名)
-蜜柑星	CLASS NOUN	READING みかんせい
-# Issue #1286 (VTuber グループ)
-ぶいすぽっ！	CLASS PROPER_NOUN	READING ぶいすぽ
 # Issue #1364
 メタデータ	CLASS NOUN	READING めたでーた
 Metadata	CLASS NOUN	SPELLING metadata	READING めたでーた
 metadata	CLASS NOUN	SPELLING metadata	READING めたでーた
 # Issue #1651 (ネットスラング)
-推しの子	CLASS PROPER_NOUN	READING おしのこ
+推しの子	CLASS PROPER_NOUN	READING おしのこ RARE
 # Issue #2389 (まとめ) の語
 長周期	CLASS NOUN	READING ちょうしゅうき
 # チャットで使う略語
@@ -76,7 +70,7 @@ IgG阻害薬	CLASS NOUN	READING IgGそがいやく
 # 文の終わりで地名 (吹田) にされる語 (お腹吹田)
 お腹空く	CLASS VERB_GODAN_K	READING おなかすく
 # チャットでよく使う語 (summary.json: ブル赤・サブ赤・鯖主 になっていた)
-ブルアカ	CLASS PROPER_NOUN	READING ぶるあか
+ブルアカ	CLASS PROPER_NOUN	READING ぶるあか RARE
 裏垢	CLASS NOUN	READING うらあか
 # 変換エンジンが ショタ|こん に区切る語 (#196)
 ショタコン	CLASS NOUN	READING しょたこん
@@ -94,10 +88,6 @@ IgG阻害薬	CLASS NOUN	READING IgGそがいやく
 フォロ爆	CLASS NOUN	READING ふぉろばく
 # きゅうくらりん (曲名) を 旧クラリン にしない (issue #1278)
 きゅうくらりん	CLASS PROPER_NOUN	READING きゅうくらりん
-# ぶいすぽ を 部位スポ にしない (issue #1286)
-ぶいすぽ	CLASS PROPER_NOUN	READING ぶいすぽ
-# にじさんじ を に時三時 にしない。午後2時3時 のように助詞を挟まない時刻より優先する (#2781)
-にじさんじ	CLASS PROPER_NOUN	READING にじさんじ
 # 誤解を生む (めちゃくちゃ誤解生んでた: issue #1204。変換エンジンは 五|回 と分ける)
 誤解生む	CLASS VERB_GODAN_M	READING ごかいうむ
 # Issue #2389 (まとめ) で Mozc が間違えていた語句
@@ -193,4 +183,4 @@ IgG阻害薬	CLASS NOUN	READING IgGそがいやく
 # 辞書追加リクエストのメモの語。きちぃ (きつい のくだけた言い方) が 基地ぃ、ぴんどめ (pindome) が ピンdome、すぺしゃりて (supesyarite) が スペシャrite になっていた
 きちぃ	CLASS INTERJECTION	READING きちぃ
 ピン留め	CLASS NOUN	READING ぴんどめ
-スペシャリテ	CLASS NOUN	READING すぺしゃりて
+スペシャリテ	CLASS NOUN	READING すぺしゃりて RARE

@@ -4,6 +4,7 @@
 # Wikipedia 各記事の投稿者によるデータを選別し、読みの補記・表記の整理・並べ替えを行った。
 # https://creativecommons.org/licenses/by-sa/4.0/
 # https://ja.wikipedia.org/wiki/にじさんじ
+にじさんじ	CLASS PROPER_NOUN	READING にじさんじ RARE
 Aia Amare	CLASS PROPER_NOUN	READING あいああまれ RARE
 Ike Eveland	CLASS PROPER_NOUN	READING あいくいーゔらんど RARE
 愛園愛美	CLASS PROPER_NOUN	READING あいぞのまなみ RARE
