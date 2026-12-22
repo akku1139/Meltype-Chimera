@@ -118,8 +118,9 @@ internal sealed partial class ZenzaiConverter : IKanjiConverter, IDisposable
         // 特殊トークン・生成 (n_predict の 96) が入る 512 にする。いちばん長い要求 (語彙に無い字 100 文字の文脈と 80 文字の読み) は、b11719 で
         // プロンプト 389 トークンと生成 96 トークンの 485 トークンだった。KV キャッシュは 1 トークン 36 KB で、1024 より常駐メモリが約 18 MB 減る
         var arguments = new List<string> { "-m", modelPath, "--host", "127.0.0.1", "--port", "0", "--no-slots", "--no-webui", "-c", "512", "--parallel", "1",
-            // zenz の前処理 (gpt2-small-japanese-char) は本家の llama.cpp に無く、読み込めない。gpt-2 に差し替えると本家でも動く (#849 で Serugu さんが確かめた)
-            "--override-kv", "tokenizer.ggml.pre=str:gpt-2", "-ngl", "0" };
+            // zenz の前処理 (gpt2-small-japanese-char) は本家の llama.cpp に無く、読み込めない。gpt-2 に差し替えると本家でも動く (#849 で Serugu さんが確かめた)。
+            // special token の ID も fork の誤り (bos=1, eos=2, pad=1) を本家の期待値 (bos=2, eos=3, pad=1) に上書きする。GGUF をパッチせずに upstream で動かすため (#37)。
+            "--override-kv", "tokenizer.ggml.pre=str:gpt-2,tokenizer.ggml.bos_token_id=int:2,tokenizer.ggml.eos_token_id=int:3,tokenizer.ggml.padding_token_id=int:1", "-ngl", "0" };
         return arguments;
     }
 

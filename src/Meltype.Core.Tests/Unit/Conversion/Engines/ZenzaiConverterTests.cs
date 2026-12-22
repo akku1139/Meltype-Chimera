@@ -894,6 +894,7 @@ public static class ZenzaiConverterTests
     /// <summary>
     /// 本物の llama-server と zenz のモデルがあるときだけ動かす (環境変数 MELTYPE_ZENZAI_SERVER と MELTYPE_ZENZAI_MODEL)。
     /// zenz の前処理 (gpt2-small-japanese-char) は本家の llama.cpp に無いが、起動するときに gpt-2 に差し替えて読む (本家の b11719 と zenz-v3.1-small で確かめた)。
+    /// special token の ID も override-kv で本家の期待値 (bos=2, eos=3, pad=1) に上書きする (#37)。
     /// </summary>
     [Fact]
     public static void RealZenz_ConvertsWhenAvailable()
