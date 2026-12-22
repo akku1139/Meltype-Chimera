@@ -69,10 +69,10 @@ internal static class CommonReadings
     /// <summary>英字の固有名詞 (CLASS PROPER_NOUN で SPELLING のある語) の読み (GitHub の ぎっとはぶ)。</summary>
     public static PackedWordSet Brands => SharedBrands.Value;
 
-    private static readonly Lazy<ImmutableArray<string>> SharedAsciiKana = new(() => [.. WordDictionary.AsciiKanaReadings().SelectMany(WordDictionary.MozcReadings).Distinct()]);
+    private static readonly Lazy<ImmutableArray<string>> SharedAsciiKana = new(() => [.. WordDictionary.AsciiKanaReadings().Distinct()]);
 
     /// <summary>
-    /// 語の辞書の、英数字とかなが混ざる読み (IgGそがいやく・みとうjr) と、英字を小文字にした読み (iggそがいやく)。Mozc のデータにある読みと同じ。
+    /// 語の辞書の、ASCII とかなが混ざる読み (IgGそがいやく・みとうjr) と、それから Mozc のデータに入れる読み (iggそがいやく・み=ご)。
     /// 日英の区切りで、打った英字とかなにまたがる日本語の語にする。
     /// </summary>
     public static ImmutableArray<string> AsciiKana => SharedAsciiKana.Value;

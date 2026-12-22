@@ -46,15 +46,21 @@ POS_OF_CLASS = {
 }
 HIRAGANA = re.compile(r"^[ぁ-ゖゝゞー]+$")
 ASCII_LETTER = re.compile(r"[A-Za-z]")
-ASCII_ALNUM = re.compile(r"[A-Za-z0-9]")
-# 英数字とかなが混ざる読み (IgGそがいやく・みとうjr。WordDictionary.IsAsciiKana)。英字の語も入れ、英字を小文字にした読みも入れる
+ASCII = re.compile(r"[!-~]")
+# ASCII とかなが混ざる読み (IgGそがいやく・みとうjr・み=ご。WordDictionary.IsAsciiKana)。英字の語も入れ、英字を小文字にした読みも入れる
 # (Meltype は打った大文字・小文字のまま Mozc に頼み、Mozc は大文字・小文字を区別して引く。WordDictionary.MozcReadings)
 ASCII_KANA = re.compile(r"^[ぁ-ゖゝゞー!-~]+$")
 KANA = re.compile(r"[ぁ-ゖー]")
 
 
 def is_ascii_kana(reading: str) -> bool:
-    return bool(ASCII_KANA.match(reading) and ASCII_ALNUM.search(reading) and KANA.search(reading))
+    return bool(ASCII_KANA.match(reading) and ASCII.search(reading) and KANA.search(reading))
+
+
+def equals_reading(surface: str, reading: str) -> str | None:
+    """＝ で区切る名前 (ミ＝ゴ) の、＝ を = で打つ読み (み=ご)。WordDictionary.MozcReadings と同じ"""
+    typed = "".join("=" if c == "＝" else chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in surface if c != "・")
+    return typed if "＝" in surface and typed.replace("=", "") == reading else None
 
 
 def load_merge_ut():
@@ -97,7 +103,7 @@ def words_for_mozc(words_dir: Path) -> list[tuple[str, str, str, int]]:
                 elif ASCII_LETTER.search(surface) or not HIRAGANA.match(reading):
                     continue
                 else:
-                    keys = {reading}
+                    keys = {reading} | ({equals} if (equals := equals_reading(surface, reading)) else set())
                 cost = RARE_COST if "RARE" in flags else COST
                 for key in keys:
                     # 2 つの辞書にある語は、安いほうのコストにする

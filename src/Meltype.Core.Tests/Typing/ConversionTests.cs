@@ -422,6 +422,27 @@ public static class ConversionTests
         }
     }
     [Fact]
+    public static void TypedEquals_KeepsWordForm()
+    {
+        // 語の表記の ＝ (ミ＝ゴ) は、= を打っても、記号の形の設定で = を半角にしても、表記のまま (#3450)。語でない = は打った形のまま
+        foreach (var half in new[] { false, true })
+        {
+            foreach (var (typed, expected) in new[] { ("mi=go", "ミ＝ゴ"), ("kotae=3", "答え=3") })
+            {
+                using var mozc = new MozcConverter(new FakeMozc((_, reading) => reading switch
+                {
+                    "み=ご" => "み=ご\x1fミ＝ゴ",
+                    "こたえ" => "こたえ\x1f答え",
+                    _ => reading + '\x1f' + reading,
+                }));
+                var k = half ? new Keyboard(converter: mozc) { Symbols = { ["="] = "=" } } : new Keyboard(converter: mozc);
+                k.Type(typed + " ");
+                k.Press(VirtualKeys.Return);
+                Assert.Equal(expected, k.Host.Document, $"{typed} (= は半角: {half})");
+            }
+        }
+    }
+    [Fact]
     public static void AsciiKanaReading_ReachesEngineAsTyped()
     {
         // 語の辞書の英数字とかなが混ざる読み (みとうjr → 未踏ジュニア・IgGそがいやく → IgG阻害薬) は、英数字を打ったまま読みに入れて変換エンジンに頼む
@@ -431,6 +452,8 @@ public static class ConversionTests
             ("mitoujr", "みとうjr"), ("kyouhamitoujr", "きょうはみとうjr"),
             ("iggsogaiyaku", "iggそがいやく"), ("IgGsogaiyaku", "IgGそがいやく"),
             ("ginrou999", "ぎんろう999"), ("9rou", "9ろう"), ("ginroureberu999", "ぎんろうれべる999"),
+            // ＝ で区切る名前 (ミ＝ゴ) は、＝ を = で打つ読みも Mozc のデータにある
+            ("mi=go", "み=ご"), ("mi=gogakita", "み=ごがきた"),
         })
         {
             var k = new Keyboard();
