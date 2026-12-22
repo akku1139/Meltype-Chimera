@@ -8,7 +8,7 @@
 価格	CLASS NOUN	READING かがく MISSPELLED
 耐量子	CLASS NOUN	READING たいりょうし
 # Discord の変換レポートで不足していた語
-すこん部	CLASS NOUN	READING すこんぶ RARE
+すこん部	CLASS NOUN	READING すこんぶ
 ガチ	CLASS NOUN	READING かち MISSPELLED
 めるちゃん	CLASS NOUN	READING めるちゃん
 誕おめ	CLASS NOUN	READING たんおめ
@@ -23,7 +23,7 @@ Ray	CLASS PROPER_NOUN	SPELLING ray	READING れい
 Metadata	CLASS NOUN	SPELLING metadata	READING めたでーた
 metadata	CLASS NOUN	SPELLING metadata	READING めたでーた
 # Issue #1651 (ネットスラング)
-推しの子	CLASS PROPER_NOUN	READING おしのこ RARE
+推しの子	CLASS PROPER_NOUN	READING おしのこ
 # Issue #2389 (まとめ) の語
 長周期	CLASS NOUN	READING ちょうしゅうき
 # チャットで使う略語
@@ -70,7 +70,7 @@ IgG阻害薬	CLASS NOUN	READING IgGそがいやく
 # 文の終わりで地名 (吹田) にされる語 (お腹吹田)
 お腹空く	CLASS VERB_GODAN_K	READING おなかすく
 # チャットでよく使う語 (summary.json: ブル赤・サブ赤・鯖主 になっていた)
-ブルアカ	CLASS PROPER_NOUN	READING ぶるあか RARE
+ブルアカ	CLASS PROPER_NOUN	READING ぶるあか
 裏垢	CLASS NOUN	READING うらあか
 # 変換エンジンが ショタ|こん に区切る語 (#196)
 ショタコン	CLASS NOUN	READING しょたこん
@@ -183,4 +183,4 @@ IgG阻害薬	CLASS NOUN	READING IgGそがいやく
 # 辞書追加リクエストのメモの語。きちぃ (きつい のくだけた言い方) が 基地ぃ、ぴんどめ (pindome) が ピンdome、すぺしゃりて (supesyarite) が スペシャrite になっていた
 きちぃ	CLASS INTERJECTION	READING きちぃ
 ピン留め	CLASS NOUN	READING ぴんどめ
-スペシャリテ	CLASS NOUN	READING すぺしゃりて RARE
+スペシャリテ	CLASS NOUN	READING すぺしゃりて

@@ -3,8 +3,9 @@
 # Wikipediaの記事から、正式名、読みの調査を行い、並び替えを行った。
 # https://creativecommons.org/licenses/by-sa/4.0/
 # https://ja.wikipedia.org/wiki/ぶいすぽっ!_Virtual_eSports_Project
-ぶいすぽ	CLASS PROPER_NOUN	READING ぶいすぽ RARE
-ぶいすぽっ！	CLASS PROPER_NOUN	READING ぶいすぽ RARE
+# ぶいすぽ を 部位スポ にしない (issue #1286)
+ぶいすぽ	CLASS PROPER_NOUN	READING ぶいすぽ
+ぶいすぽっ！	CLASS PROPER_NOUN	READING ぶいすぽ
 藍沢エマ	CLASS PROPER_NOUN	READING あいざわえま RARE
 空澄セナ	CLASS PROPER_NOUN	READING あすみせな RARE
 甘結もか	CLASS PROPER_NOUN	READING あまゆいもか RARE
