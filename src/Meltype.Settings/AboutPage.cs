@@ -26,8 +26,8 @@ internal static class AboutPage
                 Pages.Show(message, "フォルダーを開けませんでした。上のパスをファイルマネージャーで開いてください。", error: true);
         });
         var source = SettingEditors.Button("ソースコード", async () => await owner.Launcher.LaunchUriAsync(new Uri(ProjectInfo.SourceUrl)));
-        Control[] home = OperatingSystem.IsWindows() ? [.. WindowsCards.Home()] : [Report(owner, store)];
-        Control[] bottom = OperatingSystem.IsWindows() ? [.. WindowsCards.Bottom()] : [];
+        Control[] home = [Report(owner, store)];
+        Control[] bottom = [];
         return Pages.Layout(Title, "",
         [
             settings,
@@ -61,13 +61,13 @@ internal static class AboutPage
         TextWrapping = Avalonia.Media.TextWrapping.Wrap,
     };
 
-    /// <summary>Mac 版・Linux 版の「不具合の報告・提案」。Windows 版は Meltype.exe の報告の画面を開く (<see cref="WindowsCards.Home"/>)。</summary>
+    /// <summary>不具合の報告・提案。</summary>
     private static Border Report(Window owner, SettingsStore store)
     {
         var message = Pages.Message();
         var open = SettingEditors.Button("GitHub で報告…", async () =>
         {
-            var url = ProjectInfo.BugReportUrl(store.Current, OperatingSystem.IsMacOS() ? "Mac" : "Linux");
+            var url = ProjectInfo.BugReportUrl(store.Current, "Linux");
             if (!await owner.Launcher.LaunchUriAsync(new Uri(url)))
                 Pages.Show(message, $"ブラウザーを開けませんでした。{ProjectInfo.SourceUrl}/issues から報告してください。", error: true);
         });

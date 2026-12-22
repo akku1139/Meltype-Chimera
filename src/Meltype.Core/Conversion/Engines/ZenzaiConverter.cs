@@ -480,8 +480,6 @@ internal sealed partial class ZenzaiConverter : IKanjiConverter, IDisposable
             EndStaleServers(_serverRecords);
             var process = Process.Start(info);
             if (process is null) { Fail(); return; }
-            // Meltype が強制終了されても、llama-server が残らないようにする (Windows: ジョブに入れる。入れておくと、親が消えたとき OS が一緒に終わらせる)
-            BindToThisProcess(process);
             using (var self = Process.GetCurrentProcess())
             {
                 _pidFile = RecordServer(_serverRecords, process.Id, Path.GetFileNameWithoutExtension(_serverPath), StartStamp(process), self.Id, StartStamp(self));
@@ -637,20 +635,6 @@ internal sealed partial class ZenzaiConverter : IKanjiConverter, IDisposable
         // 2 つ目の項目 (comm) は括弧で囲まれ、空白や括弧を含むことがある。starttime は 22 番目の項目
         var fields = stat[(stat.LastIndexOf(')') + 2)..].Split(' ');
         return long.Parse(fields[22 - 3], CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>Windows: Meltype が終わる (強制終了も含む) と、llama-server も OS が終わらせる (<see cref="WindowsProcessJob"/>)。</summary>
-    private static void BindToThisProcess(Process process)
-    {
-        if (!OperatingSystem.IsWindows()) return;
-        try
-        {
-            WindowsProcessJob.Bind(process.Handle);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            // もう終わっていた
-        }
     }
 
     private static void Kill(Process process)

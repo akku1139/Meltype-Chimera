@@ -76,7 +76,6 @@ internal static class SettingsPage
                 continue;
             }
             cards.Children.Add(Card(item, SettingEditors.Create(new EditorContext(item, store, owner))));
-            if (OperatingSystem.IsWindows()) cards.Children.AddRange(WindowsCards.After(item));
         }
         return cards;
     }

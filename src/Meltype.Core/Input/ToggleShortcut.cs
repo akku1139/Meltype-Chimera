@@ -69,7 +69,7 @@ public sealed record ToggleShortcut
     public string Describe()
     {
         var names = new List<string>();
-        foreach (var (flag, label) in new[] { (ShortcutModifiers.Control, "Ctrl"), (ShortcutModifiers.Alt, "Alt"), (ShortcutModifiers.Shift, "Shift"), (ShortcutModifiers.Win, OperatingSystem.IsMacOS() ? "Command" : "Win") })
+        foreach (var (flag, label) in new[] { (ShortcutModifiers.Control, "Ctrl"), (ShortcutModifiers.Alt, "Alt"), (ShortcutModifiers.Shift, "Shift"), (ShortcutModifiers.Win, "Win") })
         {
             if ((Modifiers & flag) != 0) names.Add(label);
         }

@@ -87,7 +87,7 @@ internal static class ShortcutEditors
             (ShortcutModifiers.Control, new CheckBox { Content = "Ctrl" }),
             (ShortcutModifiers.Alt, new CheckBox { Content = "Alt" }),
             (ShortcutModifiers.Shift, new CheckBox { Content = "Shift" }),
-            (ShortcutModifiers.Win, new CheckBox { Content = OperatingSystem.IsMacOS() ? "Command" : "Win" }),
+            (ShortcutModifiers.Win, new CheckBox { Content = "Win" }),
         ];
         var error = new TextBlock { Foreground = Avalonia.Media.Brushes.OrangeRed, TextWrapping = Avalonia.Media.TextWrapping.Wrap, IsVisible = false };
         var dialog = new Window

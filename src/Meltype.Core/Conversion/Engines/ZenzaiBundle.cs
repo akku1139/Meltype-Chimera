@@ -14,7 +14,7 @@ internal static class ZenzaiBundle
     public const string FolderName = "zenzai";
 
     /// <summary>同梱の llama-server のファイル名。</summary>
-    public static string ServerFileName => OperatingSystem.IsWindows() ? "llama-server.exe" : "llama-server";
+    public static string ServerFileName => "llama-server";
 
 
     /// <summary>設定の llama-server の場所。空なら同梱のもの。</summary>

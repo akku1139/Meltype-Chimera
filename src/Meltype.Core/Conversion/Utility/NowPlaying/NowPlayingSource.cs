@@ -13,6 +13,5 @@ internal interface INowPlayingSource : IDisposable
 internal static class NowPlayingSource
 {
     /// <summary>この OS の読み方。読めない OS なら null。enabled は設定 Settings.NowPlayingCandidates (OFF の間は読まない)。</summary>
-    public static INowPlayingSource? Create(Func<bool> enabled) =>
-        OperatingSystem.IsWindows() ? new WindowsMediaSession(enabled) : null;
+    public static INowPlayingSource? Create(Func<bool> enabled) => null;
 }

@@ -146,28 +146,25 @@ public static class SettingsJsonTests
     {
         // v10: Meltype IME だけの ShowTsfModeIndicator を ModeIndicator に移す。Meltype キーボードの人の ModeIndicator はそのまま。
         // Mac・Linux の ModeIndicator は前は読んでいなかったので既定に戻し、Mac のメニューで OFF にしていたら出さない
-        foreach (var (json, windows, keyboard, expected) in new[]
+        foreach (var (json, keyboard, expected) in new[]
         {
-            ("{\"ModeIndicator\":\"OnSwitchAndFocus\"}", true, false, "Never"),
-            ("{\"ShowTsfModeIndicator\":true}", true, false, "OnSwitch"),
-            ("{\"ModeIndicator\":\"OnSwitch\",\"ShowTsfModeIndicator\":true}", true, true, "OnSwitch"),
-            ("{\"ModeIndicator\":\"OnSwitchAndFocus\"}", false, false, null),
-            ("{\"ShowTsfModeIndicator\":true}", false, false, null),
-            ("{\"ModeIndicator\":\"OnSwitchAndFocus\",\"MacShowModeIndicator\":false}", false, false, "Never"),
-            ("{\"MacShowModeIndicator\":true}", false, false, null),
+            ("{\"ModeIndicator\":\"OnSwitchAndFocus\"}", false, null),
+            ("{\"ShowTsfModeIndicator\":true}", false, null),
+            ("{\"ModeIndicator\":\"OnSwitchAndFocus\",\"MacShowModeIndicator\":false}", false, "Never"),
+            ("{\"MacShowModeIndicator\":true}", false, null),
         })
         {
             var values = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
-            Settings.MigrateToV10(values, windows, keyboard);
-            Assert.Equal(expected, values["ModeIndicator"]?.GetValue<string>(), $"{json} (Windows: {windows}・キーボード: {keyboard})");
+            Settings.MigrateToV10(values, keyboard);
+            Assert.Equal(expected, values["ModeIndicator"]?.GetValue<string>(), $"{json} (キーボード: {keyboard})");
             Assert.True(!values.ContainsKey("ShowTsfModeIndicator") && !values.ContainsKey("MacShowModeIndicator"), "移した項目は消す: " + json);
         }
         using var directory = new TempDirectory();
         var path = directory.File("config.json");
         foreach (var (json, expected) in new[]
         {
-            ("{\"SettingsVersion\":9,\"Mode\":\"Tsf\",\"ModeIndicator\":\"OnSwitchAndFocus\"}", OperatingSystem.IsWindows() ? ModeIndicatorTiming.Never : ModeIndicatorTiming.Default),
-            ("{\"SettingsVersion\":9,\"Mode\":\"Keyboard\",\"ModeIndicator\":\"OnSwitch\",\"ShowTsfModeIndicator\":true}", OperatingSystem.IsWindows() ? ModeIndicatorTiming.OnSwitch : ModeIndicatorTiming.Default),
+            ("{\"SettingsVersion\":9,\"Mode\":\"Tsf\",\"ModeIndicator\":\"OnSwitchAndFocus\"}", ModeIndicatorTiming.Default),
+            ("{\"SettingsVersion\":9,\"Mode\":\"Keyboard\",\"ModeIndicator\":\"OnSwitch\",\"ShowTsfModeIndicator\":true}", ModeIndicatorTiming.Default),
             ($"{{\"SettingsVersion\":{Settings.CurrentVersion},\"Mode\":\"Tsf\",\"ModeIndicator\":\"OnSwitchAndFocus\"}}", ModeIndicatorTiming.OnSwitchAndFocus),
         })
         {
@@ -177,7 +174,7 @@ public static class SettingsJsonTests
         }
         // プロファイルの値には動作モードが無いので、一番上の動作モードで移す
         File.WriteAllText(path, "{\"SettingsVersion\":9,\"Mode\":\"Keyboard\",\"Profiles\":[{\"Name\":\"別\",\"Values\":{\"ModeIndicator\":\"OnSwitch\"}}]}");
-        Assert.Equal(OperatingSystem.IsWindows() ? "OnSwitch" : null,
+        Assert.Equal(null,
             Settings.Load(path).Profiles.Single(profile => profile.Name == "別").Values?["ModeIndicator"]?.GetValue<string>(), "Meltype キーボードの人の別のプロファイル");
     }
 

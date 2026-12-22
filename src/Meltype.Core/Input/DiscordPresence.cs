@@ -144,7 +144,6 @@ public sealed class DiscordPresence : IDisposable
     private static IEnumerable<string> PipeNames()
     {
         var names = Enumerable.Range(0, 10).Select(i => $"discord-ipc-{i}");
-        if (OperatingSystem.IsWindows()) return names;
         var root = RuntimeVariables.Select(Environment.GetEnvironmentVariable).FirstOrDefault(dir => !string.IsNullOrEmpty(dir)) ?? "/tmp";
         string[] directories = [root, Path.Combine(root, "app", "com.discordapp.Discord"), Path.Combine(root, "snap.discord")];
         // NamedPipeClientStream は、絶対パスの名前をその場所の Unix ソケットとして開く。無いソケットは時間切れまで待つので、あるものだけ試す

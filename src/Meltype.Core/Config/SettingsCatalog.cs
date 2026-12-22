@@ -21,7 +21,7 @@ public static class SettingsCatalog
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Meltype.Core は TrimmerRootAssembly")]
     public static IReadOnlyList<(string Category, IReadOnlyList<SettingItem> Items)> ForThisPlatform()
     {
-        var platform = OperatingSystem.IsWindows() ? Platform.Windows : OperatingSystem.IsMacOS() ? Platform.Mac : Platform.Linux;
+        var platform = Platform.Linux;
         return typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.CanWrite && p.GetCustomAttribute<BrowsableAttribute>()?.Browsable != false)
             .Where(p => p.GetCustomAttribute<PlatformsAttribute>() is not { } platforms || platforms.Platforms.HasFlag(platform))

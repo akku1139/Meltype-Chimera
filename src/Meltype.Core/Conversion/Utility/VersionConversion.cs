@@ -33,9 +33,7 @@ internal sealed class VersionConversion : IUtilityConversion
     /// Linux はプロセスのコマンドラインで決まる。macOS はフロントが 1 つなので OS だけにする。
     /// </summary>
     private static string Front(Settings settings) =>
-        OperatingSystem.IsWindows() ? $"Windows / {(settings.Mode == InputMode.Tsf ? "Meltype IME" : "Meltype キーボード")}"
-        : OperatingSystem.IsMacOS() ? "macOS"
-        : OperatingSystem.IsLinux() ? (LinuxFront.Value is { } front ? $"Linux / {front}" : "Linux")
+        OperatingSystem.IsLinux() ? (LinuxFront.Value is { } front ? $"Linux / {front}" : "Linux")
         : "?";
 
     /// <summary>
