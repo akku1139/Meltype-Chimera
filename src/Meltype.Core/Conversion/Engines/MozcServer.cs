@@ -114,12 +114,12 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
 
     /// <summary>
     /// Mozc の辞書の取り込み (IMPORT_USER_DICTIONARY) は終わるのを待てない (非同期) ので、プロファイルのユーザー辞書のファイル (user_dictionary.db) を書いてから、
-    /// 待てる読み直し (RELOAD_AND_WAIT) で読ませる。ファイルには Meltype の語だけを書く (毎回 Core の語から作る)。
+    /// 待てる読み直し (RELOAD_AND_WAIT) で読ませる。ファイルには Meltype-Chimera の語だけを書く (毎回 Core の語から作る)。
     /// Mozc が登録できない語 (読みが長すぎる・使えない文字) は、Mozc が読み込むときに飛ばす。
     /// </summary>
     public bool? SetUserDictionary(IReadOnlyList<(string Reading, string Word, string Pos)> words)
     {
-        var dictionary = new UserDictionary { Id = 1, Name = "Meltype" };
+        var dictionary = new UserDictionary { Id = 1, Name = "Meltype-Chimera" };
         foreach (var (reading, word, pos) in words)
         {
             if (MozcPos.Of(pos) is { } type) dictionary.Entries.Add(new UserDictionary.Types.Entry { Key = reading, Value = word, Pos = type });
@@ -319,7 +319,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
     }
 
     /// <summary>
-    /// Meltype の語の辞書の語を足した Mozc のデータ (native/mozc/build-mozc.sh が mozc_server の隣に置く) を、key の mozc_server に読ませる。
+    /// Meltype-Chimera の語の辞書の語を足した Mozc のデータ (native/mozc/build-mozc.sh が mozc_server の隣に置く) を、key の mozc_server に読ませる。
     /// Mozc は読み直しを受け付けると裏でデータを確かめ、セッションが 1 つも無いときに作ったセッションからそのデータで変換する
     /// (Mozc の session/session_handler.cc の MaybeReloadEngine)。読めないデータ (版が違う・壊れている) なら、Mozc は前のデータのまま変換する。
     /// </summary>
@@ -329,13 +329,13 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         var data = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(serverPath) ?? "", "mozc.data"));
         if (!File.Exists(data))
         {
-            Diagnostics.Log.Warn($"Mozc のデータ ({data}) がありません。Meltype の語の辞書の語は、Mozc の変換に出ません。");
+            Diagnostics.Log.Warn($"Mozc のデータ ({data}) がありません。Meltype-Chimera の語の辞書の語は、Mozc の変換に出ません。");
             return;
         }
         var request = new Input { Type = Input.Types.CommandType.SendEngineReloadRequest, EngineReloadRequest = new Mozc.EngineReloadRequest { FilePath = data } };
         if (Call(key, request)?.EngineReloadResponse?.Status != Mozc.EngineReloadResponse.Types.Status.Accepted)
         {
-            Diagnostics.Log.Warn($"Mozc がデータ ({data}) の読み直しを受け付けませんでした。Meltype の語の辞書の語は、Mozc の変換に出ません。");
+            Diagnostics.Log.Warn($"Mozc がデータ ({data}) の読み直しを受け付けませんでした。Meltype-Chimera の語の辞書の語は、Mozc の変換に出ません。");
             return;
         }
         // 入れ替わるまで待つ。入れ替わった新しいエンジンは、前のエンジンに渡したユーザー辞書を読まない。
@@ -347,12 +347,12 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
             Call(key, new Input { Type = Input.Types.CommandType.DeleteSession, Id = created.Id });
             if (created.EngineReloadResponse is { } response)
             {
-                Diagnostics.Log.Info($"Mozc が Meltype の語の辞書の語を足したデータを読みました ({response.Status})。");
+                Diagnostics.Log.Info($"Mozc が Meltype-Chimera の語の辞書の語を足したデータを読みました ({response.Status})。");
                 return;
             }
             Thread.Sleep(20);
         }
-        Diagnostics.Log.Warn($"Mozc がデータ ({data}) に入れ替わりませんでした (読めないデータか、ほかのセッションが残っている)。Meltype の語の辞書の語は、Mozc の変換に出ません。");
+        Diagnostics.Log.Warn($"Mozc がデータ ({data}) に入れ替わりませんでした (読めないデータか、ほかのセッションが残っている)。Meltype-Chimera の語の辞書の語は、Mozc の変換に出ません。");
     }
 
     // 動いているプロセスの実行ファイル (シンボリックリンクを解決したもの)。終わっている・読めなければ null

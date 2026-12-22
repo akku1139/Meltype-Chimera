@@ -39,27 +39,6 @@ public static class AppPaths
 
     public static string WithoutDataDirectory(string text) => text.Replace(DataDirectoryMark, "", StringComparison.Ordinal);
 
-    /// <summary>旧名 (AutoIME・Meltype) のときの保存場所。AutoIME は Meltype の旧名、Meltype は Meltype-Chimera の旧名。</summary>
-    private static IEnumerable<string> OldDataDirectories =>
-        new[] { Path.Combine(LocalAppData, "AutoIME"), Path.Combine(LocalAppData, "Meltype") };
-
-    /// <summary>旧名 (AutoIME) の設定・学習データ・ユーザー辞書があれば、新しい保存場所に移す。</summary>
-    public static void MigrateFromOldName()
-    {
-        foreach (var oldDataDirectory in OldDataDirectories)
-        {
-            try
-            {
-                if (Directory.Exists(DataDirectory) || !Directory.Exists(oldDataDirectory)) continue;
-                Directory.Move(oldDataDirectory, DataDirectory);
-                Diagnostics.Log.Info($"旧名 ({Path.GetFileName(oldDataDirectory)}) の設定と学習データを {DataDirectory} に移しました。");
-            }
-            catch (Exception ex) when (DataFile.IsFileError(ex))
-            {
-                Diagnostics.Log.Warn($"旧名 ({Path.GetFileName(oldDataDirectory)}) の設定と学習データを移せませんでした: {ex.Message}");
-            }
-        }
-    }
 
     public static string ConfigFile => Path.Combine(DataDirectory, "config.json");
     public static string StateFile => Path.Combine(DataDirectory, "state.json");

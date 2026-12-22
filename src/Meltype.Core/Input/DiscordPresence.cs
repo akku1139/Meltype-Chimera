@@ -264,7 +264,7 @@ public sealed class DiscordPresence : IDisposable
             w.WriteEndObject();
             w.WriteStartArray("buttons");
             w.WriteStartObject();
-            w.WriteString("label", "Meltype");
+            w.WriteString("label", "Meltype-Chimera");
             w.WriteString("url", ProjectInfo.SourceUrl);
             w.WriteEndObject();
             w.WriteEndArray();
