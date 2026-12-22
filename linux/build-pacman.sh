@@ -6,7 +6,7 @@
 # Arch Linux の pacman のパッケージ (.pkg.tar.zst) を linux/pacman/PKGBUILD と makepkg で作る。
 #   linux/build-pacman.sh [版] [組み立てたフォルダー] [出力先]
 #   例: linux/build-pacman.sh 1.2.2-pre.2 linux/build/Meltype-linux linux/build
-#   使う人: sudo pacman -U ./meltype-1.2.2pre.2-1-x86_64.pkg.tar.zst / sudo pacman -R meltype
+#   使う人: sudo pacman -U ./meltype-chimera-1.2.2pre.2-1-x86_64.pkg.tar.zst / sudo pacman -R meltype-chimera
 # fcitx5 のアドオンは、PKGBUILD が実行している Arch の fcitx5 に対してビルドし直す (Arch はローリングリリースで fcitx5 が更新される)。
 # 必要なもの: makepkg (root では実行できない。PKGBUILD の依存は makepkg --syncdeps が sudo pacman で入れる)
 set -euo pipefail
@@ -59,4 +59,4 @@ trap 'rm -rf "$stage"' EXIT
     MELTYPE_PKGVER="$pkgver" MELTYPE_SRC="$src" MELTYPE_LINUX="$here" BUILDDIR="$stage" SRCDEST="$stage" PKGDEST="$out" \
         makepkg --syncdeps --noconfirm -f
 )
-echo "作成しました: $out/meltype-$pkgver-1-$arch.pkg.tar.zst"
+echo "作成しました: $out/meltype-chimera-$pkgver-1-$arch.pkg.tar.zst"
