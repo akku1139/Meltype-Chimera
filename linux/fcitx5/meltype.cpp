@@ -535,24 +535,35 @@ public:
     void activate(const fcitx::InputMethodEntry &, fcitx::InputContextEvent &event) override {
         Json output;
         // トレイのメニューの項目。fcitx5 は activate を呼ぶ直前に毎回 StatusGroup::InputMethod を空にする
-        event.inputContext()->statusArea().addAction(fcitx::StatusGroup::InputMethod, &settingsAction_);
-        auto *state = event.inputContext()->propertyFor(&factory_);
+        auto *ic = event.inputContext();
+        ic->statusArea().addAction(fcitx::StatusGroup::InputMethod, &settingsAction_);
+        auto *state = ic->propertyFor(&factory_);
         state->entering = true;
-        send(event.inputContext(), "CaretMoved", ",\"caret\":{\"moved\":true,\"passedKey\":0,\"focusEntered\":true}", output);
+        // パスワード欄では IME を開かない (HandlePassword が direct/英数のままにする) ので、imeOpen は送らない。
+        // それ以外では、fcitx5 が Meltype を activate した = IME が開いている、として本体のモードを合わせる (TSF の W3/W10 と同じ)。
+        const bool isPassword = ic->capabilityFlags().test(fcitx::CapabilityFlag::Password) ||
+            (!ic->capabilityFlags().test(fcitx::CapabilityFlag::Password) &&
+             ic->capabilityFlags().test(fcitx::CapabilityFlag::Sensitive) && ic->program() == "kscreenlocker_greet");
+        std::string caretFields = ",\"caret\":{\"moved\":true,\"passedKey\":0,\"focusEntered\":true}";
+        if (!isPassword) caretFields += ",\"imeOpen\":true";
+        send(ic, "CaretMoved", caretFields, output);
         state->entering = false;
     }
 
     // Reset (クリックなど) は Enter のたびに来るクライアントがあるので、日本語にしていたコードの行はそのまま
     void reset(const fcitx::InputMethodEntry &, fcitx::InputContextEvent &event) override {
         event.inputContext()->propertyFor(&factory_)->shiftHeld = false;
-        leave(event.inputContext(), false);
+        leave(event.inputContext(), false, false);
     }
 
     // フォーカスが外れた・入力メソッドを切り替えた。Shift を離したことは届かないことがあるので忘れる (#1033)
     void deactivate(const fcitx::InputMethodEntry &, fcitx::InputContextEvent &event) override {
         event.inputContext()->propertyFor(&factory_)->shiftHeld = false;
         event.inputContext()->propertyFor(&factory_)->enterTimer.reset();
-        leave(event.inputContext(), event.type() == fcitx::EventType::InputContextFocusOut);
+        const bool focusOut = event.type() == fcitx::EventType::InputContextFocusOut;
+        // フォーカスアウト (ほかの入力欄への移動) では本体のモードを残す (入力欄ごとの学習モードを壊さない)。
+        // IM の切り替え・トリガーによる deactivate (フォーカスは変わらない) のときだけ、実際の開閉 (imeOpen=false) を本体に知らせる。
+        leave(event.inputContext(), focusOut, !focusOut);
     }
 
     const fcitx::Configuration *getConfig() const override { return &config_; }
@@ -592,7 +603,7 @@ private:
     // 未確定の内容を確定する。キャレットはこの入力欄の外か、クリックした所に移る
     // フォーカスが外れたとき、入力欄に出した変換中の文字 (client preedit) は、クライアント (ClientUnfocusCommit) か fcitx5 が
     // 表示のまま確定するので、本体には「表示のまま確定された」と伝える (本体の確定も入れると二重になる)
-    void leave(fcitx::InputContext *ic, bool focusOut) {
+    void leave(fcitx::InputContext *ic, bool focusOut, bool reportImeOpen = false) {
         Json output;
         auto *state = ic->propertyFor(&factory_);
         // Alt + Tab などでフォーカスが移ると、Alt を離したことは届かない。本体には、割り込まれて離したと伝える
@@ -603,8 +614,11 @@ private:
             send(ic, "KeyReleased", std::string(",\"key\":{\"vk\":") + std::to_string(vk) + ",\"interrupted\":true}", output);
         }
         const bool committedByClient = focusOut && state->preeditVisible && ic->capabilityFlags().test(fcitx::CapabilityFlag::Preedit);
-        send(ic, committedByClient ? "CommittedByApp" : "CommitRequested",
-             std::string(",\"caret\":{\"moved\":true,\"passedKey\":0,\"focusLeft\":") + boolean(focusOut) + "}", output);
+        std::string fields = std::string(",\"caret\":{\"moved\":true,\"passedKey\":0,\"focusLeft\":") + boolean(focusOut) + "}";
+        // フォーカスアウト (ほかの入力欄への移動) では本体のモードを残す (入力欄ごとの学習モードを壊さない)。
+        // IM の切り替え・トリガーによる deactivate (フォーカスは変わらない) のときだけ、実際の開閉 (imeOpen=false) を本体に知らせる。
+        if (reportImeOpen) fields += ",\"imeOpen\":false";
+        send(ic, committedByClient ? "CommittedByApp" : "CommitRequested", fields, output);
     }
 
     // 出来事を本体に送り、返ってきた指示を入力欄に出す。本体が処理できなければ false
