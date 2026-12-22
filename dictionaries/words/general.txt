@@ -194,3 +194,5 @@ IgG阻害薬	CLASS NOUN	READING IgGそがいやく
 きちぃ	CLASS INTERJECTION	READING きちぃ
 ピン留め	CLASS NOUN	READING ぴんどめ
 スペシャリテ	CLASS NOUN	READING すぺしゃりて
+# moguru が も + guru になっていた (#3394)。JMdict は もぐる によく使う語の印を付けていない
+潜る	CLASS VERB_GODAN_R	READING もぐる
