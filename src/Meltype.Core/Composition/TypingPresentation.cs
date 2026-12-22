@@ -29,10 +29,11 @@ internal static class TypingPresentation
         var predictions = input.Predictions?.Items ?? [];
         var predictionIndex = input.Predictions?.Index ?? -1;
         var tabConverts = env.Settings.TabConversion && misspelling is null && suggestion is null && predictions.Count == 0;
-        var baseHint = TypedText.Of(input.Text, env).IsAlphanumeric() ? "Enter 確定　Space 確定+空白　Shift+Space 日本語で変換　半角/全角 日本語に" : (tabConverts ? "Space/Tab 変換" : "Space 変換") + "　←→ 文節　Enter 確定　F7 カタカナ　F10 英字";
+        // 予測変換 (入力中の候補一覧) の浮動ウィンドウでは、固定の操作ガイド (Space 変換 …) を出さない (#3)。
+        // 変換中 (ConvertingView) の案内は残す。操作ガイド全体の表示/非表示は設定「操作ガイドを表示」(ShowGuide) で決める。
         var actionHint = predictions.Count > 0 ? "Tab 予測の候補を選ぶ" : suggestion is null ? null : $"Tab → {suggestion} (英字に)";
         var contextHint = ViewParts.JoinHints(env.Settings.KeigoMode ? "リアルタイム敬語変換 ON" : null, actionHint);
-        var hint = ViewParts.PrependContextHint(contextHint, baseHint, actionHint is not null ? "　" : " · ");
+        var hint = contextHint ?? "";
         var selected = predictionIndex >= 0 ? CompositionPredictions.PredictionText(predictions[predictionIndex]) : null;
         var display = selected ?? LiveConversion.CurrentComposed(input.Text, env, final: false);
         var committed = selected ?? LiveConversion.CurrentComposed(input.Text, env, final: true);
