@@ -6,6 +6,11 @@
 # https://ja.wikipedia.org/wiki/Category:クトゥルフ神話の神
 # https://ja.wikipedia.org/wiki/Category:外なる神
 # https://ja.wikipedia.org/wiki/Category:クトゥルフ神話の生物
+# カテゴリの記事のうち、次の名前は入れない。
+# - 一般の語と同じ名前 (Mozc が一般の語の表記で出す): ラム (ラム酒)、グール、ヒュドラ、コス、ユキ・オトコ (雪男)
+# - 名前でない記事: 地球本来の神々、クトゥルフの一族、クトゥルフ神話の猫、父なるダゴンと母なるヒュドラ (ダゴンはダゴンの記事の名前で入れる)
+# - 記事に読みが無い名前: 忌まわしき狩人、夜鬼 (ナイトゴーントの漢字の表記)
+# - 記事の冒頭がクトゥルフ神話の神の説明になっておらず、名前を確かめられない: イドーラ
 アイホート	CLASS PROPER_NOUN	READING あいほーと RARE
 アザトホース	CLASS PROPER_NOUN	READING あざとほーす RARE
 アザトース	CLASS PROPER_NOUN	READING あざとーす RARE
@@ -58,6 +63,7 @@
 シャル＝ウィグルト	CLASS PROPER_NOUN	READING しゃるうぃぐると RARE
 シャンタク鳥	CLASS PROPER_NOUN	READING しゃんたくちょう RARE
 シュド＝メル	CLASS PROPER_NOUN	READING しゅどめる RARE
+シュブ＝ニググラトフ	CLASS PROPER_NOUN	READING しゅぶにぐぐらとふ RARE
 シュブ＝ニグラス	CLASS PROPER_NOUN	READING しゅぶにぐらす RARE
 シュブ＝ニグラト	CLASS PROPER_NOUN	READING しゅぶにぐらと RARE
 シュブ＝ニグラース	CLASS PROPER_NOUN	READING しゅぶにぐらーす RARE
@@ -71,6 +77,7 @@
 タウィル・アト＝ウムル	CLASS PROPER_NOUN	READING たうぃるあとうむる RARE
 タサイドン	CLASS PROPER_NOUN	READING たさいどん RARE
 ダゴン	CLASS PROPER_NOUN	READING だごん RARE
+知識を守るもの	CLASS PROPER_NOUN	READING ちしきをまもるもの RARE
 チョー・チョー人	CLASS PROPER_NOUN	READING ちょーちょーじん RARE
 ツァトゥグァ	CLASS PROPER_NOUN	READING つぁとぅぐぁ RARE
 ツァトゥグア	CLASS PROPER_NOUN	READING つぁとぅぐあ RARE
