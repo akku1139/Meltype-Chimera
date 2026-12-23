@@ -960,6 +960,25 @@ public static class SessionFacadeTests
     }
 
     [Fact]
+    public static void FocusTransition_DoesNotSyncImeOpen_AndPreservesDirect()
+    {
+        // #1/#31: フォーカス移動 (入力欄・IC の切り替え) で addon が focusEntered と一緒に imeOpen:true を送っても、
+        // それはユーザーの IME 開閉トグルではなく IC/エンジンの活性化。英数 (Direct) を日本語に反転させない。
+        var session = Create();
+        session.Direct = true;  // ユーザーが英数 (IME OFF) に切り替えた状態
+        Assert.False(session.State.ImeOpen, "英数モードでは ImeOpen は false");
+
+        // 別の入力欄へフォーカスが移る (fcitx5: 旧 IC の focusOut)。addon は focusOut で imeOpen を送らない。
+        session.Send(new Ime.ImeEvent.CaretMoved(new Ime.ImeCaret { Moved = true, PassedKey = 0, FocusLeft = true }), "old");
+
+        // 新しい IC が activate: addon は focusEntered と imeOpen:true を一緒に送る (パスワード欄以外)。
+        session.Send(new Ime.ImeEvent.CaretMoved(new Ime.ImeCaret { Moved = true, PassedKey = 0, FocusEntered = true }) { ImeOpen = true }, "new");
+
+        // フォーカス遷移では imeOpen 同期が効かず、英数のまま。勝手に IME が ON に反転しない。
+        Assert.False(session.State.ImeOpen, "フォーカス移動で IME が ON に反転しない");
+    }
+
+    [Fact]
     public static void CodeInput_CommentSlashesWithSigilWordsEnabled()
     {
         var session = Create();
