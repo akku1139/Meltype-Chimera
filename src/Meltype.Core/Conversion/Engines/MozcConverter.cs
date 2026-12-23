@@ -46,7 +46,7 @@ internal sealed class MozcConverter : IKanjiConverter, IDisposable
     {
         _engine = engine;
         _time = time ?? TimeProvider.System;
-        _worker = new LatestRequestWorker<(string, string)>(ProcessBackground, TimeSpan.Zero, _time);
+        _worker = new LatestRequestWorker<(string, string)>(ProcessBackground);
     }
 
     public event Action? ResultReady;
@@ -89,7 +89,7 @@ internal sealed class MozcConverter : IKanjiConverter, IDisposable
     /// <summary>
     /// text を、文節ごとに候補を 1 つずつ選んでつなげて作れるなら、文節の区切りはそのままで、選んだ候補を文字列にした文節の並び。
     /// 作れなければ null。候補は順位の高い方から試す (同じ text を作れる選び方が複数あるとき、変換エンジンの順位に近い方)。
-    /// 変換エンジンは読みの中の半角の英数字を全角にする (15にち → １５日) ので、文節の読みに半角の英数字があれば、
+    /// 変換エンジンは読みの中の半角の英数字を全角にした候補も返す (15にち → １５日) ので、文節の読みに半角の英数字があれば、
     /// 候補と text のその部分を半角にそろえてから比べる (TextChars.NormalizeHalfWidth と同じ。返す文字列も半角)。
     /// </summary>
     internal static IReadOnlyList<ConversionClause>? Align(IReadOnlyList<(ConversionClause Clause, IReadOnlyList<string> Candidates)> clauses, string text)
@@ -250,7 +250,7 @@ internal sealed class MozcConverter : IKanjiConverter, IDisposable
 
     /// <summary>
     /// 文字列 (漢字かな混じり) の読み (ひらがな)。かなだけなら Mozc に聞かない。逆変換できなければ null。
-    /// 再変換とユーザー辞書の登録で呼ぶ。キャッシュせず、Mozc の応答を待つ。
+    /// 再変換で呼ぶ。キャッシュせず、Mozc の応答を待つ。
     /// </summary>
     public string? Reading(string text)
     {
@@ -292,8 +292,7 @@ internal sealed class MozcConverter : IKanjiConverter, IDisposable
             long clears;
             lock (_resultsGate) clears = _cacheClears;
             if (TryCached(request, out var result)) return result;
-            _worker.Submit(request);
-            if (!_worker.Wait(request, deadline)) return null;
+            if (!_worker.SubmitAndWait(request, deadline)) return null;
             if (TryCached(request, out result)) return result;
             // 答えを控えてから読むまでに控えを捨てられた (ユーザー辞書を渡した) なら、頼み直す。失敗 (控えに入らない) は頼み直さない
             lock (_resultsGate)

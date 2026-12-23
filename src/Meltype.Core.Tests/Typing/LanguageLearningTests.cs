@@ -50,8 +50,9 @@ public static class LanguageLearningTests
 
 
 
+    // #1015
     [Fact]
-    public static void Issue1015_LearnedEnglishWord_ConvertKeyOffersKanji()
+    public static void LearnedEnglishWord_ConvertKeyOffersKanji()
     {
         var memory = new LanguageMemory(null);
         // きょう はよく使う日本語の語なので、2 回直して覚える
@@ -124,14 +125,14 @@ public static class LanguageLearningTests
     [Fact]
     public static void TesterNames_AreCandidates()
     {
-        // 協力してくださった方々の名前を変換しやすくする (issue #156)
+        // 協力してくださった方々の名前を変換しやすくする (issue #156)。かなで書く名前は Mozc のデータに入れ、英字の名前は補助辞書が足す
         var candidates = CandidateDictionary.Load(null);
-        foreach (var (reading, name) in new[] { ("くらいど", "くらいど！"), ("ことね", "琴音"), ("ことねりんく", "琴音Link"), ("れい", "Ray") })
-            Assert.True(candidates.Lookup(reading).Contains(name), reading + ": " + string.Join(" ", candidates.Lookup(reading)));
+        Assert.True(candidates.Lookup("れい").Contains("Ray"), string.Join(" ", candidates.Lookup("れい")));
     }
 
+    // #1512
     [Fact]
-    public static void Issue1512_LearnedNoteDoesNotSplitJapaneseWord()
+    public static void LearnedNoteDoesNotSplitJapaneseWord()
     {
         var memory = new LanguageMemory(null);
         // 環境によって未学習の note 自体が英語と判定されるため、学習時は日本語に見える状態から F10 で直す。
@@ -169,8 +170,9 @@ public static class LanguageLearningTests
         Assert.Equal("このてんも", enter.Commits.Single().Text, "IME の入力セッションでも日本語のまま");
     }
 
+    // #959
     [Fact]
-    public static void Issue959_VersionCandidate_CanBeSelectedAndCommitted()
+    public static void VersionCandidate_CanBeSelectedAndCommitted()
     {
         foreach (var live in new[] { false, true })
         {
@@ -193,8 +195,9 @@ public static class LanguageLearningTests
         }
     }
 
+    // #959
     [Fact]
-    public static void Issue959_VersionCandidate_LiveConversionCommitsKatakana()
+    public static void VersionCandidate_LiveConversionCommitsKatakana()
     {
         // ライブ変換では、カタカナの「バージョン」を版の候補より前に出し、そのまま確定しても版にしない (Meltype の版を打ちたいことはまれ)
         foreach (var typed in new[] { "ba-jon", "ba-jonn", "ba-zyonn" })
@@ -210,8 +213,9 @@ public static class LanguageLearningTests
         }
     }
 
+    // #959
     [Fact]
-    public static void Issue959_VersionCandidate_DoesNotChangeOtherInput()
+    public static void VersionCandidate_DoesNotChangeOtherInput()
     {
         foreach (var typed in new[] { "version", "ba-jonappu", "ba-" })
         {
@@ -243,8 +247,9 @@ public static class LanguageLearningTests
         };
     }
 
+    // #1488
     [Fact]
-    public static void Issue1488_OldVersionInHistoryDoesNotOverrideNormalConversion()
+    public static void OldVersionInHistoryDoesNotOverrideNormalConversion()
     {
         // 前の版で Meltype や Mozc の版を選んだ履歴が残っていても (conversions.json)、通常の「バージョン」にする
         using var directory = new TempDirectory();
@@ -268,8 +273,9 @@ public static class LanguageLearningTests
         }
     }
 
+    // #1488
     [Fact]
-    public static void Issue1488_SelectingVersionIsNotRemembered()
+    public static void SelectingVersionIsNotRemembered()
     {
         var history = new ConversionHistory(null);
         var phrases = new PhraseHistory(null);
@@ -291,8 +297,9 @@ public static class LanguageLearningTests
         Assert.True(phrases.StartingWith("むかしの").Contains("昔のバージョン"), "通常の語句は覚える");
     }
 
+    // #1488
     [Fact]
-    public static void Issue1488_OldVersionIsNotPredicted()
+    public static void OldVersionIsNotPredicted()
     {
         // 前の版で覚えた版番号は、予測の候補に出さない (更新後は古い版になる)
         var history = new ConversionHistory(null);
@@ -408,18 +415,14 @@ public static class LanguageLearningTests
     }
 
     [Fact]
-    public static void AllowInjectedInput_IsSharedAndOffByDefault()
+    public static void AllowInjectedInput_IsOffByDefaultAndPersists()
     {
-        // 遠隔操作 (AnyDesk・VNC) のキーも処理する設定 (issue #110)。既定は OFF、保存して残り、全プロファイル共通
+        // 遠隔操作 (AnyDesk・VNC) のキーも処理する設定 (issue #110)。既定は OFF、保存して残る
         using var directory = new TempDirectory();
         var path = directory.Write("config.json", "{}");
         Assert.True(!Settings.Load(path).AllowInjectedInput, "既存の設定ファイルでは OFF");
-        var settings = new Settings { AllowInjectedInput = true };
-        settings.Clone().Normalize().Save(path);
+        new Settings { AllowInjectedInput = true }.Clone().Normalize().Save(path);
         Assert.True(Settings.Load(path).AllowInjectedInput, "保存・複製・読み込みで設定が残る");
-        var profile = settings.Normalize().AddProfile("仕事用")!;
-        profile.AllowInjectedInput = false;
-        Assert.True(!profile.SwitchProfile(Settings.DefaultProfileName).AllowInjectedInput, "全プロファイル共通の設定");
     }
 
     [Fact]
@@ -453,7 +456,7 @@ public static class LanguageLearningTests
         // テスターの報告 (2026-10-03): これあれか、開きの記号の全角、Ah!、swingin'、a / u / r
         foreach (var (typed, expected) in new[]
         {
-            ("koreareka", "これあれか"), ("koreade", "koreaで"),
+            ("koreareka", "これあれか"), ("koreade", "Koreaで"),
             ("\"uchiagebanashihaGo Through!\"", "\"うちあげばなしはGo Through!\""), ("(Ooh Let's Think wow...) ", "(Ooh Let's Think wow...) "),
             ("(chuui)", "(ちゅうい)"), ("\"kyouhaGo!\"tteitta", "\"きょうはGo!\"っていった"),
             ("1. Ah! Ah!", "1. Ah! Ah!"), ("ahoka", "あほか"),
@@ -481,7 +484,7 @@ public static class LanguageLearningTests
             // 笑いの w (文末の w が消えていた、ww が っw になっていた)。英単語の最後の w はそのまま
             ("kiyagattaw", "きやがったw"), ("daneww", "だねww"), ("toottawwwww", "とおったwwwww"), ("wwww", "wwww"), ("kitaww!", "きたww！"), ("new", "new"), ("aww", "aww"),
             // 読めない略語の最後の c + は・や (vrc|ya が vr|ちゃ になっていた)。読める語 (まち) と大文字の略語の後ろ (EDちゃう) は分けない
-            ("vrcyaranai", "vrcやらない"), ("vchairu", "vcはいる"), ("pcha", "pcは"), ("machi", "まち"), ("ochaire", "おちゃいれ"), ("EDchau", "EDちゃう"),
+            ("vrcyaranai", "VRCやらない"), ("vchairu", "vcはいる"), ("pcha", "pcは"), ("machi", "まち"), ("ochaire", "おちゃいれ"), ("EDchau", "EDちゃう"),
             ("everyonenohatsugen", "everyoneのはつげん"),
             // 英語の歌詞: 行の始めの I'll の後ろ (I'll ご になっていた)、riverside, (river しで、 になっていた)
             ("I'll go to see you again tomorrow", "I'll go to see you again tomorrow"), ("by the riverside, I'm sitting", "by the riverside, I'm sitting"),
@@ -490,7 +493,7 @@ public static class LanguageLearningTests
             ("let's go!", "let's go!"), ("I said no?", "I said no?"), ("sorena!", "それな！"), ("nande?", "なんで？"),
             // 記号の前・確定時の笑いの w (きたw！ の w が確定で消えていた)
             ("kitaw!", "きたw！"), ("hontow?w", "ほんとw？w"),
-            // 語の辞書の話し言葉 (mozc.txt の りょかい・candidates.txt の ほんとに)
+            // 語の辞書の話し言葉 (general.txt の りょかい・ほんとに)
             ("ryokai", "りょかい"), ("hontonisugoi", "ほんとにすごい"),
             // Issue #1216: not|とっている になっていた。Issue #1193: えんv になっていた
             ("nottotteiru", "のっとっている"), ("env", "env"),
@@ -523,9 +526,6 @@ public static class LanguageLearningTests
         Assert.True(!memory.Entries().Single().Active, "一覧では「2 回目を待っている」");
         memory.Remember("go", english: true);
         Assert.Equal(true, memory.Get("go"), "2 回目で英語として覚える");
-        memory.Remember("no", english: true, context: true);
-        Assert.Equal(null, memory.Get("no", context: true), "文脈ごとに分けても、1 回目はまだ覚えない");
-        Assert.True(!memory.Entries().Single(e => e.Word == "no").Active, "文脈ごとに分けても、一覧では「2 回目を待っている」");
         memory.Remember("to", english: true, explicitChoice: true);
         Assert.Equal(true, memory.Get("to"), "F10 ではっきり直したら 1 回で覚える");
         memory.Remember("api", english: true);
@@ -562,6 +562,34 @@ public static class LanguageLearningTests
         next.Type("google");
         // 見せるのは Enter で確定する形
         Assert.Equal("ごおgぇ", next.Showing);
+    }
+
+    // #2549
+    [Fact]
+    public static void OppositeExplicitChoice_ForgetsLearnedLanguage()
+    {
+        // F10 で英字として覚えた文を F6 で直すと、すべてかなとして覚えて、自動の判定 (きょうはGoogle) に戻せなかった
+        foreach (var (typed, automatic, first, second) in new[]
+        {
+            ("kyouhagoogle", "きょうはGoogle", VirtualKeys.F10, VirtualKeys.F6),
+            ("tao", "たお", VirtualKeys.F10, VirtualKeys.F6),
+            // F6 でかなとして覚えた語も、F10 で直したら自動の判定に戻す
+            ("google", "Google", VirtualKeys.F6, VirtualKeys.F10),
+        })
+        {
+            var memory = new LanguageMemory(null);
+            foreach (var key in new[] { first, second })
+            {
+                var k = new TypingHarness.Keyboard(languages: memory);
+                k.Type(typed);
+                k.Press(key);
+                k.Press(VirtualKeys.Return);
+            }
+            Assert.Equal(null, memory.Get(typed), typed + ": 覚えた向きと逆に直したら忘れる");
+            var next = new TypingHarness.Keyboard(languages: memory);
+            next.Type(typed);
+            Assert.Equal(automatic, next.Showing, typed + ": 自動の判定に戻る");
+        }
     }
 
     [Fact]

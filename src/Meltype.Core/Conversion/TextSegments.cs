@@ -25,13 +25,13 @@ internal static class TextSegments
     }
 
     private static SegmentsReading? CachedSegments(TypedText text, string key) =>
-        text.SegmentsCache is { } cache && cache.TryGetValue(key, out var cached) && ReferenceEquals(cached.Memory, text.Env.LearnedMemory) ? cached : null;
+        text.SegmentsCache is { } cache && cache.TryGetValue(key, out var cached) && ReferenceEquals(cached.Memory, text.Env.LearnedLanguages) ? cached : null;
 
     private static SegmentsReading ComputeSegmentsKept(TypedText text, string key)
     {
         // 区切りを選んだ理由も、区切りと同じ計算から取る (確定のログが、実際に確定した区切りと食い違わないように。issue #1644)
         var reasons = new List<Func<bool, string>>();
-        var reading = new SegmentsReading(text.Env.LearnedMemory, Adjusted(text, ComputeSegments(text, reasons)[0], reasons), reasons);
+        var reading = new SegmentsReading(text.Env.LearnedLanguages, Adjusted(text, ComputeSegments(text, reasons)[0], reasons), reasons);
         text.SegmentsCache?.Set(key, reading);
         return reading;
     }
@@ -76,22 +76,21 @@ internal static class TextSegments
         key.Append('\u0003').Append(text.Pending).Append('\u0003')
             .Append(context.PrecedingEnglish switch { true => 'E', false => 'J', null => '-' })
             .Append(context.FollowingEnglish switch { true => 'E', false => 'J', null => '-' })
-            .Append(context.PrecedingEnglishSentence ? 'S' : '-').Append(context.EndsWithEnglishAndSpace ? 'P' : '-').Append(text.KanaInput ? 'K' : '-')
+            .Append(context.PrecedingEnglishSentence ? 'S' : '-').Append(context.EndsWithEnglishAndSpace ? 'P' : '-')
             .Append(context.PrecedingEnglishName ? 'N' : '-').Append(text.Symbols.Key)
-            .Append(text.EffectiveManual ? 'M' : '-').Append(':').Append(env.LearnedMemory?.Version ?? -1).Append(':').Append(env.LearningContext switch { true => 'e', false => 'j', null => '-' });
+            .Append(text.EffectiveManual ? 'M' : '-').Append(':').Append(env.LearnedLanguages?.Version ?? -1);
         return key.ToString();
     }
 
     /// <summary>
     /// 名前を紹介する英文の名前か。辞書にないローマ字の名前も英字で残す。
-    /// 手動・かな入力・明示的な日本語学習・後ろの日本語は優先する。
+    /// 手動・明示的な日本語学習・後ろの日本語は優先する。
     /// </summary>
     private static bool IsNameInEnglishSentence(TypedText text)
     {
-        if (text.KanaInput) return false;
         var context = text.Env.Context();
         return context.PrecedingEnglishName && context.FollowingEnglish != false && !text.EffectiveManual &&
-            text.Raw is { Length: > 0 } raw && raw.All(char.IsAsciiLetter) && text.Env.LearnedLanguages.Get(raw.ToLowerInvariant()) != false;
+            text.Raw is { Length: > 0 } raw && raw.All(char.IsAsciiLetter) && text.Env.LearnedLanguages?.Get(raw.ToLowerInvariant()) != false;
     }
 
     /// <summary>
@@ -127,7 +126,7 @@ internal static class TextSegments
         var punctuateAfterEnglish = !context.EndsWithEnglishAndSpace;
         var spans = text.ProtectedSpans();
         if (spans.Count == 0)
-            return env.Detector.SegmentAlternatives(env.LearnedLanguages, units, text.Pending, context.PrecedingEnglish, context.FollowingEnglish, text.EffectiveManual, context.PrecedingEnglishSentence, text.KanaInput, punctuateAfterEnglish, text.EnglishMentions, count, reasons);
+            return env.Detector.SegmentAlternatives(env.LearnedLanguages, units, text.Pending, context.PrecedingEnglish, context.FollowingEnglish, text.EffectiveManual, context.PrecedingEnglishSentence, punctuateAfterEnglish, text.EnglishMentions, count, reasons);
         var raw = text.Raw;
         var result = new List<CompositionSegment>();
         var start = 0;
@@ -148,7 +147,7 @@ internal static class TextSegments
             var gapUnits = text.UnitsInRawRange(units, from, to, out var pending);
             var segments = env.Detector.Segment(env.LearnedLanguages, gapUnits, pending, from == 0 ? env.Context().PrecedingEnglish : false,
                 to == raw.Length ? env.Context().FollowingEnglish : false, text.EffectiveManual,
-                from == 0 && env.Context().PrecedingEnglishSentence, text.KanaInput, !env.Context().EndsWithEnglishAndSpace, text.EnglishMentions, reasons);
+                from == 0 && env.Context().PrecedingEnglishSentence, !env.Context().EndsWithEnglishAndSpace, text.EnglishMentions, reasons);
             // 内部の区切りの子音は後の保護文字列とは結合しない。末尾の Pending は表示側が扱う。
             if (to < raw.Length && pending.Length > 0 && !segments[^1].IsEnglish)
                 segments = [.. segments.Take(segments.Count - 1), segments[^1] with
@@ -187,25 +186,21 @@ internal static class TextSegments
         return selected;
     }
 
-    /// <summary>語の頭に付ける記号 (--expect のオプション、/repro のコマンド)。</summary>
-    // 語の途中の - (こーひー|shop) は対象にしない
-    private static readonly FrozenSet<string> WordPrefixes = ["-", "/"];
-
     /// <summary>
-    /// 語の頭に付ける記号 (- /) は、打った時点ではまだ後ろが分からないので長音・中黒 (打ち始めの /) になる。続けて打った同じ記号ごと、
-    /// すぐ後ろが英語なら半角にする (ーーexpect: issue #1544、・repro: issue #1736)。半角にする単位の番号を返す。
+    /// 打ち始めに打った / (/repro のコマンド) は、打った時点ではまだ後ろが分からないので中黒になる。続けて打った / ごと、
+    /// すぐ後ろが英語なら半角にする (・repro: issue #1736)。半角にする単位の番号を返す。
     /// ほかの記号 (*excel の *) の形は、表示・確定するときに決める (<see cref="NotationRules.Show"/>)。
     /// </summary>
     private static HashSet<int> HalfWidthWordPrefixes(TypedText text, IReadOnlyList<CompositionSegment> segments)
     {
         var units = text.Units;
-        if (text.KanaInput || !units.Any(u => WordPrefixes.Contains(u.Raw) && u.Kana != u.Raw)) return [];
+        if (!units.Any(IsSlashAsDot)) return [];
         // 打った英字の 1 文字ずつが英語の区間か
         var english = new List<bool>();
         foreach (var segment in segments) foreach (var _ in segment.Raw) english.Add(segment.IsEnglish);
         var offsets = new int[units.Count];
         for (int i = 0, offset = 0; i < units.Count; offset += units[i].Raw.Length, i++) offsets[i] = offset;
-        bool IsWordPrefix(int i) => WordPrefixes.Contains(units[i].Raw) && units[i].Kana != units[i].Raw && (i == 0 || units[i - 1].Raw == " ");
+        bool IsWordPrefix(int i) => IsSlashAsDot(units[i]) && (i == 0 || units[i - 1].Raw == " ");
         // i 番目の単位 (最後の単位の後ろなら入力途中の子音) が英語の区間の英字で始まるか
         bool StartsEnglish(int i) => i < units.Count ? offsets[i] < english.Count && english[offsets[i]] && char.IsAsciiLetter(units[i].Raw[0])
             : text.Pending.Length > 0 && segments.Count > 0 && segments[^1].IsEnglish;
@@ -222,15 +217,15 @@ internal static class TextSegments
         return halfWidth;
     }
 
+    private static bool IsSlashAsDot(CompositionUnit unit) => unit is { Raw: "/", Kana: not "/" };
+
     /// <summary>今の原文の保護区間 (原文が変わったら再計算する)。</summary>
     public static IReadOnlyList<ProtectedSpan> ProtectedSpans(this TypedText text) =>
-        ProtectedSpans(text.KanaInput, text.Raw, text.Units is [{ Kana: "・", Raw: "/" }, ..], text.EnglishMentions);
+        ProtectedSpans(text.Raw, text.Units is [{ Kana: "・", Raw: "/" }, ..], text.EnglishMentions);
 
     /// <summary>打った文字 raw の保護区間。slashAtStart なら、先頭の / は打ち始めの / を ・ にしたもの。</summary>
-    public static IReadOnlyList<ProtectedSpan> ProtectedSpans(bool kanaInput, string raw, bool slashAtStart, bool englishMentions)
+    public static IReadOnlyList<ProtectedSpan> ProtectedSpans(string raw, bool slashAtStart, bool englishMentions)
     {
-        // かな入力では "@" は濁点などのキーで、ローマ字の原文とは意味が違う。保護判定はローマ字入力だけにする。
-        if (kanaInput) return [];
         // 打ち始めの / を ・ にしたときは、続けて打った文字と合わせて / から始まるパス (/kyou) にしない。
         var spans = slashAtStart ? ProtectedSpanScanner.Scan(raw[1..]).Select(s => s with { Start = s.Start + 1 }).ToList() : ProtectedSpanScanner.Scan(raw);
         return englishMentions ? spans : spans.Where(s => s.Kind != ProtectedKind.Mention).ToList();

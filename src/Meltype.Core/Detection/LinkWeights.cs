@@ -28,7 +28,7 @@ internal enum LinkFeature
 
     /// <summary>
     /// 小文字で終わる英語のすぐ後ろの日本語が あ行のかな (thing|う・rate|ぃす) で始まる: 英単語の最後の子音と次の母音の切り間違い。
-    /// USBいれた と、母音字で終わる英語の後ろの大きい あ行 (issue|ある) は除く。
+    /// USBいれた と、母音字で終わる英語の後ろの大きい あ行 (issue|ある) と、知っている英単語 (DictionarySource.LoadEnglish) と固有名詞の後ろの大きい あ行で始まる 2 音以上の語 (bot|いきかえった) は除く。
     /// </summary>
     VowelAfterEnglish,
 
@@ -38,7 +38,7 @@ internal enum LinkFeature
 
 /// <summary>
 /// <see cref="LinkFeature"/> の 1 回ごとの重み。作った後は変わらない。
-/// 値を変えるときは、--tune-weights で品質テストの打鍵の例が崩れない範囲を見てから、単体テストと --expect (issue-cases.tsv) でも確かめる。
+/// 値を変えるときは、--tune-weights で品質テストの打鍵の例が崩れない範囲を見てから、単体テスト (Mozc で変換する ConversionCaseTests を含む) でも確かめる。
 /// </summary>
 internal sealed class LinkWeights
 {

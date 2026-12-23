@@ -4,27 +4,19 @@
 using Meltype.Detection;
 using Meltype.Learning;
 using Meltype.Libraries.CodeText;
+using Meltype.Libraries.Lexicon;
 using Meltype.Rewriting;
 
 namespace Meltype.Conversion;
 
 /// <summary>打ったものを読む処理 (<see cref="TypedText"/>) が使う、入力欄の状態でないもの (判定器・入力欄のアプリの設定)。</summary>
-internal record TextEnv(CompositionDetector Detector, Config.Settings Settings, ConversionHistory? History = null, LanguageMemory? Languages = null)
+internal record TextEnv(CompositionDetector Detector, Config.Settings Settings, LanguageMemory? Languages = null)
 {
     /// <summary>打った英字を読み直す断片なら、読み直す元の入力 (<see cref="ForFragment"/>)。断片でなければ null。</summary>
     public FragmentOrigin? Fragment { get; init; }
 
-    /// <summary>
-    /// 英語 / 日本語の学習を引く文脈: 前が英語か (true)・日本語か (false)。設定 Settings.ContextualLearning が OFF なら null。
-    /// </summary>
-    public bool? LearningContext => LearnedLanguages.Context;
-
-    /// <summary>判定に使う英語 / 日本語の学習。打った英字を読み直す断片は、読み直す元の入力のものを使う。</summary>
-    public LanguageLearning LearnedLanguages =>
-        Fragment is { } origin ? origin.Languages : new(Languages, Settings.ContextualLearning ? Context().PrecedingEnglish : null);
-
-    /// <summary><see cref="LearnedLanguages"/> の学習だけ。文脈 (<see cref="Context"/>) を計算しない。</summary>
-    public LanguageMemory? LearnedMemory => Fragment is { } origin ? origin.Languages.Memory : Languages;
+    /// <summary>判定に使う英語 / 日本語の学習。打った英字を読み直す断片は、読み直す元の入力のものを使う。null なら学習を使わない (設定 Settings.LearningEnabled が OFF)。</summary>
+    public LanguageMemory? LearnedLanguages => Fragment is { } origin ? origin.Languages : Languages;
 
     /// <summary>
     /// 打った英字の一部を読み直すために作る断片に渡すもの。この env は読み直す元の入力のもの。
@@ -36,22 +28,15 @@ internal record TextEnv(CompositionDetector Detector, Config.Settings Settings, 
     /// <summary>入力欄の文脈。使うたびに、そのときの入力欄の文字と自分の確定の記録から決める (Composition の CompositionContext.ContextOf)。</summary>
     public required Func<TextContext> Context { get; init; }
 
-    /// <summary>
-    /// すべて小文字で打った英単語を、自動で正しい大文字小文字に直した形 (iphone → iPhone、iphone's → iPhone's)。直さないなら null。
-    /// ユーザーが小文字で確定して覚えた語は直さない。
-    /// </summary>
-    internal string? ProperNoun(string raw)
-    {
-        var stem = raw.EndsWith("'s", StringComparison.Ordinal) ? raw[..^2] : raw;
-        if (History?.Get(stem) == stem) return null;
-        return Detector.ProperNouns.AutoCanonical(raw);
-    }
+    /// <summary>小文字の語 word を固有名詞の一覧の表記にする (一覧に無ければ null)。学習を持つ <see cref="ConversionEnv"/> は、ユーザーが小文字で確定した語を null にする。</summary>
+    protected virtual string? ProperNounCanonical(string word) => Detector.ProperNouns.Canonical(word);
 
     /// <summary>
     /// 書き換えの規則に渡す文脈。引用符・コードの中かは、入力欄の種類によらず、キャレットの前の確定済みの文字と打った文字だけで決める
     /// (チャット・Markdown に書くコードも同じ)。決まりはコードの入力欄の文字列の判定と共通。
     /// </summary>
-    internal TypedContext Rewriting => new(ProperNoun, typed => CodeText.Classify(Context().PrecedingText + typed, Settings) == LineKind.String);
+    internal TypedContext Rewriting => new(ProperNounCanonical, word => DictionarySource.CommonEnglishWords.Contains(word),
+        typed => CodeText.Classify(Context().PrecedingText + typed, Settings) == LineKind.String, () => Context().PrecedingText, () => Context().FollowingText);
 }
 
 /// <summary>
@@ -69,4 +54,4 @@ internal sealed record TextContext(string? PrecedingText, bool? PrecedingEnglish
 }
 
 /// <summary>打った英字を読み直す断片が、読み直す元の入力から引き継ぐもの。Languages は元の入力で使う英語 / 日本語の学習。</summary>
-internal sealed record FragmentOrigin(LanguageLearning Languages);
+internal sealed record FragmentOrigin(LanguageMemory? Languages);

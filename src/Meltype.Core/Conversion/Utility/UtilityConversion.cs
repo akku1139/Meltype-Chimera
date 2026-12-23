@@ -25,7 +25,7 @@ internal interface IUtilityConversion
 
 /// <summary>
 /// 変換を始めたときの入力。Reading は入力の全体が日本語の区間 1 つのときの読み (それ以外は null)。
-/// 打った英字は Text.Raw (かな入力では物理キーの表記)。Direct は英数 (Composition の CompositionState.Direct) か。
+/// 打った英字は Text.Raw。Direct は英数 (Composition の CompositionState.Direct) か。
 /// </summary>
 internal sealed record UtilityInput(TypedText Text, string? Reading, bool Direct, UtilityContext Context);
 
@@ -38,6 +38,7 @@ internal sealed record UtilityContext(
     GitHubIssueTitles? GitHubTitles,
     Func<string?> OtherTipVersion,
     string? PrecedingText,
+    UserDictionary? UserDictionary,
     string? SelectionAtStart = null);
 
 internal enum UtilityPlacement
@@ -52,7 +53,7 @@ internal enum UtilityPlacement
     Prepend,
 
     /// <summary>
-    /// 最初の候補と辞書の語 (ユーザー辞書・candidates.txt) の後ろ、変換エンジンのほかの候補の前に足す (いう → いう・おっしゃる・申す … 言う)。
+    /// 最初の候補と辞書の語 (ユーザー辞書・補助辞書) の後ろ、変換エンジンのほかの候補の前に足す (いう → いう・おっしゃる・申す … 言う)。
     /// 変換エンジンの候補と同じように選ぶ語 (敬語の言い換え) のとき。Append では、変換エンジンの候補の一覧 (数十件) の後ろになる。
     /// </summary>
     AfterFirst,
@@ -107,15 +108,19 @@ internal static class UtilityConversions
     /// <summary>ユーティリティ変換の一覧。いくつかが一致したら、この順に候補を並べる。</summary>
     internal static readonly ImmutableArray<IUtilityConversion> All =
     [
+        // 登録した語は、ほかの変換の候補より前
+        new RegisteredReadingConversion(),
         new BracketConversion(),
         new RepeatedPeriodsConversion(),
         new CalculatorConversion(),
+        new TimeRangeConversion(),
         new SlashDateConversion(),
         new GitHubIssueConversion(),
         new LatexSymbolConversion(),
         new FunctionConversion(),
         new TypedDateConversion(),
         new KanjiNumberConversion(),
+        new StockCodeConversion(),
         new TodayConversion(),
         new RelativeDateConversion(),
         new EraConversion(),

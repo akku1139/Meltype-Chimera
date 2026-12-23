@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using Google.Protobuf;
 using Mozc.Commands;
 using Mozc.Ipc;
@@ -29,6 +30,8 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
     // 1 回の変換 (セッションを作ってから捨てるまで)。Android の MozcConverter.kt と同じ
     private const int SessionTimeoutMs = 2000;
     private const int StartTimeoutMs = 10000;
+    // 時間切れの後に読み取りの取り消しを繰り返す間隔
+    private const int CancelRetryMs = 100;
     // Mozc に渡す読みの長さの上限 (これより長い読みは変換できないものとして扱う。Android と同じ)
     private const int MaxReadingLength = 100;
     // Mozc の IPC の版 (ipc/ipc.h の IPC_PROTOCOL_VERSION)。違う版の mozc_server とはやり取りできない
@@ -45,7 +48,10 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
     private IPCPathInfo? _server;
     // 最後につないだ mozc_server のプロセス ID (起動し直したかを見る)
     private uint _attachedProcessId;
-    public bool IsInstalled => File.Exists(serverPath);
+    // 要る DLL が無くて起動できない (Visual C++ のランタイムが無いなど)。起動し直しても同じなので、もう試さない
+    private volatile bool _missingDependency;
+
+    public bool IsInstalled => File.Exists(serverPath) && !_missingDependency;
 
     public int Launches { get; private set; }
 
@@ -67,7 +73,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         }
     }
 
-    private string KeyFile => Path.Combine(profileDirectory, ".session.ipc");
+    private string KeyFile => Path.Combine(profileDirectory, OperatingSystem.IsWindows() ? "session.ipc" : ".session.ipc");
 
     public bool Start() => _server is not null || Connect();
 
@@ -114,12 +120,12 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
 
     /// <summary>
     /// Mozc の辞書の取り込み (IMPORT_USER_DICTIONARY) は終わるのを待てない (非同期) ので、プロファイルのユーザー辞書のファイル (user_dictionary.db) を書いてから、
-    /// 待てる読み直し (RELOAD_AND_WAIT) で読ませる。ファイルには Meltype-Chimera の語だけを書く (毎回 Core の語から作る)。
+    /// 待てる読み直し (RELOAD_AND_WAIT) で読ませる。ファイルには Meltype の語だけを書く (毎回 Core の語から作る)。
     /// Mozc が登録できない語 (読みが長すぎる・使えない文字) は、Mozc が読み込むときに飛ばす。
     /// </summary>
     public bool? SetUserDictionary(IReadOnlyList<(string Reading, string Word, string Pos)> words)
     {
-        var dictionary = new UserDictionary { Id = 1, Name = "Meltype-Chimera" };
+        var dictionary = new UserDictionary { Id = 1, Name = "Meltype" };
         foreach (var (reading, word, pos) in words)
         {
             if (MozcPos.Of(pos) is { } type) dictionary.Entries.Add(new UserDictionary.Types.Entry { Key = reading, Value = word, Pos = type });
@@ -227,9 +233,9 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
     {
         try
         {
-            return Output.Parser.ParseFrom(CallSocket(key, input.ToByteArray()));
+            return Output.Parser.ParseFrom(OperatingSystem.IsWindows() ? CallPipe(key, input.ToByteArray()) : CallSocket(key, input.ToByteArray()));
         }
-        catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or UnauthorizedAccessException or InvalidProtocolBufferException)
+        catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or UnauthorizedAccessException or OperationCanceledException or InvalidProtocolBufferException)
         {
             return null;
         }
@@ -250,6 +256,46 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         return response.ToArray();
     }
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static byte[] CallPipe(string key, byte[] request)
+    {
+        using var pipe = new NamedPipeClientStream(".", $"mozc.{key}.session", PipeDirection.InOut, PipeOptions.None, System.Security.Principal.TokenImpersonationLevel.Identification);
+        pipe.Connect(TimeoutMs);
+        pipe.ReadMode = PipeTransmissionMode.Message;
+        pipe.Write(request);
+        // 答えはこのスレッドで直接読む。ReadAsync を Wait すると thread pool のスレッドを経由し、CPU が混んでいるときに 1 往復ごとに順番待ちが増える (1 回の変換は 5 往復以上)。
+        // 読み始める前に取り消しても働かないので、読み終わるまで取り消しを繰り返す。
+        using var timeout = new Timer(_ => CancelRead(pipe), null, TimeoutMs, CancelRetryMs);
+        using var response = new MemoryStream();
+        var buffer = new byte[16384];
+        do
+        {
+            var read = pipe.Read(buffer);
+            if (read == 0) break;
+            response.Write(buffer, 0, read);
+        } while (!pipe.IsMessageComplete);
+        return response.ToArray();
+    }
+
+    /// <summary>ほかのスレッドが pipe を読んで待っていれば、OperationCanceledException で終わらせる。</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void CancelRead(NamedPipeClientStream pipe)
+    {
+        try
+        {
+            CancelIoEx(pipe.SafePipeHandle, IntPtr.Zero);
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+        {
+            // Timer.Dispose は動いているコールバックを待たないので、読み終わって閉じた後に来ることがある
+        }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CancelIoEx(SafeHandle file, IntPtr overlapped);
+
     /// <summary>動いている mozc_server につなぐ。無ければ起動してつなぐ。つなげなければ false (理由はログに書く)。</summary>
     private bool Connect()
     {
@@ -265,7 +311,12 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
             if (_process is { HasExited: true } exited)
             {
                 if (Attach(endForeign: false)) return true;
-                Diagnostics.Log.Warn($"Mozc が起動しませんでした (終了コード {exited.ExitCode})。");
+                if (OperatingSystem.IsWindows() && IsLoaderFailure(exited.ExitCode))
+                {
+                    _missingDependency = true;
+                    Diagnostics.Log.Warn($"Mozc を起動できません (DLL を読み込めない: 0x{exited.ExitCode:X8}。同梱の Visual C++ のランタイムが無いか壊れている)。漢字に変換できません。");
+                }
+                else Diagnostics.Log.Warn($"Mozc が起動しませんでした (終了コード {exited.ExitCode})。");
                 Stop();
                 return false;
             }
@@ -275,6 +326,9 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         Stop();
         return false;
     }
+
+    // STATUS_DLL_NOT_FOUND / STATUS_ENTRYPOINT_NOT_FOUND / STATUS_INVALID_IMAGE_FORMAT (起動のときに DLL を読み込めなかった)
+    private static bool IsLoaderFailure(int exitCode) => exitCode is unchecked((int)0xC0000135) or unchecked((int)0xC0000139) or unchecked((int)0xC000007B);
 
     /// <summary>
     /// キーのファイルの mozc_server が答えればつなぐ。endForeign なら、同梱の mozc_server と違う実行ファイル (更新の前の版が残したもの) を終わらせる
@@ -312,6 +366,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
             _attachedProcessId = info.ProcessId;
             Launches++;
             Diagnostics.Log.Info($"Mozc の変換エンジンにつなぎました ({info.ProductVersion})。");
+            KeepCharacterForms(info.Key);
             LoadData(info.Key);
         }
         _server = info;
@@ -319,7 +374,28 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
     }
 
     /// <summary>
-    /// Meltype-Chimera の語の辞書の語を足した Mozc のデータ (native/mozc/build-mozc.sh が mozc_server の隣に置く) を、key の mozc_server に読ませる。
+    /// Mozc に、候補の英数字・記号を全角・半角に書き換えさせない (辞書の表記のまま出させる)。字形は Meltype が決める (設定「記号の形」)。
+    /// Mozc の既定は、英数字・記号を前に選んだ形にし、選んでいなければ全角にする (Mozc の config/config_handler.cc の CreateDefaultConfig):
+    /// 表記が 銀狼LV.999 の語は 銀狼ＬＶ．999 になる。
+    /// Mozc は規則の無い文字を書き換えず、規則が 1 つも無ければ既定の規則を使う (Mozc の config/character_form_manager.cc) ので、
+    /// カタカナを全角にする規則 (既定と同じ) だけを渡す。Android の Mozc にも同じ設定を渡す (android/mozc の MozcEngine.kt)。
+    /// </summary>
+    private static void KeepCharacterForms(string key)
+    {
+        // ほかの設定 (キーの割り当てなど) は今のまま渡す
+        var config = Call(key, new Input { Type = Input.Types.CommandType.GetConfig })?.Config;
+        if (config is not null)
+        {
+            var fullWidth = Mozc.Config.Config.Types.CharacterForm.FullWidth;
+            config.CharacterFormRules.Clear();
+            config.CharacterFormRules.Add(new Mozc.Config.Config.Types.CharacterFormRule { Group = "ア", PreeditCharacterForm = fullWidth, ConversionCharacterForm = fullWidth });
+        }
+        if (config is null || Call(key, new Input { Type = Input.Types.CommandType.SetConfig, Config = config }) is null)
+            Diagnostics.Log.Warn("Mozc が設定を受け付けませんでした。候補の英数字・記号が全角になることがあります。");
+    }
+
+    /// <summary>
+    /// Meltype の語の辞書の語を足した Mozc のデータ (native/mozc/build-mozc.sh が mozc_server の隣に置く) を、key の mozc_server に読ませる。
     /// Mozc は読み直しを受け付けると裏でデータを確かめ、セッションが 1 つも無いときに作ったセッションからそのデータで変換する
     /// (Mozc の session/session_handler.cc の MaybeReloadEngine)。読めないデータ (版が違う・壊れている) なら、Mozc は前のデータのまま変換する。
     /// </summary>
@@ -329,13 +405,13 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         var data = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(serverPath) ?? "", "mozc.data"));
         if (!File.Exists(data))
         {
-            Diagnostics.Log.Warn($"Mozc のデータ ({data}) がありません。Meltype-Chimera の語の辞書の語は、Mozc の変換に出ません。");
+            Diagnostics.Log.Warn($"Mozc のデータ ({data}) がありません。Meltype の語の辞書の語は、Mozc の変換に出ません。");
             return;
         }
         var request = new Input { Type = Input.Types.CommandType.SendEngineReloadRequest, EngineReloadRequest = new Mozc.EngineReloadRequest { FilePath = data } };
         if (Call(key, request)?.EngineReloadResponse?.Status != Mozc.EngineReloadResponse.Types.Status.Accepted)
         {
-            Diagnostics.Log.Warn($"Mozc がデータ ({data}) の読み直しを受け付けませんでした。Meltype-Chimera の語の辞書の語は、Mozc の変換に出ません。");
+            Diagnostics.Log.Warn($"Mozc がデータ ({data}) の読み直しを受け付けませんでした。Meltype の語の辞書の語は、Mozc の変換に出ません。");
             return;
         }
         // 入れ替わるまで待つ。入れ替わった新しいエンジンは、前のエンジンに渡したユーザー辞書を読まない。
@@ -347,12 +423,12 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
             Call(key, new Input { Type = Input.Types.CommandType.DeleteSession, Id = created.Id });
             if (created.EngineReloadResponse is { } response)
             {
-                Diagnostics.Log.Info($"Mozc が Meltype-Chimera の語の辞書の語を足したデータを読みました ({response.Status})。");
+                Diagnostics.Log.Info($"Mozc が Meltype の語の辞書の語を足したデータを読みました ({response.Status})。");
                 return;
             }
             Thread.Sleep(20);
         }
-        Diagnostics.Log.Warn($"Mozc がデータ ({data}) に入れ替わりませんでした (読めないデータか、ほかのセッションが残っている)。Meltype-Chimera の語の辞書の語は、Mozc の変換に出ません。");
+        Diagnostics.Log.Warn($"Mozc がデータ ({data}) に入れ替わりませんでした (読めないデータか、ほかのセッションが残っている)。Meltype の語の辞書の語は、Mozc の変換に出ません。");
     }
 
     // 動いているプロセスの実行ファイル (シンボリックリンクを解決したもの)。終わっている・読めなければ null
@@ -410,12 +486,12 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         try
         {
             Directory.CreateDirectory(profileDirectory);
-            _process = StartProcess();
+            _process = OperatingSystem.IsWindows() ? WindowsMozcServer.Start(serverPath, profileDirectory) : StartProcess();
             return true;
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or ArgumentException || Config.DataFile.IsFileError(ex))
         {
-            // 実行ファイルを動かせない (権限が無い・壊れている)・起動してすぐ終わった (Windows) か、プロファイルのフォルダを作れない
+            // 実行ファイルを動かせない (権限が無い・壊れている) か、プロファイルのフォルダを作れない
             Diagnostics.Log.Warn($"Mozc を起動できませんでした: {ex.Message}");
             return false;
         }
@@ -449,6 +525,8 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         try
         {
             if (!process.HasExited) process.Kill();
+            // Kill は終わるのを待たない。待たないと、次の Connect が終わりかけの mozc_server につなぎ、続く命令が時間切れになる (#3281)
+            process.WaitForExit(StartTimeoutMs);
         }
         catch (InvalidOperationException)
         {

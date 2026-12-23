@@ -8,6 +8,9 @@ public static class AppPaths
 {
     private const string PortableMarker = "Meltype-Chimera.portable";
 
+    /// <summary>Chimera は Linux/Android のパッケージ配布のみで、Windows のポータブル zip は同梱しない。ポータブル版判定は常に false。</summary>
+    public static bool IsPortable => false;
+
     /// <summary>
     /// 設定・学習データ・辞書の保存場所。MELTYPE_DATA_DIR は開発時の上書きに使う。
     /// ポータブル版は app の隣、通常版は LocalAppData を使う。
