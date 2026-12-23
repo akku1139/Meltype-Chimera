@@ -125,7 +125,7 @@ public static class KanaInputTests
         var manual = Kana(manual: true);
         manual.TypeKanaKeys("google");
         Assert.Equal("きららきりい", manual.Showing, "手動: 自動では英字にしない");
-        Assert.True(manual.Host.View!.Hint.Contains("Tab → google"), manual.Host.View.Hint);
+        Assert.True(string.IsNullOrEmpty(manual.Host.View?.Hint), "手動英字変換の提案案内はポップアップに表示しない");
 
         var shift = Kana(manual: true);
         shift.TypeKanaKeys("Google");

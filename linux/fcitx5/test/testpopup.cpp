@@ -73,7 +73,7 @@ bool manualProposal(Instance *instance, AddonInstance *frontend) {
     if (!expect(ic->inputPanel().clientPreedit().toString() == "ごおgぇ", "手動判定では勝手に英字へ変えない")) return false;
     const auto hint = ic->inputPanel().auxDown().toString();
     // 打ったキーは、見えている文字と違うときだけ前に出す
-    if (!expect(hint == "google　Tab → google (英字に)", "固定ガイドを隠しても手動判定の英字提案は表示する: " + hint)) return false;
+    if (!expect(hint == "google", "手動英字変換の提案案内は出さず、入力キーだけを auxDown に表示する: " + hint)) return false;
     if (!expect(press(frontend, uuid, "Tab"), "Tab で提案を採用する")) return false;
     if (!expect(ic->inputPanel().clientPreedit().toString() == "google", "提案どおり英字になる")) return false;
     const auto acceptedHint = ic->inputPanel().auxDown().toString();

@@ -669,7 +669,8 @@ public static class NotationTypingTests
         }
         var manual = new Keyboard { Manual = true };
         manual.Type("github");
-        Assert.True(manual.Host.View?.Hint?.StartsWith("Tab → GitHub (英字に)", StringComparison.Ordinal) == true, manual.Host.View?.Hint ?? "");
+        // 手動英字変換の提案案内はポップアップに表示しない (#4 / #50)。
+        Assert.True(string.IsNullOrEmpty(manual.Host.View?.Hint), manual.Host.View?.Hint ?? "");
 
         // F9 (全角英数) や F10 2 回 (すべて大文字) で確定しても、小文字としては学習しない
         var f9 = new Keyboard();

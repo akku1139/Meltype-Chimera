@@ -31,9 +31,9 @@ internal static class TypingPresentation
         var tabConverts = env.Settings.TabConversion && misspelling is null && suggestion is null && predictions.Count == 0;
         // 予測変換 (入力中の候補一覧) の浮動ウィンドウでは、固定の操作ガイド (Space 変換 …) を出さない (#3)。
         // 変換中 (ConvertingView) の案内は残す。操作ガイド全体の表示/非表示は設定「操作ガイドを表示」(ShowGuide) で決める。
-        // 予測候補のナビ案内 ("Tab 予測の候補を選ぶ") は出さない。手動英字変換の提案 (Tab → ...) は実際の変換操作なので残す。
-        var actionHint = suggestion is null ? null : $"Tab → {suggestion} (英字に)";
-        var contextHint = ViewParts.JoinHints(env.Settings.KeigoMode ? "リアルタイム敬語変換 ON" : null, actionHint);
+        // 浮動ウィンドウには操作案内・変換提案のテキストを出さない (#3 / #4 / #50)。
+        // 手動英字変換 (suggestion) の Tab 受け入れロジックは tabConverts/TypedText 側に残るが、ポップアップへの案内は表示しない。
+        var contextHint = env.Settings.KeigoMode ? "リアルタイム敬語変換 ON" : null;
         var hint = contextHint ?? "";
         var selected = predictionIndex >= 0 ? CompositionPredictions.PredictionText(predictions[predictionIndex]) : null;
         var display = selected ?? LiveConversion.CurrentComposed(input.Text, env, final: false);

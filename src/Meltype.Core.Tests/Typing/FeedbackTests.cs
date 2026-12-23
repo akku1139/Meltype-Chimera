@@ -153,9 +153,9 @@ public static class FeedbackTests
         var k = new TypingHarness.Keyboard { Manual = true };
         k.Type("google");
         Assert.Equal("ごおgぇ", k.Showing, "手動: 自動では英字にしない");
-        Assert.Equal("Tab → google (英字に)", k.Host.View!.ContextHint, "手動の提案は固定の操作一覧と分けて返す");
-        // 固定の操作ガイドを出さない OS・入力方式 (Settings.ShowsGuide) では、文脈の案内だけ
-        Assert.Equal("Tab → google (英字に)", k.Host.View.Hint, "予測変換の浮動ウィンドウでは固定の操作ガイドを出さない (#3)");
+        // 手動英字変換の提案はポップアップに表示しない (#4 / #50)。Tab 受け入れロジックは下で確認する。
+        Assert.True(k.Host.View!.ContextHint is null, "手動英字の提案案内は ContextHint に出さない");
+        Assert.Equal("", k.Host.View.Hint, "予測変換の浮動ウィンドウには操作案内を出さない");
         Assert.True(k.Host.View.Suggestion is null, "英字の提案は書き間違いの修正ではない");
         k.Press(VirtualKeys.Tab);
         Assert.Equal("google", k.Showing, "Tab で提案どおり英字");
