@@ -13,6 +13,9 @@ find_package(Fcitx5Utils 5.0 REQUIRED)
 set(MELTYPE_DIR "/opt/meltype-chimera" CACHE PATH "libMeltypeNative.so を入れた場所")
 
 add_library(meltype-chimera MODULE meltype.cpp)
+# 共存する本家 meltype addon と C++ の factory/vtable/RTTI が interpose しないようアドオン本体の
+# シンボルを隠す。fcitx_addon_factory_instance は FCITX_ADDON_FACTORY マクロが default 可視で export する。
+set_target_properties(meltype-chimera PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 set_target_properties(meltype-chimera PROPERTIES PREFIX "" CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 # fcitx5 5.1.16 以降の fcitx-utils/log.h は std::source_location を使うため、C++20 が要る
 if(Fcitx5Core_VERSION VERSION_GREATER_EQUAL 5.1.16)

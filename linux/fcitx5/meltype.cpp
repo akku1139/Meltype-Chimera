@@ -448,7 +448,7 @@ public:
             native_.setConversionReady(&MeltypeEngine::onConversionReady);
             native_.startKeyCount();
         }
-        instance_->inputContextManager().registerProperty("meltypeState", &factory_);
+        instance_->inputContextManager().registerProperty("meltypeChimeraState", &factory_);
         settingsAction_.setShortText("Meltype の設定…");
         settingsAction_.connect<fcitx::SimpleAction::Activated>(
             [](fcitx::InputContext *) { fcitx::startProcess({meltypeDir() + "/meltype-chimera-settings"}); });
