@@ -1,9 +1,8 @@
-# Linux 版 (linux/、IBus・fcitx5) をビルドしてテストし、ビルド済みのファイルの zip と pacman のパッケージを Artifacts に置く。
-#   app・pacman … Linux 版・Mozc (mozc_server)・共通部分を変えた main、手動実行、release.yml (タグ) から呼ばれたとき
-#                       Linux 版のコードを変えた Pull Request では、app のビルドとテストだけを流す (pacman のパッケージは作らない)
+# Linux 版 (linux/、IBus・fcitx5) をビルドしてテストし、ビルド済みのファイルの zip を Artifacts に置く。
+#   app      … Linux 版・Mozc (mozc_server)・共通部分を変えた main、手動実行、release.yml (タグ) から呼ばれたとき
 #   ime-ci   … IME の E2E の基盤 (linux/ime-tests) の契約のテスト
 #   ime-real … app が作った x64 の zip を、IBus と Chromium で実際に打って確かめる
-# リリースへの添付と pacman のリポジトリの公開は release.yml。
+# リリースへの添付は release.yml。
 name: linux
 
 on:
@@ -96,8 +95,7 @@ jobs:
       - name: Build
         run: linux/build.sh
       # 同梱するものが、サポートする中で一番古い glibc (2.34、RHEL 9 系) より新しいシンボルを使っていないか。
-      # rpm-el9 のジョブは PR で実行しないので、ここで見る。
-      # fcitx5 のアドオンは除く (deb はこのランナーの fcitx5 に対してビルドしたものを、rpm は Fedora でビルドし直したものを入れる)
+      # fcitx5 のアドオンは除く (入れる環境の fcitx5 に対してビルドし直す)
       - name: glibc symbol versions
         run: |
           bad=0
@@ -135,69 +133,6 @@ jobs:
           name: meltype-${{ matrix.asset }}
           path: |
             linux/build/Meltype-*.zip
-          retention-days: 14
-
-  # dnf で入れられる .rpm (Fedora・RHEL 9 系)。本体と Mozc (mozc_server) は app のジョブがビルドした zip のものを使い、
-  # fcitx5 のアドオン (meltype-fcitx5) だけ Fedora の fcitx5 に対してビルドし直す (Ubuntu 24.04 の fcitx5 とは版が違う)
-  pacman:
-    if: github.event_name != 'pull_request'
-    needs: app
-    runs-on: ubuntu-24.04
-    container: docker.io/library/archlinux:latest
-    timeout-minutes: 30
-    steps:
-      # sudo は makepkg --syncdeps が PKGBUILD の依存を入れるのに使う。cmake・fcitx5 はアドオンのテスト、ibus・python-gobject は結合テストに使う
-      - name: Packages
-        run: pacman -Syu --noconfirm --needed base-devel git unzip sudo cmake fcitx5 ibus python-gobject
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: meltype-linux
-          path: linux/build/artifact
-      # makepkg は root で実行できないので、ほかのユーザーで実行する。このユーザーは結合テストにも使う (mozc_server は root で起動すると断る)
-      - name: Package (pacman)
-        run: |
-          (cd linux/build && unzip -q artifact/Meltype-*.zip)
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; else
-            version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p;T;q' linux/build/Meltype-linux/meltype-chimera.xml)~test.$(date +%Y%m%d%H%M)"; fi
-          useradd --create-home builder
-          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
-          install -d -o builder linux/build/pacman
-          runuser -u builder -- linux/build-pacman.sh "$version" linux/build/Meltype-linux linux/build/pacman
-          pacman -Qip linux/build/pacman/meltype-chimera-*.pkg.tar.zst
-          pacman -Qlp linux/build/pacman/meltype-chimera-*.pkg.tar.zst
-      # 実際に pacman で入れて、決まった場所に置かれるか・外せるかを確かめる
-      - name: Test package
-        run: |
-          pacman -U --noconfirm linux/build/pacman/meltype-chimera-*.pkg.tar.zst
-          test -x /opt/meltype-chimera/ibus-engine-meltype-chimera
-          test -x /opt/meltype-chimera/mozc/mozc_server
-          for f in /opt/meltype-chimera/meltype-chimera-settings /opt/meltype-chimera/libSkiaSharp.so /opt/meltype-chimera/libHarfBuzzSharp.so /usr/lib/fcitx5/meltype-chimera.so; do libs="$(ldd "$f")"; if grep 'not found' <<< "$libs"; then echo "::error::$f が要るライブラリがありません"; exit 1; fi; done
-          grep -q '<exec>/opt/meltype-chimera/ibus-engine-meltype-chimera --ibus</exec>' /usr/share/ibus/component/meltype-chimera.xml
-          test -f /usr/share/fcitx5/addon/meltype-chimera.conf
-          test -f /usr/share/fcitx5/inputmethod/meltype-chimera.conf
-      - name: Test fcitx5 addon
-        run: |
-          mkdir -p linux/build/fcitx5-native
-          cp /opt/meltype-chimera/libMeltypeNative.so linux/build/fcitx5-native/
-          cmake -S linux/fcitx5 -B linux/build/fcitx5-test -DBUILD_TESTING=ON
-          cmake --build linux/build/fcitx5-test
-          HOME="$RUNNER_TEMP/fcitx5-home" MELTYPE_DIR="$PWD/linux/build/fcitx5-native" ctest --test-dir linux/build/fcitx5-test --output-on-failure
-      # app のジョブがビルドした本体と Mozc (mozc_server) が、Arch のライブラリで動くか
-      - name: IBus and real Mozc integration tests
-        run: timeout 120 runuser -u builder -- python3 linux/tests/test_integration.py /opt/meltype-chimera
-      - name: Test removal
-        run: |
-          pacman -R --noconfirm meltype-chimera
-          test ! -e /opt/meltype-chimera/ibus-engine-meltype-chimera
-          test ! -e /usr/share/ibus/component/meltype-chimera.xml
-          test ! -e /usr/lib/fcitx5/meltype-chimera.so
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: meltype-linux-pacman
-          path: linux/build/pacman/meltype-chimera-*.pkg.tar.zst
           retention-days: 14
 
   ime-ci:

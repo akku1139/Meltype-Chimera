@@ -4,7 +4,6 @@
 #
 # WSL / Linux (Ubuntu・Debian・Fedora) の CLI から Meltype をビルドするための入口。
 #   linux/build-cli.sh --setup --test --package
-#   linux/build-cli.sh --install
 # From any directory in Ubuntu/WSL:
 #   bash "$HOME/Meltype/linux/build-cli.sh" --setup --all
 # Subsequent builds:
@@ -19,7 +18,6 @@ setup=0
 test_core=0
 build_mozc=0
 package=0
-install=0
 all=1
 mozc_source="${HOME}/mozc"
 bazel_cache=""
@@ -34,7 +32,6 @@ Options:
   --mozc                  Build the Linux mozc_server.
   --build                 Build mozc_server and the Linux package.
   --package               Build linux/build/Meltype-linux.
-  --install               Build a .pkg.tar.zst (pacman) from linux/build/Meltype-linux and install it.
   --all                   Run --test --mozc --package. This is the default.
   --mozc-source DIR       Mozc checkout directory. Default: ~/mozc.
   --bazel-cache DIR       Optional Bazel disk cache directory.
@@ -43,7 +40,6 @@ Options:
 Examples:
   linux/build-cli.sh --setup --all
   linux/build-cli.sh --package
-  linux/build-cli.sh --install
 EOF
 }
 
@@ -62,7 +58,6 @@ while [[ $# -gt 0 ]]; do
         --mozc) build_mozc=1; all=0 ;;
         --build) build_mozc=1; package=1; all=0 ;;
         --package) package=1; all=0 ;;
-        --install) install=1; all=0 ;;
         --all) all=1 ;;
         --mozc-source)
             [[ $# -ge 2 ]] || { echo "--mozc-source needs a directory" >&2; exit 1; }
@@ -91,14 +86,14 @@ if [[ "$(uname -s)" != Linux ]]; then
     exit 1
 fi
 
-# --setup と --install は、パッケージの形式 (Ubuntu・Debian は apt と .deb、Fedora は dnf と .rpm) を合わせる
+# --setup は pacman でビルドに要るパッケージを入れる (Arch Linux 系)
 if command -v pacman >/dev/null 2>&1; then
     distro=pacman
 else
     distro=""
 fi
-if [[ ( $setup -eq 1 || $install -eq 1 ) && -z "$distro" ]]; then
-    echo "--setup and --install support pacman-based (Arch Linux) distros." >&2
+if [[ $setup -eq 1 && -z "$distro" ]]; then
+    echo "--setup supports pacman-based (Arch Linux) distros." >&2
     exit 1
 fi
 
@@ -172,20 +167,4 @@ if [[ $package -eq 1 ]]; then
     need dotnet
     need clang
     bash "$root/linux/build.sh"
-fi
-
-if [[ $install -eq 1 ]]; then
-    if [[ ! -f "$root/linux/build/Meltype-linux/libMeltypeNative.so" ]]; then
-        echo "Build output is missing. Run linux/build-cli.sh --package first." >&2
-        exit 1
-    fi
-    # 同じ版のまま入れ直しても更新として入るように、+dev.<日時> を付ける (同じ版のリリース版よりも新しい扱いになる)
-    version="$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$root/linux/build/Meltype-linux/meltype-chimera.xml" | head -n 1)+dev.$(date +%Y%m%d%H%M%S)"
-    case "$distro" in
-        pacman)
-            rm -f "$root"/linux/build/pacman/meltype-chimera-*.pkg.tar.zst
-            bash "$root/linux/build-pacman.sh" "$version" "$root/linux/build/Meltype-linux" "$root/linux/build/pacman"
-            sudo pacman -U --noconfirm "$root"/linux/build/pacman/meltype-chimera-*.pkg.tar.zst
-            ;;
-    esac
 fi
