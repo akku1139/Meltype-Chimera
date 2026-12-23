@@ -32,7 +32,7 @@ public static class SessionFacadeTests
 
     /// <summary>
     /// フロントの代わりに、キーごとにキャレットの前の文字 (確定した文字とアプリに通した文字。変換中の文字は入れない) を渡して打つ。
-    /// 確定は、確定し直し (deleteBefore) も含めてそのまま field に入れる。
+    /// 確定はそのまま field に入れる。
     /// </summary>
     internal static List<SessionResult> Type(TestSession session, string text, Field field)
     {
@@ -41,7 +41,7 @@ public static class SessionFacadeTests
         {
             var (vk, ch, shift) = KeyOf(c);
             var result = session.HandleKey(vk, ch, shift, false, false, false, field.Text);
-            foreach (var edit in result.Commits) field.Text = field.Text[..^Math.Min(edit.DeleteBefore, field.Text.Length)] + edit.Text;
+            foreach (var edit in result.Commits) field.Text += edit.Text;
             if (!result.Consumed) field.Text = c == '\b' ? field.Text[..^Math.Min(1, field.Text.Length)] : field.Text + c;
             results.Add(result);
         }
@@ -197,8 +197,7 @@ public static class SessionFacadeTests
             var output = "";
             for (var i = 0; i < results.Count; i++)
             {
-                foreach (var edit in results[i].Commits)
-                    output = output[..Math.Max(0, output.Length - edit.DeleteBefore)] + edit.Text;
+                foreach (var edit in results[i].Commits) output += edit.Text;
                 if (!results[i].Consumed) output += (input + "\n")[i];
             }
             Assert.Equal(expected, output, input);
@@ -277,164 +276,6 @@ public static class SessionFacadeTests
     }
 
     [Fact]
-    public static void TsfDirectMode_RomajiDetectionSwitchesToJapaneseWithoutReplayingLastKey()
-    {
-        var settings = new Settings { DirectModeAutoDetect = true };
-        var session = new TestSession(() => settings,
-            classifyDirect: (letters, _) => letters.Length >= 2 ? Detection.Verdict.Japanese : Detection.Verdict.Undecided)
-        {
-            Direct = true,
-        };
-
-        var results = Type(session, "ka", new Field());
-
-        Assert.True(!results[0].Consumed, "判定中の1文字目は英数のまま入力欄へ渡す");
-        Assert.True(results[1].Consumed, "日本語と判定したキーはローマ字として再送しない");
-        Assert.Equal(1, results[1].Commits.Single().DeleteBefore, "入力欄にすでに届いた1文字目だけ消す");
-        Assert.Equal("k", results[1].Commits.Single().Expect, "TSFが削除できるよう実際に届いた文字を照合する");
-        Assert.Equal("か", results[1].View?.Text, "ローマ字を変換中のかなにする");
-        Assert.True(!session.Direct, "英数状態を日本語入力に切り替える");
-    }
-
-    [Fact]
-    public static void TsfDirectMode_RomajiDetectionCanBeDisabled()
-    {
-        var settings = new Settings { DirectModeAutoDetect = false };
-        var session = new TestSession(() => settings, classifyDirect: (_, _) => Detection.Verdict.Japanese)
-        {
-            Direct = true,
-        };
-
-        var results = Type(session, "ka", new Field());
-
-        Assert.True(results.All(result => !result.Consumed && result.View is null && result.Commits.Count == 0),
-            "設定 OFF ならローマ字判定や文字の置換をしない");
-        Assert.True(session.Direct, "英数状態を維持する");
-    }
-
-    [Fact]
-    public static void TsfDirectMode_ManualJapaneseToggleResumesNormalComposition()
-    {
-        var settings = new Settings { DirectModeAutoDetect = true };
-        var time = new FakeTimeProvider();
-        var session = new TestSession(() => settings, classifyDirect: (_, _) => Detection.Verdict.Undecided, time: time)
-        {
-            Direct = true,
-        };
-
-        Assert.True(!Type(session, "k")[0].Consumed, "英数状態で判定中のキーは入力欄へ渡す");
-
-        session.Direct = false;
-        time.Advance(TimeSpan.FromSeconds(1));
-        var japanese = Type(session, "ai");
-
-        Assert.True(japanese.All(result => result.Consumed), "手動で日本語に戻した後は通常のローマ字入力として扱う");
-        Assert.Equal("あい", japanese[^1].View?.Text, "古い判定中の英字が後から英語判定されない");
-    }
-
-    [Fact]
-    public static void TsfDirectMode_ResumesDetectionAfterUnsentEnglishWordBoundary()
-    {
-        var settings = new Settings { DirectModeAutoDetect = true };
-        var session = new TestSession(() => settings,
-            classifyDirect: (letters, _) => letters.Equals("ka", StringComparison.OrdinalIgnoreCase) ? Detection.Verdict.Japanese
-                : letters.Length >= 3 ? Detection.Verdict.English
-                : Detection.Verdict.Undecided)
-        {
-            Direct = true,
-        };
-
-        var english = Type(session, "hello");
-        Assert.True(english.All(result => !result.Consumed && result.View is null && result.Commits.Count == 0),
-            "英語と分かった語の続きはそのまま入力する");
-        Assert.True(session.Direct, "英語の語では英数状態を維持する");
-
-        // TSFは普通の空白をMeltypeに送らずアプリへ直接渡す。次のキーでキャレット前の空白を見て検知を再開する。
-        var japanese = Type(session, "ka", "hello ");
-        Assert.True(japanese[1].Consumed, "区切りの後の語は日本語判定され、アプリへ素通ししない");
-        Assert.True(!session.Direct, "ローマ字の語は日本語入力に切り替える");
-    }
-
-    [Fact]
-    public static void TsfDirectMode_StopsCheckingAfterIdleTimeout()
-    {
-        var settings = new Settings { DirectModeAutoDetect = true };
-        var time = new FakeTimeProvider();
-        var session = new TestSession(() => settings, classifyDirect: (_, _) => Detection.Verdict.Undecided, time: time)
-        {
-            Direct = true,
-        };
-
-        var first = Type(session, "k")[0];
-        time.Advance(TimeSpan.FromMilliseconds(750));
-        var second = Type(session, "a")[0];
-
-        Assert.True(!first.Consumed && !second.Consumed, "無入力 0.7 秒後は英数のまま続ける");
-        Assert.True(session.Direct, "英数状態を維持する");
-    }
-
-    [Fact]
-    public static void TsfDirectMode_HyphenatedRomajiDeletesExactReplayedText()
-    {
-        var settings = new Settings { DirectModeAutoDetect = true };
-        foreach (var (word, expectedDelete, expectedText) in new[] { ("ro-", 2, "ro"), ("e-ma", 3, "e-m") })
-        {
-            var session = new TestSession(() => settings,
-                classifyDirect: (letters, _) => letters == "ma" ? Detection.Verdict.Japanese : Detection.Verdict.Undecided)
-            {
-                Direct = true,
-            };
-
-            var result = Type(session, word, new Field())[^1];
-
-            Assert.True(result.Consumed, $"{word}: 日本語と判定したキーを再送しない");
-            Assert.Equal(expectedDelete, result.Commits.Single().DeleteBefore, $"{word}: 入力済みの文字数だけ削除する");
-            Assert.Equal(expectedText, result.Commits.Single().Expect, $"{word}: 入力欄の実際の文字列を照合する");
-        }
-    }
-
-    [Fact]
-    public static void TsfDirectMode_CaretMoveDropsHeldTextAndReplayHistory()
-    {
-        var settings = new Settings { DirectModeAutoDetect = true };
-        var session = new TestSession(() => settings,
-            classifyDirect: (letters, _) => letters == "wa" ? Detection.Verdict.Japanese : Detection.Verdict.Undecided)
-        {
-            Direct = true,
-        };
-
-        Type(session, "k", new Field());
-        // キャレットが入力欄の先頭に移った
-        session.CaretMoved(0);
-        var result = Type(session, "wa", new Field())[^1];
-
-        Assert.True(result.Consumed, "キャレット移動後のローマ字を日本語と判定する");
-        Assert.Equal(1, result.Commits.Single().DeleteBefore, "移動前の文字を削除対象に含めない");
-        Assert.Equal("w", result.Commits.Single().Expect, "移動前に判定中だった文字を照合対象に含めない");
-    }
-
-    [Fact]
-    public static void TsfDirectMode_EmptyCaretAfterEnglishWordRestartsDetection()
-    {
-        var settings = new Settings { DirectModeAutoDetect = true };
-        var session = new TestSession(() => settings,
-            classifyDirect: (letters, _) => letters == "ka" ? Detection.Verdict.Japanese
-                : letters.Length >= 3 ? Detection.Verdict.English
-                : Detection.Verdict.Undecided)
-        {
-            Direct = true,
-        };
-
-        Type(session, "hello");
-        Assert.True(session.DirectEnglishWord, "英語と判定した語を記録する");
-        session.CaretMoved(0);
-        var result = Type(session, "ka", before: "")[^1];
-
-        Assert.True(result.Consumed, "空になった入力欄でも次の語をローマ字判定する");
-        Assert.Equal("か", result.View?.Text, "日本語の変換中に切り替わる");
-    }
-
-    [Fact]
     public static void KeysOutsideComposition_GoToTheApp()
     {
         var session = Create();
@@ -501,15 +342,6 @@ public static class SessionFacadeTests
         Assert.Equal(predictions[1], result.Commits.Single().Text);
         Assert.True(result.View is null, "確定したら一覧を閉じる");
         Assert.True(session.SelectCandidate(0).Commits.Count == 0, "打っていないときは何もしない");
-    }
-
-    [Fact]
-    public static void Commits_WithoutDeleteHaveNoExpect()
-    {
-        var session = Create();
-        var commit = Type(session, "kyouha\n")[^1].Commits.Single();
-        Assert.True(commit.Expect is null, "消さない確定には付けない");
-        Assert.True(new SessionResult(true, [commit], null).ToJson(null, null).Contains("\"removeBefore\":null"), "JSON でも null");
     }
 
     [Fact]
@@ -632,8 +464,8 @@ public static class SessionFacadeTests
     [Fact]
     public static void Json_IsEscaped()
     {
-        var result = new SessionResult(true, [new TextEdit(2, "a\"b\\c\n", "\"\\")], new CompositionView("x", [], -1, true, "h", ["x"], 0));
-        const string expected = """{"consumed":true,"commits":[{"text":"a\"b\\c\n","removeBefore":"\"\\","moveCaretBack":0,"insertByPaste":false}],"view":{"text":"x","converting":true,"clauses":["x"],"selectedClause":0,"caretBack":0,"hint":"h","spellingSuggestion":null,"typedKeys":null,"candidates":null}}""";
+        var result = new SessionResult(true, [new TextEdit("a\"b\\c\n")], new CompositionView("x", [], -1, true, "h", ["x"], 0));
+        const string expected = """{"consumed":true,"commits":[{"text":"a\"b\\c\n","moveCaretBack":0,"insertByPaste":false}],"view":{"text":"x","converting":true,"clauses":["x"],"selectedClause":0,"caretBack":0,"hint":"h","spellingSuggestion":null,"typedKeys":null,"candidates":null}}""";
         Assert.Equal(expected, result.ToJson(null, null));
     }
 
@@ -1243,7 +1075,7 @@ public static class SessionFacadeTests
     [Fact]
     public static void CodeInput_HashRulesAllowManualModeChanges()
     {
-        var session = new TestSession(() => new Settings { LiveConversion = false, DirectModeAutoDetect = false }) { CodeInput = true };
+        var session = new TestSession(() => new Settings { LiveConversion = false }) { CodeInput = true };
         var field = new Field("#TODO ");
         Type(session, "a", field);
         session.Toggle(field.Text);
@@ -1669,7 +1501,7 @@ public static class SessionFacadeTests
                 {
                     var (vk, ch, shift) = KeyOf(c);
                     var result = session.HandleKey(vk, ch, shift, false, false, false, readable ? document : null);
-                    foreach (var edit in result.Commits) document = document[..^Math.Min(edit.DeleteBefore, document.Length)] + edit.Text;
+                    foreach (var edit in result.Commits) document += edit.Text;
                     if (!result.Consumed) document = c == '\b' ? document[..^Math.Min(1, document.Length)] : document + c;
                 }
                 Assert.Equal(expected, document, $"{string.Concat(steps).Replace("\n", "⏎").Replace("\b", "⌫")} (前の文字を{(readable ? "読める" : "読めない")})");
@@ -1702,7 +1534,7 @@ public static class SessionFacadeTests
                 {
                     var (vk, ch, shift) = KeyOf(c);
                     var result = session.HandleKey(vk, ch, shift, false, false, false, readable ? document : null);
-                    foreach (var edit in result.Commits) document = document[..^Math.Min(edit.DeleteBefore, document.Length)] + edit.Text;
+                    foreach (var edit in result.Commits) document += edit.Text;
                     if (!result.Consumed) document = c == '\b' ? document[..^Math.Min(1, document.Length)] : document + c;
                 }
                 Assert.Equal(expected, document, $"{string.Concat(steps).Replace("\n", "⏎").Replace("\b", "⌫")} (前の文字を{(readable ? "読める" : "読めない")})");
