@@ -221,5 +221,3 @@ xelatex etex initex texinfo
 daw vst vsti lfo adsr ott sidechain
 # 辞書追加リクエストのメモの語 (abseil が abせil、mingw が みんgw になっていた)
 abseil abseil-cpp gguf
-# OS・開発ツールのコマンドと用語 (chezmoi が チェzもい、makepkg が 負けpkg、lorade が ぉらで になっていた)
-archlinux worktree worktrees dotfiles chezmoi hyprctl wlroots xdg makepkg safetensors lora

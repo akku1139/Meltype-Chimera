@@ -1,0 +1,24 @@
+# Meltype 語の辞書: Linux (GPL-3.0-or-later)
+# Copyright (C) 2026 Meltype Contributors
+# Linux のディストリビューション・デスクトップ・システムの部品と、そのコマンドの名前。
+# 形式: 語の辞書 (表記<Tab>CLASS 品詞<Tab>SPELLING 綴り<Tab>READING 読み …)
+# ディストリビューション
+Arch Linux	CLASS PROPER_NOUN	SPELLING arch linux	READING あーちりなっくす
+archlinux	CLASS PROPER_NOUN	SPELLING archlinux
+CachyOS	CLASS PROPER_NOUN	SPELLING cachyos	READING きゃっちーおーえす
+Manjaro	CLASS PROPER_NOUN	SPELLING manjaro	READING まんじゃろ
+Gentoo	CLASS PROPER_NOUN	SPELLING gentoo	READING じぇんつー
+# デスクトップ
+Wayland	CLASS PROPER_NOUN	SPELLING wayland	READING うぇいらんど
+Hyprland	CLASS PROPER_NOUN	SPELLING hyprland	READING はいぱーらんど
+hyprctl	CLASS PROPER_NOUN	SPELLING hyprctl
+wlroots	CLASS PROPER_NOUN	SPELLING wlroots
+xdg	CLASS PROPER_NOUN	SPELLING xdg
+# システム
+systemd	CLASS PROPER_NOUN	SPELLING systemd	READING しすてむでぃー
+PipeWire	CLASS PROPER_NOUN	SPELLING pipewire	READING ぱいぷわいやー
+Btrfs	CLASS PROPER_NOUN	SPELLING btrfs	READING びーてぃーあーるえふえす
+# パッケージ
+Flatpak	CLASS PROPER_NOUN	SPELLING flatpak
+AppImage	CLASS PROPER_NOUN	SPELLING appimage
+makepkg	CLASS PROPER_NOUN	SPELLING makepkg

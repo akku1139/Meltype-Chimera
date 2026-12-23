@@ -1,0 +1,19 @@
+# Meltype 語の辞書: AI (GPL-3.0-or-later)
+# Copyright (C) 2026 Meltype Contributors
+# AI のモデル・サービスと、モデルを動かすソフト・形式の名前。
+# 読みは Mozc の候補より前に出るので、カタカナ語と同じ読み (ミストラル・ラマ) は書かない。
+# 形式: 語の辞書 (表記<Tab>CLASS 品詞<Tab>SPELLING 綴り<Tab>READING 読み …)
+# モデル・サービス
+DeepSeek	CLASS PROPER_NOUN	SPELLING deepseek	READING でぃーぷしーく
+Codex	CLASS PROPER_NOUN	SPELLING codex	READING こーでっくす
+Devin	CLASS PROPER_NOUN	SPELLING devin	READING でびん
+Antigravity	CLASS PROPER_NOUN	SPELLING antigravity	READING あんちぐらびてぃ
+Mistral	CLASS PROPER_NOUN	SPELLING mistral
+Llama	CLASS PROPER_NOUN	SPELLING llama
+# モデルの実行・形式・学習
+vLLM	CLASS PROPER_NOUN	SPELLING vllm
+GGML	CLASS PROPER_NOUN	SPELLING ggml
+ONNX	CLASS PROPER_NOUN	SPELLING onnx
+safetensors	CLASS PROPER_NOUN	SPELLING safetensors
+LoRA	CLASS PROPER_NOUN	SPELLING lora
+QLoRA	CLASS PROPER_NOUN	SPELLING qlora

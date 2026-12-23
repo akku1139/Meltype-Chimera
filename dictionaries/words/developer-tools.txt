@@ -1,0 +1,30 @@
+# Meltype 語の辞書: 開発ツール (GPL-3.0-or-later)
+# Copyright (C) 2026 Meltype Contributors
+# ソフトウェア開発に使うアプリ・コマンド・ライブラリの名前。開発の用語は software.txt、AI は ai.txt、Linux の部品は linux.txt。
+# 読みは Mozc の候補より前に出るので、カタカナ語と同じ読み (ヘリックス・プリズマ・キティ) は書かない。
+# 形式: 語の辞書 (表記<Tab>CLASS 品詞<Tab>SPELLING 綴り<Tab>READING 読み …)
+# 端末
+Ghostty	CLASS PROPER_NOUN	SPELLING ghostty	READING ごーすてぃ
+WezTerm	CLASS PROPER_NOUN	SPELLING wezterm	READING うぇずたーむ
+Alacritty	CLASS PROPER_NOUN	SPELLING alacritty	READING あらくりてぃ
+Kitty	CLASS PROPER_NOUN	SPELLING kitty
+# エディター
+Zed	CLASS PROPER_NOUN	SPELLING zed
+Helix	CLASS PROPER_NOUN	SPELLING helix
+# Git・設定ファイルの管理
+Lazygit	CLASS PROPER_NOUN	SPELLING lazygit	READING れいじーぎっと
+Mergify	CLASS PROPER_NOUN	SPELLING mergify	READING まーじふぁい
+chezmoi	CLASS PROPER_NOUN	SPELLING chezmoi
+# リンター・テスト
+Biome	CLASS PROPER_NOUN	SPELLING biome
+Ruff	CLASS PROPER_NOUN	SPELLING ruff
+Playwright	CLASS PROPER_NOUN	SPELLING playwright	READING ぷれいらいと
+# ライブラリ・API
+Prisma	CLASS PROPER_NOUN	SPELLING prisma
+Drizzle	CLASS PROPER_NOUN	SPELLING drizzle
+shadcn	CLASS PROPER_NOUN	SPELLING shadcn	READING しゃどしーえぬ
+Lucide	CLASS PROPER_NOUN	SPELLING lucide
+Vulkan	CLASS PROPER_NOUN	SPELLING vulkan
+# VPN
+Tailscale	CLASS PROPER_NOUN	SPELLING tailscale	READING ているすけーる
+WireGuard	CLASS PROPER_NOUN	SPELLING wireguard	READING わいやーがーど
