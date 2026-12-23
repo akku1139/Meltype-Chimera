@@ -492,8 +492,6 @@ public static class SessionFacadeTests
         // Meltype IME の DLL も予測変換の候補の一覧を出せるように、候補と Tab で選んでいる候補を JSON に入れる
         var session = new TestSession(() => new Settings { PredictiveCandidates = true },
             services: new CompositionServices { Predictor = new Predictor(null, null, null) });
-        // 固定の操作ガイドを出さない OS・入力方式 (Settings.ShowsGuide) では、文脈の案内だけ
-        static string Guide(string hint) => new Settings().ShowsGuide ? hint : "";
         var typing = Type(session, "decis", "I made ")[^1];
         Assert.True(typing.View?.Predictions?.Contains("decision") == true, string.Join(",", typing.View?.Predictions ?? []));
         Assert.Equal("Tab 予測の候補を選ぶ", typing.View!.ContextHint, "予測の選択案内は固定の操作一覧と分けて返す");
@@ -513,7 +511,7 @@ public static class SessionFacadeTests
         Assert.Equal("", kana.Hint);
         var converting = session.HandleKey(VirtualKeys.Space, null, false, false, false, false).View!;
         Assert.True(converting.Converting && converting.ContextHint is null, "変換中の固定の操作一覧は文脈の案内に含めない");
-        Assert.Equal(Guide("←→ 文節　Space/↓ 候補　1〜9 選択　Shift+←→ 区切り　Enter 確定　Esc 戻る"), converting.Hint);
+        Assert.Equal("", converting.Hint, "変換中の浮動ウィンドウでも固定の操作ガイドを出さない");
     }
 
     [Fact]
@@ -707,7 +705,6 @@ public static class SessionFacadeTests
         foreach (var showGuide in new[] { true, false })
         {
             var settings = new Settings { ShowGuide = showGuide };
-            var guide = settings.ShowsGuide;
             var session = new TestSession(() => settings, services: new CompositionServices { Predictor = new Predictor(null, null, null) });
             var typing = Type(session, "decis", "I made ")[^1];
             Assert.Equal("Tab 予測の候補を選ぶ", typing.View!.Hint,
@@ -717,7 +714,7 @@ public static class SessionFacadeTests
             Assert.True(typing.View.Predictions!.Contains("decision"), "表示設定によらず予測候補を残す");
             session.HandleKey(VirtualKeys.F6, null, false, false, false, false);
             var converting = session.HandleKey(VirtualKeys.Space, null, false, false, false, false);
-            Assert.True(converting.View is { Converting: true, ContextHint: null } view && (guide ? view.Hint.Length > 0 : view.Hint == ""), "変換中も表示設定を反映する");
+            Assert.True(converting.View is { Converting: true, ContextHint: null } view && view.Hint == "", "変換中の固定ガイドは ShowGuide によらず表示しない");
         }
     }
 

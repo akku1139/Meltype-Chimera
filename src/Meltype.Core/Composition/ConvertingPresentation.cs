@@ -42,7 +42,8 @@ internal static class ConvertingPresentation
             [.. selected.Candidates.Select(c => ClauseText.Candidate(selected.Clause, c))],
             selected.Index,
             true,
-            ViewParts.PrependContextHint(contextHint, "←→ 文節　Space/↓ 候補　1〜9 選択　Shift+←→ 区切り　Enter 確定　Esc 戻る"),
+            // 変換中の浮動ウィンドウでも固定の操作ガイドは出さず、文脈の案内 (Zenzai・敬語 ON) だけを hint に残す。
+            contextHint ?? "",
             clauses,
             conversion.Selected,
             CandidateNotes(selected),

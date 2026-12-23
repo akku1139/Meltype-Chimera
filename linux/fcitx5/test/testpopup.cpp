@@ -30,7 +30,7 @@ public:
         std::ofstream config(directory_ + "/config.json");
         config << R"({"SettingsVersion":5,"DetectionLevel":")"
                << (manual ? "Manual" : "Balanced")
-               << R"(","InputStyle":"Romaji","LiveConversion":false,"LearningEnabled":false,"PredictiveCandidates":false,"TabConversion":true,"SpaceAroundEnglish":false)" << guideSetting << '}';
+               << R"(","InputStyle":"Romaji","LiveConversion":false,"LearningEnabled":false,"PredictiveCandidates":false,"TabConversion":true,"SpaceAroundEnglish":false,"TypedKeys":"Keys")" << guideSetting << '}';
         return config.good() && setenv("MELTYPE_DATA_DIR", directory_.c_str(), 1) == 0;
     }
 
@@ -101,8 +101,9 @@ bool compositionGuides(Instance *instance, AddonInstance *frontend, bool showGui
     press(frontend, uuid, "space");
     if (!expect(ic->inputPanel().candidateList() != nullptr, "ガイド設定によらず変換候補を表示する")) return false;
     const auto convertingHint = ic->inputPanel().auxDown().toString();
-    if (!expect((convertingHint.find("←→ 文節") != std::string::npos) == showGuide,
-        showGuide ? "変換中の固定ガイドを表示する" : "変換中の固定ガイドを隠す")) return false;
+    // #3 のフォローアップ: 変換中も固定の操作ガイドは浮動ウィンドウに出さない (ShowGuide によらない)。
+    if (!expect(convertingHint.find("←→ 文節") == std::string::npos,
+        "変換中の固定ガイドを出さない")) return false;
     const auto selected = ic->inputPanel().preedit().toString();
     if (!expect(!selected.empty(), "選択中の候補を表示する")) return false;
     frontend->call<ITestFrontend::pushCommitExpectation>(selected);

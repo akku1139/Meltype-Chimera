@@ -20,9 +20,6 @@ internal static class ViewParts
         return nonEmpty.Count == 0 ? null : string.Join(" · ", nonEmpty);
     }
 
-    internal static string PrependContextHint(string? contextHint, string baseHint, string separator = " · ") =>
-        contextHint is null ? baseHint : $"{contextHint}{separator}{baseHint}";
-
     /// <summary>書き間違いの修正の案内 (もしかして)。</summary>
     internal static ComposedText? Suggestion(string? suggestion) => suggestion is null ? null : ComposedText.Of(SpanKind.Japanese, suggestion);
 
