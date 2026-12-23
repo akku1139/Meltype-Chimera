@@ -494,15 +494,15 @@ public static class SessionFacadeTests
             services: new CompositionServices { Predictor = new Predictor(null, null, null) });
         var typing = Type(session, "decis", "I made ")[^1];
         Assert.True(typing.View?.Predictions?.Contains("decision") == true, string.Join(",", typing.View?.Predictions ?? []));
-        Assert.Equal("Tab 予測の候補を選ぶ", typing.View!.ContextHint, "予測の選択案内は固定の操作一覧と分けて返す");
-        Assert.Equal("Tab 予測の候補を選ぶ", typing.View.Hint, "予測変換の浮動ウィンドウでは固定の操作ガイドを出さない (#3)");
+        Assert.True(typing.View!.ContextHint is null, "予測の選択案内は固定の操作一覧と分けて返す");
+        Assert.Equal("", typing.View.Hint, "予測変換の浮動ウィンドウでは固定の操作ガイドを出さない (#3)");
         Assert.True(typing.View.Suggestion is null, "予測の案内は書き間違いの修正ではない");
         Assert.True(typing.ToJson(null, null).Contains("\"candidates\":{\"items\":[\"") && typing.ToJson(null, null).Contains("\"selected\":-1,"), typing.ToJson(null, null));
         var tab = session.HandleKey(VirtualKeys.Tab, null, false, false, false, false, "I made ");
         Assert.True(tab.Consumed, "Tab は予測の候補を選ぶのに使う");
         Assert.Equal(0, tab.View?.SelectedPrediction);
         Assert.Equal(typing.View.Predictions![0], tab.View?.Text);
-        Assert.Equal("Tab 予測の候補を選ぶ", tab.View?.ContextHint, "候補を選んでいる間も選択案内を残す");
+        Assert.True(tab.View?.ContextHint is null, "予測ナビ案内は浮動ウィンドウに出さない");
         Assert.True(tab.ToJson(null, null).Contains("\"selected\":0,"), tab.ToJson(null, null));
         var back = session.HandleKey(VirtualKeys.Tab, null, true, false, false, false, "I made ");
         Assert.Equal(-1, back.View?.SelectedPrediction, "Shift+Tab で前に戻る (最初の前は選ばない状態)");
@@ -707,7 +707,7 @@ public static class SessionFacadeTests
             var settings = new Settings { ShowGuide = showGuide };
             var session = new TestSession(() => settings, services: new CompositionServices { Predictor = new Predictor(null, null, null) });
             var typing = Type(session, "decis", "I made ")[^1];
-            Assert.Equal("Tab 予測の候補を選ぶ", typing.View!.Hint,
+            Assert.Equal("", typing.View!.Hint,
                 "予測変換の浮動ウィンドウでは固定の操作ガイドを出さない (#3)");
             using var json = JsonDocument.Parse(typing.ToJson(null, null));
             Assert.Equal(typing.View.Hint, json.RootElement.GetProperty("view").GetProperty("hint").GetString(), "JSON は表示のまま");
