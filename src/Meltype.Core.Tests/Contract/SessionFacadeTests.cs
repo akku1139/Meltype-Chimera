@@ -730,6 +730,23 @@ public static class SessionFacadeTests
     }
 
     [Fact]
+    public static void FocusIn_WithImeOpen_DoesNotFlipAlphanumericToJapanese()
+    {
+        // #1/#31: ある入力欄で英数にしたあと、別の入力欄へフォーカスを移すと、fcitx5 は activate で
+        // focusEntered:true と一緒に imeOpen:true を送る。これは「この入力欄で Meltype が有効」の意味で、
+        // ユーザーが日本語へ切り替えたのではない。フォーカス移動でモードが反転してはいけない。
+        var session = Create();
+        session.Direct = true;
+
+        // 前の入力欄から抜ける (focusOut: focusLeft だけ、imeOpen は来ない)
+        session.Send(new Ime.ImeEvent.CaretMoved(new Ime.ImeCaret { Moved = true, PassedKey = 0, FocusLeft = true }), "前の入力欄");
+        // 次の入力欄に入る (activate: focusEntered:true + imeOpen:true)
+        session.Send(new Ime.ImeEvent.CaretMoved(new Ime.ImeCaret { Moved = true, PassedKey = 0, FocusEntered = true }) { ImeOpen = true }, "次の入力欄");
+
+        Assert.True(session.Direct, "英数のまま (フォーカス移動で日本語に反転しない)");
+    }
+
+    [Fact]
     public static void CodeInput_CommentSlashesWithSigilWordsEnabled()
     {
         var session = Create();
