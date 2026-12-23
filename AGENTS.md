@@ -181,7 +181,6 @@ Windows の必須チェック `test` はダミー配布物でのインストー�
 
 次のジョブは PR では実行されない。PR の変更がこれらに影響するなら、PR のブランチで `gh workflow run <ワークフロー> --ref <ブランチ>` を手動で実行して検証する。
 
-- `linux` の `app` の `.deb` の作成・`rpm` (`rpm-el9` を含む)・`pacman`・`flatpak`
 - `android-preview` (Android のビルド。手動実行だけ)
 
 判定・変換を変更したら、次をテストに追加する。

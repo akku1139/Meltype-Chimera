@@ -47,7 +47,7 @@ GUI の無いコンソールでは、端末版 `meltype-tty` を使います。[
 
 ## インストール
 
-Arch Linux は pacman で入れます。ほかのディストリビューションは zip を展開して使います (下の「ほかのディストリビューション」)。
+Arch Linux は AUR (`meltype-chimera-git`) から入れます。ほかのディストリビューションは zip を展開して使います (下の「ほかのディストリビューション」)。
 
 以前の版の zip にあった `install.sh` / `uninstall.sh`（後の `*-legacy.sh`）は廃止しました。今後の zip にはインストール・アンインストール用スクリプトを同梱しません。以前のスクリプトで入れた人も、先に外す必要はありません。apt / dnf で入れると、旧スクリプトが配置したファイルはパッケージのものに置き換わり、apt / dnf で外すときにまとめて消えます。
 
@@ -55,46 +55,29 @@ Arch Linux は pacman で入れます。ほかのディストリビューショ�
 
 ### Arch Linux
 
-pacman のリポジトリから入れると、以後 `sudo pacman -Syu` で更新できます。初回だけ、公開鍵を取り込み、リポジトリを `/etc/pacman.conf` に登録します。公開鍵のフィンガープリントは `6841 1765 5A8D 1861 B301  E549 A8D0 AA87 CA89 20F5` です。
+AUR の `meltype-chimera-git` パッケージから入れます。AUR ヘルパーを使う場合:
 
 ```bash
-curl -fsSL https://pkg.meltype.moe/arch/meltype-archive-key.asc | sudo pacman-key --add -
-sudo pacman-key --lsign-key 684117655A8D1861B301E549A8D0AA87CA8920F5
-sudo tee -a /etc/pacman.conf >/dev/null <<'EOF'
-
-[meltype]
-Server = https://pkg.meltype.moe/arch/$arch
-EOF
-sudo pacman -Syu meltype
+yay -S meltype-chimera-git
 ```
 
-以前の版の zip のファイルを手で置いていた・`install.sh` で入れていたときは、pacman がファイルの衝突で止まります。そのときは、次のコマンドでパッケージのファイルに置き換えます。
+ヘルパーが無い場合は、AUR のリポジトリを clone して `makepkg` でビルド・インストールします:
 
 ```bash
-sudo pacman -Syu --overwrite '/opt/meltype-chimera/*,/usr/bin/meltype-chimera-settings,/usr/share/applications/ibus-setup-meltype-chimera.desktop,/usr/share/ibus/component/meltype-chimera.xml,/usr/lib/fcitx5/meltype-chimera.so,/usr/share/fcitx5/*/meltype-chimera.conf' meltype
+git clone https://aur.archlinux.org/meltype-chimera-git.git
+cd meltype-chimera-git
+makepkg -si
 ```
 
-リポジトリを登録せずに入れるときは、[Releases](https://github.com/meltype/Meltype/releases/latest) から `meltype-<version>-1-x86_64.pkg.tar.zst` をダウンロードして、次のコマンドでインストールします。
+ソースから Mozc・本体・fcitx5 アドオンをビルドするため、初回は時間とネットワーク (Mozc の取得と Bazel の依存) が要ります。
 
-```bash
-sudo pacman -U ./meltype-<version>-1-x86_64.pkg.tar.zst
-```
-
-IBus と fcitx5 は依存に入れていないので、使う方 (`ibus` か `fcitx5`) を入れておきます。
-
-<a name="以前の-url-で登録した人"></a>
-
-### 以前の URL で登録した人
-
-リポジトリの URL が `https://yksr-melt.github.io/Meltype/` から `https://pkg.meltype.moe/` に変わりました。以前の URL のままだと更新が届かないので、一度だけ次のコマンドで書き換えます。公開鍵は変わっていません。
-
-(pacman の人は、pacman.conf の Server を書き換えて `sudo pacman -Syu` してください)
+IBus と fcitx5、Zenzai (llama.cpp) は optdepends です。使う入力方式 (`ibus` か `fcitx5`) と、Zenzai を使うなら `llama-cpp` を別に入れておきます。
 
 <a name="ほかのディストリビューション"></a>
 
 ### ほかのディストリビューション
 
-ほかのディストリビューション向けのパッケージはまだありません。パッケージを作るときは、[Releases](https://github.com/meltype/Meltype/releases/latest) の `Meltype-<version>-linux.zip` (ARM64 は `Meltype-<version>-linux-arm64.zip`) を展開したフォルダーを、同じ版のソースの [linux/stage.sh](../linux/stage.sh) でパッケージの中身として並べます。使い方は `stage.sh` の先頭にあります。zip の fcitx5 のアドオン (`fcitx5/meltype.so`) は Ubuntu 24.04 の fcitx5 向けなので、そのディストリビューションの fcitx5 に対してビルドし直したものに差し替えます。Arch Linux のパッケージの [linux/pacman/PKGBUILD](../linux/pacman/PKGBUILD) が、この手順で作る例です。
+ほかのディストリビューション向けのパッケージはまだありません。パッケージを作るときは、[Releases](https://github.com/meltype/Meltype/releases/latest) の `Meltype-<version>-linux.zip` (ARM64 は `Meltype-<version>-linux-arm64.zip`) を展開したフォルダーを、同じ版のソースの [linux/stage.sh](../linux/stage.sh) でパッケージの中身として並べます。使い方は `stage.sh` の先頭にあります。zip の fcitx5 のアドオン (`fcitx5/meltype-chimera.so`) は Ubuntu 24.04 の fcitx5 向けなので、そのディストリビューションの fcitx5 に対してビルドし直したものに差し替えます。Arch Linux では AUR の `meltype-chimera-git` が、ソースからビルドして `stage.sh` で配置する例になっています。
 ソースからビルドする方法は [linux/README.md](../linux/README.md) にあります。
 
 <a name="ibus-のとき"></a>
