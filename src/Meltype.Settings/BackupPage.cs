@@ -35,7 +35,7 @@ internal static class BackupPage
             {
                 var backup = Backup.Read(content);
                 if (!await Dialogs.Ask(owner, "Meltype-Chimera のバックアップ",
-                        $"{backup.Created} に作ったバックアップ (Meltype {backup.App}、{backup.Files.Count} 個のファイル) で、今の設定・学習データ・ユーザー辞書を置き換えます。よろしいですか？\n\n今のファイルは .before-restore という名前で残します。",
+                        $"{backup.Created} に作ったバックアップ (Meltype-Chimera {backup.App}、{backup.Files.Count} 個のファイル) で、今の設定・学習データ・ユーザー辞書を置き換えます。よろしいですか？\n\n今のファイルは .before-restore という名前で残します。",
                         ok: "置き換える")) return;
                 var restored = backup.Restore(AppPaths.DataDirectory);
                 // 設定・ユーザー辞書・学習データは、入力している Meltype が書き換えに気づいて読み直す。

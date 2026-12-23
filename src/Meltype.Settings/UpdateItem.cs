@@ -41,7 +41,7 @@ internal static class UpdateItem
         // 公開 (1.0.0) まではリポジトリが非公開で、確認しても見つからない
         if (!ProjectInfo.IsPublicRelease(current))
         {
-            Pages.Show(message, $"Meltype {current} はテスト版です。更新の確認は公開版 (1.0.0) から使えます。新しいテスト版は配布元から受け取ってください。");
+            Pages.Show(message, $"Meltype-Chimera {current} はテスト版です。更新の確認は公開版 (1.0.0) から使えます。新しいテスト版は配布元から受け取ってください。");
             return;
         }
         var source = InstallSources.Current;
@@ -49,7 +49,7 @@ internal static class UpdateItem
         var route = InstallSources.Route(source, prerelease);
         if (route is UpdateRoute.Rebuild && ProjectInfo.BuildCommit is { } commit)
         {
-            Pages.Show(message, $"Meltype {ProjectInfo.WithCommit(current)} はソースからビルドした版です。新しい版は、ソースを更新してビルドし直してください。");
+            Pages.Show(message, $"Meltype-Chimera {ProjectInfo.WithCommit(current)} はソースからビルドした版です。新しい版は、ソースを更新してビルドし直してください。");
             var compare = $"{ProjectInfo.SourceUrl}/compare/{commit}...main";
             result.Children.Add(Pages.Row(SettingEditors.Button("main との差分を開く", async () =>
             {
@@ -64,17 +64,17 @@ internal static class UpdateItem
             var update = WindowsUpdate.Installed;
             switch (await update.DownloadAsync(prerelease, wait: true))
             {
-                case UpdateResult.UpToDate: Pages.Show(message, $"Meltype {current} は最新です。"); break;
+                case UpdateResult.UpToDate: Pages.Show(message, $"Meltype-Chimera {current} は最新です。"); break;
                 case UpdateResult.Failed failed: Pages.Show(message, $"更新を確認できませんでした: {failed.Message}", error: true); break;
                 case UpdateResult.Ready or UpdateResult.Busy:
                     // Busy は wait では返らない。Ready でも「プレリリース版も含める」を OFF にしていれば、ダウンロード済みのプレリリース版は使わない
                     if (update.Staged(prerelease) is not { } staged)
                     {
-                        Pages.Show(message, $"Meltype {current} は最新です。");
+                        Pages.Show(message, $"Meltype-Chimera {current} は最新です。");
                         break;
                     }
-                    Pages.Show(message, $"Meltype {staged.Version} を準備しました。更新すると、Meltype とこの画面を閉じてから入れ替え、Meltype を起動し直します。");
-                    result.Children.Add(Pages.Row(SettingEditors.Button($"Meltype {staged.Version} に更新", () =>
+                    Pages.Show(message, $"Meltype-Chimera {staged.Version} を準備しました。更新すると、Meltype-Chimera とこの画面を閉じてから入れ替え、Meltype-Chimera を起動し直します。");
+                    result.Children.Add(Pages.Row(SettingEditors.Button($"Meltype-Chimera {staged.Version} に更新", () =>
                     {
                         if (!update.Apply(prerelease)) Pages.Show(message, "更新を始められませんでした。ログを確認してください。", error: true);
                     })));
@@ -97,12 +97,12 @@ internal static class UpdateItem
         }
         if (release is null)
         {
-            Pages.Show(message, $"Meltype {current} は最新です。");
+            Pages.Show(message, $"Meltype-Chimera {current} は最新です。");
             return;
         }
         if (route is UpdateRoute.Command guide)
         {
-            Pages.Show(message, $"Meltype {release.Version} が出ています。次のコマンドで更新できます。");
+            Pages.Show(message, $"Meltype-Chimera {release.Version} が出ています。次のコマンドで更新できます。");
             var command = new SelectableTextBlock { Text = guide.Text, FontFamily = new FontFamily("monospace"), TextWrapping = TextWrapping.Wrap };
             var copy = SettingEditors.Button("コピー", async () =>
             {
@@ -112,7 +112,7 @@ internal static class UpdateItem
             if (guide.After is { } after) result.Children.Add(Pages.Hint(after));
             return;
         }
-        Pages.Show(message, $"Meltype {release.Version} が出ています。リリースのページからダウンロードして入れ直してください。");
+        Pages.Show(message, $"Meltype-Chimera {release.Version} が出ています。リリースのページからダウンロードして入れ直してください。");
         result.Children.Add(Pages.Row(SettingEditors.Button("リリースのページを開く", async () =>
         {
             if (!await owner.Launcher.LaunchUriAsync(new Uri(ProjectInfo.ReleaseUrl(release.Version))))

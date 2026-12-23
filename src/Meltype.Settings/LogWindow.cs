@@ -77,6 +77,6 @@ internal static class LogWindow
         page.AttachedToVisualTree += (_, _) => timer.Start();
         page.DetachedFromVisualTree += (_, _) => timer.Stop();
         Refresh();
-        await Pages.Popup(owner, "Meltype のログ", 760, page);
+        await Pages.Popup(owner, "Meltype-Chimera のログ", 760, page);
     }
 }

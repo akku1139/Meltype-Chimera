@@ -35,8 +35,8 @@ internal static class ReleaseNotesWindow
             page.Children.Add(dontShow);
         }
         var intro = notes is null ? "この版のリリースノートは、GitHub のリリースのページで見られます。" : "新しい機能・直した不具合など、この版で変わったことです。";
-        await Pages.Popup(owner, $"Meltype {version} のリリースノート", 640,
-            new StackPanel { Children = { HeadingBand.Build(updated ? $"Meltype {version} に更新しました" : $"Meltype {version}", intro), page } });
+        await Pages.Popup(owner, $"Meltype-Chimera {version} のリリースノート", 640,
+            new StackPanel { Children = { HeadingBand.Build(updated ? $"Meltype-Chimera {version} に更新しました" : $"Meltype-Chimera {version}", intro), page } });
     }
 
     private static string? Bundled()

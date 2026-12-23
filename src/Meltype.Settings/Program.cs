@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using FluentAvalonia.Styling;
@@ -19,10 +20,27 @@ internal static class Program
         // OS の設定 (GNOME の入力ソースなど) から開くと、標準エラー出力はどこにも残らない
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             CrashLog.Write($"Meltype-Chimera の設定 {ProjectInfo.WithCommit(ProjectInfo.CoreVersion)}", e.ExceptionObject);
+        return StartupCommand.Parse(args) switch
+        {
+            StartupCommand.Open open => Run(args, () => SettingsWindow(open.Screen)),
+            StartupCommand.SetEnabled enabled => ConsoleCommands.SetEnabled(enabled.Change),
+            StartupCommand.Help => ConsoleCommands.Help(),
+            StartupCommand.Invalid invalid => ConsoleCommands.Invalid(invalid.Given),
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    private static int Run(string[] args, Func<Window> window)
+    {
         FamilylessFonts.Exclude();
-        return AppBuilder.Configure(() => new App()).UsePlatformDetect()
+        return AppBuilder.Configure(() => new App(window)).UsePlatformDetect()
             .With(new FontManagerOptions { DefaultFamilyName = JapaneseFont() })
             .StartWithClassicDesktopLifetime(args);
+    }
+
+    private static MainWindow SettingsWindow(StartScreen screen)
+    {
+        return new MainWindow(screen);
     }
 
     /// <summary>
@@ -47,21 +65,23 @@ internal static class Program
 }
 
 /// <summary>見た目は WinUI 3 の Fluent 2 (FluentAvalonia) に、Meltype の色と丸い角を重ねる (<see cref="MeltypeTheme"/>)。ライト / ダークは OS に合わせる。</summary>
-internal sealed class App : Application
+/// <param name="window">最初の窓 (設定アプリ) を作るもの。</param>
+internal sealed class App(Func<Window> window) : Application
 {
     public override void Initialize()
     {
         Name = "Meltype-Chimera";
         // UseSystemFontOnWindows: 既定のフォントを Segoe UI にしない (Segoe UI に漢字が無い。JapaneseFont を参照)
+        // PreferSystemTheme: Windows のハイコントラストを読み、FluentAvaloniaTheme.HighContrastTheme にする (Avalonia の既定はライト / ダークしか見ない)。
         // ワークアラウンド: FluentAvalonia 3.1.0 は、PreferSystemTheme・PreferUserAccentColor で Linux の OS の設定を gsettings で読み、gsettings が無いと起動時に例外を投げる (GUI の無い環境など)。
-        // ライト / ダークは Avalonia の既定 (RequestedThemeVariant = Default) で OS に合わせる。アクセントの色は OS ではなく Meltype の水色にする
-        Styles.Add(new FluentAvaloniaTheme { UseSystemFontOnWindows = false, CustomAccentColor = MeltypeTheme.Sky });
+        // そのため PreferSystemTheme は Windows だけにし、Mac・Linux のライト / ダークは Avalonia の既定 (RequestedThemeVariant = Default) で OS に合わせる。アクセントの色は OS ではなく Meltype の水色にする
+        Styles.Add(new FluentAvaloniaTheme { UseSystemFontOnWindows = false, CustomAccentColor = MeltypeTheme.Brand, PreferSystemTheme = OperatingSystem.IsWindows() });
         MeltypeTheme.Apply(this);
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.MainWindow = new MainWindow(desktop.Args ?? []);
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.MainWindow = window();
         base.OnFrameworkInitializationCompleted();
     }
 }
