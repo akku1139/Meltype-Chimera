@@ -172,11 +172,10 @@ internal static class EngineClauses
         var result = Engine(env, kana, before, use, following);
         IReadOnlyList<ConversionClause> parts = result ?? [.. SplitAtMarks(new ConversionClause(kana, kana))];
         var context = new AnswerContext(EngineClauses.CueBefore(env) + EnglishInComposition(text, env), env.Context().FollowingText ?? "", env.Context().PrecedingText ?? "", TypedLetterOrDigit(text),
-            ContextRule: (reading, surrounding, text) => env.Sources.ContextRules?.Choose(reading, surrounding, text, t => Standalone(env, t)),
+            ContextRule: (reading, surrounding, text) => env.Sources.ContextRules?.Choose(reading, surrounding, text),
             Learned: env.LearnedConversion,
-            IsListedReading: reading => env.Sources.Candidates?.Contains(reading) == true,
-            Convert: (reading, text) => Convert(env, reading, text, use));
-        return [.. AnswerFixes.Fix(parts, kana, before, context).Select(a => (Clause)new Clause.Japanese(a.Reading, [.. a.Candidates])
+            IsListedReading: reading => env.Sources.Candidates?.Contains(reading) == true);
+        return [.. AnswerFixes.Fix(parts, kana, context).Select(a => (Clause)new Clause.Japanese(a.Reading, [.. a.Candidates])
         {
             EngineAnswer = a.Engine, Zenzai = a.Zenzai, UserWord = a.UserWord,
             EngineCandidates = result is not null ? a.EngineCandidates : null,
