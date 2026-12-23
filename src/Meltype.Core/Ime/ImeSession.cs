@@ -155,8 +155,16 @@ internal static class ImeSession
 
     private static void ApplyFacts(ImeSessionState state, ImeEvent e, Settings settings)
     {
-        // OS の IME の開閉が変わった (アプリ・Windows が変えた・ほかのフロントの操作): 本体のモードを合わせる
-        if (e.ImeOpen is { } open && Direct(state) == open)
+        // OS の IME の開閉が変わった (アプリ・Windows が変えた・ほかのフロントの操作): 本体のモードを合わせる。
+        // ただし入力欄・IC のフォーカス遷移では OS の開閉を Direct に同期しない。fcitx5 addon は activate で
+        // focusEntered と一緒に imeOpen:true を送り、フォーカス喪失の deactivate では imeOpen:false を送らない。
+        // fcitx5 の IM 活性化はユーザーの開閉トグルではなく IC/エンジンの切り替えであり、フォーカス移動のたびに
+        // imeOpen で Direct を反転させると、入力欄ごとのモード復元 (EnterField) と現在の Direct 状態を壊す (#1/#31)。
+        // フォーカス遷移では EnterField/学習モードとフォーカス喪失時のモード保存がモードを所有し、imeOpen は
+        // フォーカス旗の無い明示トグル (IM 切替 deactivate の imeOpen:false など) だけ効かせる。
+        var focusTransition = e is ImeEvent.WithCaret { Caret.FocusEntered: true }
+            || e is ImeEvent.WithCaret { Caret.FocusLeft: true };
+        if (!focusTransition && e.ImeOpen is { } open && Direct(state) == open)
         {
             CompositionController.SetDirect(state.Composition, !open);
             ForgetDirectInput(state);
