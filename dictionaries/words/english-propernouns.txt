@@ -506,14 +506,11 @@ nqrse	CLASS PROPER_NOUN	SPELLING nqrse
 # Issue #469 (VTuber グループ)
 holoX	CLASS PROPER_NOUN	SPELLING holox
 # Issue #2389 (まとめ) のサービス名・アプリ名
-Mergify	CLASS PROPER_NOUN	SPELLING mergify
-Antigravity	CLASS PROPER_NOUN	SPELLING antigravity
 Obsidian	CLASS PROPER_NOUN	SPELLING obsidian
 KonomiTV	CLASS PROPER_NOUN	SPELLING konomitv
 # 辞書追加リクエストのメモ (Linux・開発ツール)
 IBus	CLASS PROPER_NOUN	SPELLING ibus
 Xwayland	CLASS PROPER_NOUN	SPELLING xwayland
-Codex	CLASS PROPER_NOUN	SPELLING codex
 # Issue #2621
 uBlock	CLASS PROPER_NOUN	SPELLING ublock
 # 記号を含む名前 (Issue #2660)
@@ -597,6 +594,24 @@ Nixvim	CLASS PROPER_NOUN	SPELLING nixvim
 Hydra	CLASS PROPER_NOUN	SPELLING hydra
 devenv	CLASS PROPER_NOUN	SPELLING devenv
 nixfmt	CLASS PROPER_NOUN	SPELLING nixfmt
+# OS・開発ツール (helix が へlix、onnx が 音x、vulkan が ゔゕん になっていた)。読みがカタカナ語と同じ名前 (ヘリックス・バイオーム) と、読みの決まっていない名前。ほかは brands.txt
+Flatpak	CLASS PROPER_NOUN	SPELLING flatpak
+AppImage	CLASS PROPER_NOUN	SPELLING appimage
+Kitty	CLASS PROPER_NOUN	SPELLING kitty
+Zed	CLASS PROPER_NOUN	SPELLING zed
+Helix	CLASS PROPER_NOUN	SPELLING helix
+Prisma	CLASS PROPER_NOUN	SPELLING prisma
+Drizzle	CLASS PROPER_NOUN	SPELLING drizzle
+Lucide	CLASS PROPER_NOUN	SPELLING lucide
+Biome	CLASS PROPER_NOUN	SPELLING biome
+Ruff	CLASS PROPER_NOUN	SPELLING ruff
+Mistral	CLASS PROPER_NOUN	SPELLING mistral
+Llama	CLASS PROPER_NOUN	SPELLING llama
+GGML	CLASS PROPER_NOUN	SPELLING ggml
+ONNX	CLASS PROPER_NOUN	SPELLING onnx
+QLoRA	CLASS PROPER_NOUN	SPELLING qlora
+vLLM	CLASS PROPER_NOUN	SPELLING vllm
+Vulkan	CLASS PROPER_NOUN	SPELLING vulkan
 # 音楽制作 (DTM)。読みが英単語のカタカナ語 (コンタクト・ネクサス・スプライス) と同じソフトはここに書き、ほかのソフトは brands.txt
 DTMer	CLASS PROPER_NOUN	SPELLING dtmer
 Kontakt	CLASS PROPER_NOUN	SPELLING kontakt

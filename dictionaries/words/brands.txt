@@ -247,6 +247,29 @@ u-he	CLASS PROPER_NOUN	SPELLING u-he	READING ゆーひー
 Nix	CLASS PROPER_NOUN	SPELLING nix	READING にっくす
 NixOS	CLASS PROPER_NOUN	SPELLING nixos	READING にっくすおーえす
 Cachix	CLASS PROPER_NOUN	SPELLING cachix	READING きゃっしくす
+# OS・開発ツール (cachyos が かchyos、devin が dev員、systemdwo が systemどぉ になっていた)。読みがカタカナ語と同じ名前 (Helix・Biome) は english-propernouns.txt
+Hyprland	CLASS PROPER_NOUN	SPELLING hyprland	READING はいぱーらんど
+Wayland	CLASS PROPER_NOUN	SPELLING wayland	READING うぇいらんど
+CachyOS	CLASS PROPER_NOUN	SPELLING cachyos	READING きゃっちーおーえす
+Arch Linux	CLASS PROPER_NOUN	SPELLING arch linux	READING あーちりなっくす
+Manjaro	CLASS PROPER_NOUN	SPELLING manjaro	READING まんじゃろ
+Gentoo	CLASS PROPER_NOUN	SPELLING gentoo	READING じぇんつー
+PipeWire	CLASS PROPER_NOUN	SPELLING pipewire	READING ぱいぷわいやー
+systemd	CLASS PROPER_NOUN	SPELLING systemd	READING しすてむでぃー
+Btrfs	CLASS PROPER_NOUN	SPELLING btrfs	READING びーてぃーあーるえふえす
+Ghostty	CLASS PROPER_NOUN	SPELLING ghostty	READING ごーすてぃ
+WezTerm	CLASS PROPER_NOUN	SPELLING wezterm	READING うぇずたーむ
+Alacritty	CLASS PROPER_NOUN	SPELLING alacritty	READING あらくりてぃ
+Lazygit	CLASS PROPER_NOUN	SPELLING lazygit	READING れいじーぎっと
+Tailscale	CLASS PROPER_NOUN	SPELLING tailscale	READING ているすけーる
+WireGuard	CLASS PROPER_NOUN	SPELLING wireguard	READING わいやーがーど
+Playwright	CLASS PROPER_NOUN	SPELLING playwright	READING ぷれいらいと
+shadcn	CLASS PROPER_NOUN	SPELLING shadcn	READING しゃどしーえぬ
+Mergify	CLASS PROPER_NOUN	SPELLING mergify	READING まーじふぁい
+DeepSeek	CLASS PROPER_NOUN	SPELLING deepseek	READING でぃーぷしーく
+Codex	CLASS PROPER_NOUN	SPELLING codex	READING こーでっくす
+Devin	CLASS PROPER_NOUN	SPELLING devin	READING でびん
+Antigravity	CLASS PROPER_NOUN	SPELLING antigravity	READING あんちぐらびてぃ
 # 辞書追加リクエストのメモの語 (zellij が ゼッィj、pixelorama が pixelおラマ になっていた)
 Zellij	CLASS PROPER_NOUN	SPELLING zellij	READING ぜりーじ	READING ぜりじ
 Pixelorama	CLASS PROPER_NOUN	SPELLING pixelorama	READING ぴくせろらま
