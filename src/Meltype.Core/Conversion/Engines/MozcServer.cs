@@ -486,7 +486,7 @@ internal sealed class MozcServer(string serverPath, string profileDirectory) : I
         try
         {
             Directory.CreateDirectory(profileDirectory);
-            _process = OperatingSystem.IsWindows() ? WindowsMozcServer.Start(serverPath, profileDirectory) : StartProcess();
+            _process = StartProcess();
             return true;
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or ArgumentException || Config.DataFile.IsFileError(ex))
