@@ -29,16 +29,11 @@ public static class FrontProtocolTests
 
     private static ImmutableArray<FrontSource> Fronts =>
     [
-        new("Meltype IME (DLL)", "native/tip/impl/src/protocol/response.rs", source => source, new([], Fields: "pub"),
-            // 入力モードと、左右の Alt (フックで見る) は Meltype.exe (TipServer) が使う。要求と応答は 1 本のパイプで同期に 1 往復するので、古い状態 (revision) は届かない
-            Unused: ["version", "modeIndicatorMs", "insertByPaste", "altKeys", "revision"],
-            // Meltype.exe (TipServer) が足す応答: 候補の見た目。Windows の設定を使うため、ほかのフロント向けの JSON には含まれない
-            Others: ["candidateScalePercent", "candidateFont"]),
         new("fcitx5", "linux/fcitx5/meltype.cpp", source => source, new(["get", "str", "flag", "integer", "strings"]),
             Unused: ["version", "handlesInput", "imeOpen", "printableAscii", "shortcuts", "vk", "modifiers",
                 "ctrlKeysWhileComposing", "revision", "insertByPaste", "colors"],
             Others: []),
-        new("IBus", "linux/ibus-engine-meltype", source => source, new(["get"], Index: true),
+        new("IBus", "linux/ibus-engine-meltype-chimera", source => source, new(["get"], Index: true),
             Unused: ["version", "handlesInput", "imeOpen", "printableAscii", "shortcuts", "vk", "modifiers",
                 "ctrlKeysWhileComposing", "revision", "insertByPaste", "colors"],
             // 送る入力欄の事実
@@ -56,11 +51,6 @@ public static class FrontProtocolTests
             Unused: ["version", "handlesInput", "imeOpen", "modeIndicatorMs", "printableAscii",
                 "shortcuts", "vk", "modifiers", "ctrlKeysWhileComposing", "revision", "insertByPaste",
                 "caretBack"],
-            Others: []),
-        new("macOS", "mac/Sources/MeltypeIME/NativeCore.swift", source => source[source.IndexOf("struct ImeOutput", StringComparison.Ordinal)..source.IndexOf("/// libMeltypeNative", StringComparison.Ordinal)],
-            new([], Fields: "let"),
-            Unused: ["version", "handlesInput", "imeOpen", "capture", "printableAscii", "shortcuts", "vk", "modifiers",
-                "ctrlKeysWhileComposing", "revision", "insertByPaste", "altKeys"],
             Others: []),
     ];
 

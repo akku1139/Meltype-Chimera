@@ -307,28 +307,27 @@ public static class SessionFacadeTests
         // Meltype IME の DLL も予測変換の候補の一覧を出せるように、候補と Tab で選んでいる候補を JSON に入れる
         var session = new TestSession(() => new Settings { PredictiveCandidates = true },
             services: new CompositionServices { Predictor = new Predictor(null, null, null) });
-        // 固定の操作ガイドを出さない OS・入力方式 (Settings.ShowsGuide) では、文脈の案内だけ
-        static string Guide(string hint) => new Settings().ShowsGuide ? hint : "";
         var typing = Type(session, "decis", "I made ")[^1];
         Assert.True(typing.View?.Predictions?.Contains("decision") == true, string.Join(",", typing.View?.Predictions ?? []));
-        Assert.Equal("Tab 予測の候補を選ぶ", typing.View!.ContextHint, "予測の選択案内は固定の操作一覧と分けて返す");
-        Assert.Equal("Tab 予測の候補を選ぶ" + Guide("　Enter 確定　Space 確定+空白　Shift+Space 日本語で変換　半角/全角 日本語に"), typing.View.Hint, "従来の予測の案内は変えない");
+        // Chimera は浮動ウィンドウに予測ナビ案内・固定の操作ガイドを出さない (#49/#50)。
+        Assert.True(typing.View!.ContextHint is null, "予測の選択案内は浮動ウィンドウに出さない");
+        Assert.Equal("", typing.View.Hint, "予測変換の浮動ウィンドウでは操作案内を出さない");
         Assert.True(typing.View.Suggestion is null, "予測の案内は書き間違いの修正ではない");
         Assert.True(typing.ToJson(null, null).Contains("\"candidates\":{\"items\":[\"") && typing.ToJson(null, null).Contains("\"selected\":-1,"), typing.ToJson(null, null));
         var tab = session.HandleKey(VirtualKeys.Tab, null, false, false, false, false, "I made ");
         Assert.True(tab.Consumed, "Tab は予測の候補を選ぶのに使う");
         Assert.Equal(0, tab.View?.SelectedPrediction);
         Assert.Equal(typing.View.Predictions![0], tab.View?.Text);
-        Assert.Equal("Tab 予測の候補を選ぶ", tab.View?.ContextHint, "候補を選んでいる間も選択案内を残す");
+        Assert.True(tab.View?.ContextHint is null, "予測ナビ案内は出さない");
         Assert.True(tab.ToJson(null, null).Contains("\"selected\":0,"), tab.ToJson(null, null));
         var back = session.HandleKey(VirtualKeys.Tab, null, true, false, false, false, "I made ");
         Assert.Equal(-1, back.View?.SelectedPrediction, "Shift+Tab で前に戻る (最初の前は選ばない状態)");
         var kana = session.HandleKey(VirtualKeys.F6, null, false, false, false, false).View!;
         Assert.True(kana.ContextHint is null, "予測を出さない表示では固定の操作一覧だけに戻る");
-        Assert.Equal(Guide("Space/Tab 変換　←→ 文節　Enter 確定　F7 カタカナ　F10 英字"), kana.Hint);
+        Assert.Equal("", kana.Hint);
         var converting = session.HandleKey(VirtualKeys.Space, null, false, false, false, false).View!;
         Assert.True(converting.Converting && converting.ContextHint is null, "変換中の固定の操作一覧は文脈の案内に含めない");
-        Assert.Equal(Guide("←→ 文節　Space/↓ 候補　1〜9 選択　Shift+←→ 区切り　Enter 確定　Esc 戻る"), converting.Hint);
+        Assert.Equal("", converting.Hint);
     }
 
     [Fact]
@@ -476,17 +475,16 @@ public static class SessionFacadeTests
         foreach (var showGuide in new[] { true, false })
         {
             var settings = new Settings { ShowGuide = showGuide };
-            var guide = settings.ShowsGuide;
             var session = new TestSession(() => settings, services: new CompositionServices { Predictor = new Predictor(null, null, null) });
             var typing = Type(session, "decis", "I made ")[^1];
-            Assert.Equal(guide ? "Tab 予測の候補を選ぶ　Enter 確定　Space 確定+空白　Shift+Space 日本語で変換　半角/全角 日本語に" : "Tab 予測の候補を選ぶ", typing.View!.Hint,
-                "ガイドを出さない設定では文脈の案内だけ");
+            // Chimera は浮動ウィンドウに固定の操作ガイドを出さない (#3/#49)。ShowGuide の設定によらず Hint は空。
+            Assert.Equal("", typing.View!.Hint, "予測変換の浮動ウィンドウでは操作案内を出さない");
             using var json = JsonDocument.Parse(typing.ToJson(null, null));
             Assert.Equal(typing.View.Hint, json.RootElement.GetProperty("view").GetProperty("hint").GetString(), "JSON は表示のまま");
             Assert.True(typing.View.Predictions!.Contains("decision"), "表示設定によらず予測候補を残す");
             session.HandleKey(VirtualKeys.F6, null, false, false, false, false);
             var converting = session.HandleKey(VirtualKeys.Space, null, false, false, false, false);
-            Assert.True(converting.View is { Converting: true, ContextHint: null } view && (guide ? view.Hint.Length > 0 : view.Hint == ""), "変換中も表示設定を反映する");
+            Assert.True(converting.View is { Converting: true, ContextHint: null } view && view.Hint == "", "変換中の固定ガイドも ShowGuide によらず出さない");
         }
     }
 

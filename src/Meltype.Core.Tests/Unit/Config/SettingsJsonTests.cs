@@ -111,7 +111,8 @@ public static class SettingsJsonTests
         {
             ("{\"SettingsVersion\":12,\"ShowTypedKeys\":false}", TypedKeysStyle.Off),
             ("{\"SettingsVersion\":12,\"ShowTypedKeys\":true}", TypedKeysStyle.Keys),
-            ("{\"SettingsVersion\":12}", TypedKeysStyle.Keys),
+            // ShowTypedKeys が無い設定は v13 移行で値を書かず、現行の既定値 (Kana, #45) になる。
+            ("{\"SettingsVersion\":12}", TypedKeysStyle.Kana),
         })
         {
             File.WriteAllText(path, json);
