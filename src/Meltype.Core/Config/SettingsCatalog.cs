@@ -21,10 +21,16 @@ public static class SettingsCatalog
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Meltype.Core は TrimmerRootAssembly")]
     public static IReadOnlyList<(string Category, IReadOnlyList<SettingItem> Items)> ForThisPlatform()
     {
-        var platform = Platform.Linux;
+        var platform = OperatingSystem.IsWindows() ? Platform.Windows : OperatingSystem.IsMacOS() ? Platform.Mac : Platform.Linux;
         return typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.CanWrite && p.GetCustomAttribute<BrowsableAttribute>()?.Browsable != false)
             .Where(p => p.GetCustomAttribute<PlatformsAttribute>() is not { } platforms || platforms.Platforms.HasFlag(platform))
+            // ポータブル版は Meltype IME を登録しないので、動作モードを選ばせない
+            .Where(p => !AppPaths.IsPortable || p.Name != nameof(Settings.Mode))
+            // パッケージマネージャーで入れたときは、プレリリース版も含めるかを登録したチャンネルで決める (InstallSources.IncludesPrereleases)
+            .Where(p => p.Name != nameof(Settings.UpdatePrerelease) || InstallSources.DeliveredByMeltype(InstallSources.Current))
+            // 自動更新は Windows のインストール版だけ (ポータブル版は、リリースで置き換えない)
+            .Where(p => p.Name != nameof(Settings.AutoUpdate) || InstallSources.Current == InstallSource.WindowsInstaller)
             .Select(p => (Property: p, Category: p.GetCustomAttribute<CategoryAttribute>()?.Category ?? ""))
             .GroupBy(p => p.Category)
             .Select(g => (g.Key, (IReadOnlyList<SettingItem>)g.Select(p => new SettingItem(

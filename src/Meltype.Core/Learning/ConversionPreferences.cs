@@ -7,7 +7,7 @@ using Meltype.Config;
 namespace Meltype.Learning;
 
 /// <summary>
-/// 文脈の手がかりで変換を選ぶ規則 (dictionaries/tables/contexts.txt)。
+/// 文脈の手がかりで変換を選ぶ規則 (dictionaries/special/contexts.txt)。
 /// 形式は 1 行に「読み 候補 : 手がかり 手がかり …」。前後の文字列に手がかりが含まれていれば、その候補を最初にする
 /// (気温 が近くにあれば あつい → 暑い、財布 なら かわ → 革)。変換エンジンだけでは文脈を読み切れない語を補う。
 /// </summary>
@@ -101,7 +101,7 @@ internal sealed class ConversionHistory
     private const int MaxEntries = 5000;
     private readonly string? _path;
     private Dictionary<string, Entry> _entries;
-    // 裏のスレッドからも消す (MeltypeRuntime.ForgetZenzaiHallucinations) ので、読むときも取る
+    // 保存 (DeferredSaver) はタイマーのスレッドで読むので取る
     private readonly object _gate = new();
     private readonly object _fileGate = new();
     private readonly DeferredSaver _saver;
@@ -192,7 +192,7 @@ internal sealed class ConversionHistory
 
     public void Remember(string reading, string text)
     {
-        if (reading.Length == 0 || text.Length == 0) return;
+        if (reading.Length == 0 || text.Length == 0 || StaleWords.IsStale(reading, text)) return;
         lock (_gate)
         {
             _entries[reading] = new Entry { Text = text, Used = DateTime.UtcNow };

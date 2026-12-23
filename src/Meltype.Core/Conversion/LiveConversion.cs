@@ -48,6 +48,10 @@ internal static class LiveConversion
     {
         var live = env.Conversion.Live(EngineClauses.EngineRequest(kana, before).Reading, cachedOnly: false);
         var clauses = ConvertLive(text, env with { LiveQuery = live }, kana, before);
+        // 読みの終わりの英字 (確定するときの読みに入れた入力途中の子音: きょうのt) は 1 つの文節になり、その前の読みだけを変換エンジンに頼んでいる。
+        // 前の読みの答えが届いていないときに、漢字にして見せた所をかなに戻さない
+        if (live.Outcome == LiveOutcome.NotAsked && clauses is [_, .., var last] && last.Reading.All(char.IsAsciiLetter))
+            return [.. Shown(text, env, kana[..^last.Reading.Length], before), last];
         if (live.Outcome != LiveOutcome.Missed) return [.. clauses];
         return AnsweredHead(text, env, kana, before) is var (head, end) ? [.. head, new TypingClause.Kana(kana[end..])] : [.. clauses];
     }
@@ -71,7 +75,7 @@ internal static class LiveConversion
     private static TypingClause.Converted LiveClause(Clause clause, ConversionEnv env)
     {
         // ライブ変換は、かなで打った部分を英字にしない (#2604)。英字表記にするかは変換エンジンの辞書でなく打ち方で決まり、
-        // 英字は Space の候補で選ぶ。英字になるのは、打った英字と、Mozc がユーザー辞書の語 (登録した語・同梱の mozc.txt の語) にした変換だけ。
+        // 英字は Space の候補で選ぶ。英字になるのは、打った英字と、Mozc がユーザー辞書の語 (登録した語・同梱の語の辞書の活用する語) にした変換だけ。
         var text = clause.First;
         if (clause.Reading.Any(KanaChars.IsKana) && !clause.Reading.Any(IsLatinLetter) && text.Any(IsLatinLetter) &&
             clause is not Clause.Japanese { UserWord: true })
