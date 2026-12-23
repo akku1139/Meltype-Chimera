@@ -484,8 +484,9 @@ public sealed class Settings
     [Category("表示"), DisplayName("変換ボックスの不透明度"), Platforms(Platform.Windows)]
     public CompositionOpacity CompositionOpacity { get; set; } = CompositionOpacity.Opaque;
 
+    // 既定は仮名。予測・変換のウィンドウにローマ字の実キーではなく読みを出す (ローマ字表示は TypedKeysStyle.Keys を選んだときだけ)。
     [Category("表示"), DisplayName("打ったキーを表示"), Platforms(Platform.Windows)]
-    public TypedKeysStyle TypedKeys { get; set; } = TypedKeysStyle.Keys;
+    public TypedKeysStyle TypedKeys { get; set; } = TypedKeysStyle.Kana;
 
     [Category("表示"), DisplayName("スムーズカーソル"), Platforms(Platform.Windows),
      Description("Meltype IME のみ。")]
