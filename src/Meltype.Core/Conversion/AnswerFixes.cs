@@ -79,7 +79,7 @@ internal static class AnswerFixes
     }
 
     /// <summary>
-    /// かなと一緒に打った記号 (読みの 、。？ など。KeyReader と TypedMarks が決めた文字) は、最初の候補でも読みの文字のままにする (読みの半角の記号は全角も)。
+    /// かなと一緒に打った記号 (読みの 、。？ など。KeyReader と TypedMarks が決めた文字) は、最初の候補でも読みの文字のままにする。
     /// 対になる記号 ([ ] ( ) { } ' ") は変換エンジンに渡さない (Composition が打ったままの文節にする) ので、ここには来ない。
     /// 変換エンジンの答え・Mozc の学習・変換履歴は、記号を別の文字にすることがある
     /// (ライブ変換で 例文？ が 例文? に: issue #519、「今日は が ［今日は に: issue #1669、わたしは、 が 私は・ に)。別の候補は一覧に残す。
@@ -95,7 +95,8 @@ internal static class AnswerFixes
         var next = 0;
         return [.. texts.Select(text => string.Concat(text.Select(c => IsSymbol(c) ? Kept(c, typed[next++]) : c)))];
 
-        // 読みの半角の記号 (= + *) は、幅を表示で決める (み=ご は み＝ご と見せる) ので、答えが同じ記号の全角 (語の辞書の ミ＝ゴ) なら答えのままにする
+        // 読みの ASCII の記号は、語の辞書の読み (み=ご) の文字としてだけ変換エンジンに届き (EngineClauses.KeptChars)、変換エンジンは半角の記号を全角に書き換えない (#3438) ので、
+        // 答えがその記号の全角なら語の表記 (ミ＝ゴ) で、答えのままにする
         static char Kept(char answer, char typed) => typed is >= '!' and <= '~' && answer == typed + 0xFEE0 ? answer : typed;
 
         // 絵文字 (サロゲートペア) は打った記号に当たらないので数えない (置き換えると壊れた文字になる)
