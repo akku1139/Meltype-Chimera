@@ -64,11 +64,15 @@ chmod 644 "$destdir$prefix/share/ibus/component/meltype-chimera.xml" "$destdir$p
 ln -sfn "$meltype_dir/meltype-chimera-settings" "$destdir$prefix/bin/meltype-chimera-settings"
 
 if [[ -f "$src/fcitx5/meltype-chimera.so" ]]; then
-    install -d -m 755 "$destdir$addondir" "$destdir$prefix/share/fcitx5/addon" "$destdir$prefix/share/fcitx5/inputmethod"
+    # fcitx5 の IM アイコンは XDG アイコンテーマ (hicolor) に名前 meltype-chimera で置く。
+    # inputmethod conf の Icon= は絶対パスではなくテーマ名にして、fcitx5 の IconTheme と
+    # fcitx5-configtool (Qt) の QIcon の両方が hicolor から解決できるようにする (linux/icon.png は 64x64)。
+    hicolor_dir="$destdir$prefix/share/icons/hicolor/64x64/apps"
+    install -d -m 755 "$destdir$addondir" "$destdir$prefix/share/fcitx5/addon" "$destdir$prefix/share/fcitx5/inputmethod" "$hicolor_dir"
     install -m 644 "$src/fcitx5/meltype-chimera.so" "$destdir$addondir/meltype-chimera.so"
     install -m 644 "$src/fcitx5/meltype-chimera-addon.conf" "$destdir$prefix/share/fcitx5/addon/meltype-chimera.conf"
-    sed "s|@DIR@|$meltype_dir|g" "$src/fcitx5/meltype-chimera.conf" > "$destdir$prefix/share/fcitx5/inputmethod/meltype-chimera.conf"
-    chmod 644 "$destdir$prefix/share/fcitx5/inputmethod/meltype-chimera.conf"
+    install -m 644 "$src/fcitx5/meltype-chimera.conf" "$destdir$prefix/share/fcitx5/inputmethod/meltype-chimera.conf"
+    install -m 644 "$src/icon.png" "$hicolor_dir/meltype-chimera.png"
 else
     echo "fcitx5 のアドオン ($src/fcitx5/meltype-chimera.so) が無いので、IBus の分だけ置きます。"
 fi
