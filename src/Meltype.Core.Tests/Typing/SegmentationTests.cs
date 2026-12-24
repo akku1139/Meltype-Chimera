@@ -1129,6 +1129,22 @@ public static class SegmentationTests
             ("sharesarenai", "shareされない"));
     }
 
+    // #24: n の後ろが母音でも、n で語が終わって母音から次の語が始まる読み (dengenotose → でんげん|おとせ = 電源落とせ)
+    [Fact]
+    public static void AmbiguousN_WordCanEndAtNAndTheNextWordStartWithVowel()
+    {
+        var k = new Keyboard();
+        k.Type("dengenotose ");
+        Assert.True(k.Host.View is { Converting: true } view && view.Candidates.Contains("でんげんおとせ"),
+            "dengenotose を でんげん|おとせ の読みで変換の候補にする: " + string.Join(",", k.Host.View?.Candidates ?? []));
+        k.Type("\n");
+        Assert.Equal("でんげんおとせ", k.Host.Document);
+        // 語の後ろに ん を足して別の語にする読みは作らない (いぬか → いぬか のまま)
+        var inuka = new Keyboard();
+        inuka.Type("inuka\n");
+        Assert.Equal("いぬか", inuka.Host.Document);
+    }
+
     [Fact]
     public static void AmbiguousN_AlternativeReadingStaysInConversionCandidates()
     {
