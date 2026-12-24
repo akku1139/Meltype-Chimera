@@ -1,0 +1,45 @@
+# Meltype-Chimera が上流から変えたもの
+
+このファイルは、Meltype-Chimera が上流の meltype/Meltype から削除・追加・改変した機能とプラットフォーム、作業するときの注意点を記録する。Chimera 側の変更は、作者 `akkun11.open@gmail.com` のコミットで行っている。
+
+Chimera 側の機能・プラットフォーム・挙動を変える PR では、このファイルを同じ PR で更新する。
+
+## 削除したプラットフォーム
+
+- Windows 版: TSF の IME (`native/tip/impl`)、`src/Meltype.Windows`・`Meltype.Windows.Tests`・`Meltype.Windows.DevTools`、インストーラーの `src/Meltype.Setup`・`Meltype.Setup.Core`、設定アプリのインストール・アンインストール・更新の画面 (`SetupWindow`・`RunningWindow`・`WindowsCards`)、Windows の CI ジョブとテスト。Core の Windows 専用コード (`WindowsAppProcesses`・`WindowsStartup`・`WindowsMozcServer`・`WindowsProcessJob`・`WindowsMediaSession`、Mozc の `CallPipe`・`mozc_server.exe`) と、Core・Settings の Windows の分岐。`native/tip/meltype.ico` だけは設定アプリの `ApplicationIcon` として残す。
+- macOS 版: `mac/` のビルド・インストールのスクリプト・テスト・IME の本体。
+- NixOS・home-manager のパッケージ (`nix/`)。
+- 配布: Flatpak・rpm・deb (apt) のビルドスクリプトとリポジトリー、CI のパッケージ・公開ジョブ、リポジトリー内の pacman パッケージ (`linux/pacman/`・`linux/build-pacman*.sh`)。Arch Linux は AUR の `meltype-chimera-git` に一本化し、PKGBUILD は AUR 側のリポジトリーにある。
+- Web サイト・Worker・ダッシュボード: `web/src`・`web/tests`・`web/migrations`・`web/wrangler.jsonc` など (サイトの配信、報告・トリアージ・タイピングの仕組み)。
+- 上流の運営の仕組み: 貢献者ライセンス契約 (`CLA.md`・`cla.yml`・`bots/github/cla*`)、スポンサー・ポリシーのワークフローとボット、`FUNDING.yml`、Issue テンプレート (`.github/ISSUE_TEMPLATE/`)、`SECURITY.md` (Create new issue が塞がるため)、`CLAUDE.md`。上流のコミュニティ・運営の記述 (`README.md`・`CODE_OF_CONDUCT.md`・`docs/dev/DEVELOPMENT.md`)。
+- CI: codeql・dependency-review (`vulnerability.yml`)。依存関係は上流のマージで同期する。Windows・macOS のランナーのジョブ。
+- llama.cpp (Zenzai 用のフォーク版) の同梱・配布。Zenzai はユーザーが `llama-server` とモデルを用意する (設定の `ZenzaiServerPath`・`ZenzaiModelPath` と `MELTYPE_ZENZAI_*` は残す)。
+- 旧名 (AutoIME・Meltype) からのデータ移行と、旧名 `ibus-engine-meltype` の検出キー (Meltype-Chimera は独立インストール)。
+
+## 追加した機能
+
+- Meltype-Chimera として別の名前: パッケージ名 (`meltype-chimera`・AUR `meltype-chimera-git`)、IBus エンジン `ibus-engine-meltype-chimera`、fcitx5 アドオン `meltype-chimera`、設定アプリ `meltype-chimera-settings`、デスクトップ entry の表示名、Core のデータフォルダー (`Meltype-Chimera`)。上流の Meltype と同時にインストールして共存できる。
+- fcitx5: 上流の Meltype アドオンと同じ fcitx5 に両方読まれても落ちないようにした (#48)。InputContext のプロパティを `meltypeChimeraState` に、アドオンの C++ シンボルを hidden に。
+- fcitx5: IM の activate・deactivate で実際の開閉 (`imeOpen`) を本体に送る。
+- fcitx5: IM のアイコンを hicolor アイコンテーマ (`meltype-chimera`) 経由で表示する。
+- Zenzai: llama.cpp の special token ID を `--override-kv` で上書きし、GGUF を変更せずに上流の llama.cpp を使う。
+- Core: フォーカスが入った出来事 (`ImeEvent.WithCaret` の `FocusEntered`) の `imeOpen` で、入力モードを英数に反転させない (#1/#31)。
+
+## 改変した機能 (上流との挙動の違い)
+
+- Space: 英字・数字と判定した入力 (と英語の空白の後ろ) の Space は、確定せずに変換コンテキスト (打った文字) を保ったまま半角の空白を足す (#51)。確定は Enter、変換は 変換キー / Shift+Space。空白で区切ったかたまりごとに、キャレットより前の文脈を使って区切る。数字だけの入力も同じ扱い (漢数字や ① の候補は 変換キー / Shift+Space で出す)。
+- 打ったキーの表示 (`TypedKeys`) の既定を仮名 (`Kana`) にした。予測変換ウィンドウにローマ字ではなく読みの仮名を出す (`Keys`・`Off` は選べる)。
+- 変換ウィンドウ・予測変換ウィンドウの固定の操作ガイドを出さない。予測変換ウィンドウの「Tab 予測の候補を選ぶ」と、入力中の「Tab → ... (英字に)」の提案も出さない。出すのは入力内容・変換候補・候補の注記と意味・文脈の案内 (Zenzai・敬語 ON) だけ。
+- fcitx5 の変換中の表示: 選んでいる文節は下線を外して強調し、他の文節に下線を引く。preedit の cursor を選んでいる文節の頭に置く (Wayland の text-input-v2 (KWin) でそこが選択範囲としてアプリに渡る。fcitx5-mozc・Hazkey と同じ表示)。
+
+## その他注意点
+
+- 上流 Meltype・旧 AutoIME からの移行をしない。パッケージ・エンジン・データフォルダーの名前を上流と分けているので、上流と共存できる。
+- 上流のマージで削除したプラットフォーム・機能を復活させない (Windows・macOS・Nix・Web・CLA など)。上流のマージで復活したら再度削除する。マージの決まりは AGENTS.md「アップストリームの追従」。
+- 依存関係の更新は上流のマージで同期する。このリポジトリーの Dependency graph が無効で dependency-review が動かないので、`vulnerability.yml` を置かない。
+- fcitx5 アドオン・設定アプリの名前を変えるときは、`linux/fcitx5/meltype.cpp` の `MeltypeConfig`・`meltypeDir()`、`linux/fcitx5/meltype-chimera*.conf`、`linux/ibus-engine-meltype-chimera`、`linux/meltype-chimera.xml`、`linux/ibus-setup-meltype-chimera.desktop` を揃える。
+- Mozc は同梱する (パッチを当てた `mozc_server`)。Zenzai は同梱しない。設定の Zenzai の項目は残す。
+- 削除したプラットフォームの残骸がまだ残っている (未整理):
+  - 上流のマージで復活したもの: `mac/Sources/MeltypeIME/SettingsApp.swift`・`Casks/meltype@pre.rb`・`linux/repository-channel.sh`・`linux/published-version.sh`・`docs/images/tags/mac.svg`。
+  - 前から残っているもの: `packaging/` (Windows のインストール・署名のスクリプトとマニフェスト生成)、`web/public`・`web/scripts`・`web/package.json` (サイトの画像と生成スクリプト。`docs/dev/VISUAL_DESIGN.md` などが参照している)、`docs/dev/TSF_DESIGN.md`、`AGENTS.md` の `native/tip/` の手順 (TSF の clippy、`dotnet test --solution Meltype.sln` の Windows 専用テスト)、`docs/dev/RELEASE.md` の配布の記述 (`Casks/`・リポジトリー公開)、`docs/LINUX.md` の更新・プレリリース版の節。
+- IBus component (`linux/meltype-chimera.xml`) のホームページと Core の報告・更新の URL は上流の `meltype/Meltype` のまま (未整理)。

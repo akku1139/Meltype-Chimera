@@ -244,6 +244,7 @@ Windows の必須チェック `test` はダミー配布物でのインストー�
 
 ## ほかの文書
 
+Chimera が上流から削除・追加・改変した機能とプラットフォーム、注意点は [FEATURES.md](FEATURES.md) に記録する。Chimera 側の機能・プラットフォーム・挙動を変える PR では、同じ PR で FEATURES.md を更新する。
 配布用のパッケージを作成するときは [docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md) を読む。
 機能を追加するか判断するときは [CONTRIBUTING.md](CONTRIBUTING.md) の「運営の方針」、PR を出すときは「Pull Request を送る場合」を読む。
 画面・画像の色を変更するときは、先に [docs/dev/VISUAL_DESIGN.md](docs/dev/VISUAL_DESIGN.md) を読み、変更した色を同じ PR で更新する。
