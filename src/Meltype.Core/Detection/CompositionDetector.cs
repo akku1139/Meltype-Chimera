@@ -38,6 +38,9 @@ internal sealed class CompositionDetector
 
     public RomajiDetector Romaji => Words.Romaji;
 
+    /// <summary>子音だけ打った入力 raw の、辞書の語になる読み (重みの軽い順。knj → かんじ。#8)。読めなければ空。</summary>
+    internal IReadOnlyList<string> ConsonantReadings(string raw) => ConsonantReading.Read(raw, Lattice);
+
     public ProperNouns ProperNouns => Words.ProperNouns;
 
     /// <summary>

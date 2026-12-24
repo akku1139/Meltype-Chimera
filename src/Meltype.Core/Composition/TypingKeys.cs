@@ -318,12 +318,13 @@ internal static class TypingKeys
     }
 
     /// <summary>
-    /// 英語と判定しても Space・Tab で変換を始める入力: 打った英字全体を読みとして登録した語 (ユーザー辞書の zh → ←) と、
-    /// 関数記法のユーティリティ変換 (hex(dadada)・uuid()・unix() など)。
+    /// 英語と判定しても Space・Tab で変換を始める入力: 打った英字全体を読みとして登録した語 (ユーザー辞書の zh → ←)、
+    /// 関数記法のユーティリティ変換 (hex(dadada)・uuid()・unix() など)、子音だけ打った入力 (knj → かんじ。#8)。
     /// </summary>
     private static bool StartsConversionDespiteEnglish(CompositionTextState text, CompositionEnv env) =>
         RegisteredReadingConversion.Words(TypedText.Of(text, env), env.Sources.UserDictionary).Count > 0 ||
-        (text.Mode == DisplayMode.Auto && UtilityConversions.Parse(TypedText.Of(text, env).Raw, env.Settings) is not null);
+        (text.Mode == DisplayMode.Auto && UtilityConversions.Parse(TypedText.Of(text, env).Raw, env.Settings) is not null) ||
+        TypedText.Of(text, env).ConsonantReadings().Count > 0;
 
     /// <summary>Esc で戻した読み。← → で直せないときは null。</summary>
     private static CompositionTextState? EditableReading(CompositionScene.WithInput scene)

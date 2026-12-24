@@ -26,6 +26,7 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 - Zenzai: llama.cpp の special token ID を `--override-kv` で上書きし、GGUF を変更せずに上流の llama.cpp を使う。
 - Core: フォーカスが入った出来事 (`ImeEvent.WithCaret` の `FocusEntered`) の `imeOpen` で、入力モードを英数に反転させない (#1/#31)。
 - fcitx5: トレイ (StatusNotifierItem) のアイコンを言語モードで変える (日本語はピンクの「あ」、英数は青の「A」)。ラベルを出さないバー (swaybar など) でもモードが分かる。アイコンは `linux/make-icons.py` がロゴと同じ配色と同梱フォント (Zen Maru Gothic Bold) の字形から作り、hicolor に `meltype-chimera-kana`・`meltype-chimera-latin` で置く。
+- 子音だけ打った入力の変換 (#8): `knj` → かんじ。子音 1 文字 (と ky・sh などの 2 文字の組) をその行のかなに読み、辞書の語の頭 (`IsWordPrefix`) に当たる読みだけ残して、語の重みの軽い順に変換の候補 (最大 4 つ) にする。Space・Tab で変換を始める。英単語として知っている綴り (sky・nhk)・母音の混ざる入力・英文の文脈は子音の並びとして読まない。
 
 ## 改変した機能 (上流との挙動の違い)
 
