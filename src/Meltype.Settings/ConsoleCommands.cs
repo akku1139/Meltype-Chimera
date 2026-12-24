@@ -14,6 +14,7 @@ internal static partial class ConsoleCommands
           MeltypeSettings                                    設定アプリを開く
           MeltypeSettings --page user-dictionary             ユーザー辞書のページを開く
           MeltypeSettings --enabled <true | false | toggle>  再開 / 一時停止 / 切り替え
+          MeltypeSettings --self-check                       画面を組み立てられるか確かめて終わる (画面の無い環境で使う)
           MeltypeSettings --help                             この使い方を表示する
         """;
 
