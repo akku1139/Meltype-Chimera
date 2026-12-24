@@ -15,7 +15,7 @@
 | `android/` | Android のソフトウェアキーボード (Kotlin・JNI・NativeAOT) |
 | `src/Meltype.Settings/` | 設定アプリ (Avalonia)。設定・ユーザー辞書・定型文・学習データ・バックアップ。Linux のビルドが NativeAOT で同梱する |
 | `linux/` | Linux 版 (IBus・fcitx5 のエンジン) |
-| `native/` | Mozc (mozc_server) の取得とビルド・Zenzai の llama-server のビルド ([native/mozc/README.md](../../native/mozc/README.md)) |
+| `native/` | Mozc (mozc_server) の取得とビルド ([native/mozc/README.md](../../native/mozc/README.md)) |
 | `src/Meltype.Core.Tests/` | 共通部分のテスト (判定・変換ボックス・学習・品質テスト。xUnit) |
 | `src/Meltype.Core.DevTools/` | 共通部分の調査・計測の CLI (`--repro`・`--perf`・`--accuracy` など) と、テストと共有する打鍵の土台 |
 | `dictionaries/words/` | 組み込みの語の辞書 (`表記<Tab>CLASS …<Tab>READING …`。候補辞書・絵文字・分野の辞書など)。形式は `src/Meltype.Core/Libraries/Lexicon/WordDictionary.cs` |

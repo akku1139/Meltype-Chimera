@@ -14,7 +14,7 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 - 上流の運営の仕組み: 貢献者ライセンス契約 (`CLA.md`・`cla.yml`・`bots/github/cla*`)、スポンサー・ポリシーのワークフローとボット、`FUNDING.yml`、Issue テンプレート (`.github/ISSUE_TEMPLATE/`)、`SECURITY.md` (Create new issue が塞がるため)、`CLAUDE.md`。上流のコミュニティ・運営の記述 (`README.md`・`CODE_OF_CONDUCT.md`・`docs/dev/DEVELOPMENT.md`)。
 - CI: codeql・dependency-review (`vulnerability.yml`)。依存関係は上流のマージで同期する。Windows・macOS のランナーのジョブ。
 - Windows 版の配布物の仕組み (`packaging/` のインストーラー・署名・マニフェスト生成)、Windows のコード署名と SignPath の手順 (`docs/SIGNPATH-SETUP.md`)、Windows 版の設計文書 (`docs/dev/TSF_DESIGN.md`)。
-- llama.cpp (Zenzai 用のフォーク版) と zenz のモデル (zenz-v3.2-small) の同梱・配布。Zenzai は設定で場所を書いたときだけ使う: llama-server の場所 (`ZenzaiServerPath`) が空なら PATH の `llama-server` (見つからなければ Zenzai を使わない)、モデルの場所 (`ZenzaiModelPath`) が空なら Zenzai を使わない。`MELTYPE_ZENZAI_*` は開発の道具 (DevTools) が使う。
+- llama.cpp (Zenzai 用のフォーク版) と zenz のモデル (zenz-v3.2-small) の同梱・配布。`native/zenzai/` (ビルドスクリプトとモデルの版)・CI の `linux-zenzai`・bot がリリースの zip から `zenzai/` を取り出す処理も消した。Zenzai は設定で場所を書いたときだけ使う: llama-server の場所 (`ZenzaiServerPath`) が空なら PATH の `llama-server` (見つからなければ Zenzai を使わない)、モデルの場所 (`ZenzaiModelPath`) が空なら Zenzai を使わない。`MELTYPE_ZENZAI_*` は開発の道具 (DevTools) が使う。
 - 旧名 (AutoIME・Meltype) からのデータ移行と、旧名 `ibus-engine-meltype` の検出キー (Meltype-Chimera は独立インストール)。
 
 ## 追加した機能

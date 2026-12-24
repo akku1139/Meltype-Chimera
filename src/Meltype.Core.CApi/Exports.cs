@@ -23,7 +23,7 @@ namespace Meltype.CApi;
 public static unsafe class Exports
 {
     /// <summary>
-    /// 最初に 1 回呼ぶ。appDirectory は同梱の Mozc (mozc/mozc_server) と Zenzai (zenzai/) を置いたフォルダー。
+    /// 最初に 1 回呼ぶ。appDirectory は同梱の Mozc (mozc/mozc_server) を置いたフォルダー。
     /// Mozc があれば 1、無ければ 0 (変換はかなのまま)。
     /// </summary>
     [UnmanagedCallersOnly(EntryPoint = "meltype_init")]
