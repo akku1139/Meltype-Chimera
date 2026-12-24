@@ -662,18 +662,11 @@ internal sealed partial class ZenzaiConverter : IKanjiConverter, IDisposable
         return long.Parse(fields[22 - 3], CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Windows: Meltype が終わる (強制終了も含む) と、llama-server も OS が終わらせる (<see cref="WindowsProcessJob"/>)。</summary>
+    // Windows 限定のプロセスジョブ連れ込み (WindowsProcessJob) は、Chimera の Windows プラットフォーム削除により同梱しない。
+    // Linux/Android では llama-server をジョブにバインドする必要がないため何もしない。API 形状と呼び出しは維持する。
     private static void BindToThisProcess(Process process)
     {
-        if (!OperatingSystem.IsWindows()) return;
-        try
-        {
-            WindowsProcessJob.Bind(process.Handle);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            // もう終わっていた
-        }
+        _ = process;
     }
 
     private static void Kill(Process process)

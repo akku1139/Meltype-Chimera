@@ -16,7 +16,7 @@ internal enum StartScreen
     Welcome,
 }
 
-/// <summary>設定アプリの起動の引数。インストールのウィザード (--setup) は <see cref="SetupWindow.FromArgs"/>。</summary>
+/// <summary>設定アプリの起動の引数。</summary>
 internal abstract record StartupCommand
 {
     private StartupCommand() { }

@@ -85,8 +85,11 @@ internal sealed class SessionCore(ImeSessionState state, ImeEnv env, string? bef
     /// <summary>出来事に付いてきた事実 (OS の IME の開閉・キャレットの移動・入力欄の種類) を反映する。</summary>
     public static void ApplyFacts(ImeSessionState state, ImeEvent e, Settings settings)
     {
-        // OS の IME の開閉が変わった (アプリ・Windows が変えた・ほかのフロントの操作): 本体のモードを合わせる
-        if (e.ImeOpen is { } open && CompositionController.IsDirect(state.Composition) == open)
+        // OS の IME の開閉が変わった (アプリ・Windows が変えた・ほかのフロントの操作): 本体のモードを合わせる。
+        // ただしフォーカス移動の知らせに付いてくる imeOpen は「その入力欄で Meltype が有効」の意味で、
+        // ユーザーが切り替えたのではない。fcitx5 は activate のたびに focusEntered:true と一緒に imeOpen:true を
+        // 送るので、ここで同期すると英数にした入力欄から別の入力欄へ移るたびに日本語へ反転する (#1/#31)。
+        if (e.ImeOpen is { } open && e is not ImeEvent.WithCaret { Caret.FocusEntered: true } && CompositionController.IsDirect(state.Composition) == open)
             CompositionController.SetDirect(state.Composition, !open);
         if (e is ImeEvent.WithCaret { Caret: var caret })
         {

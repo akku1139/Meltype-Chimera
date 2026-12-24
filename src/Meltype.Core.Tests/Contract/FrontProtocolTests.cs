@@ -30,27 +30,27 @@ public static class FrontProtocolTests
     private static ImmutableArray<FrontSource> Fronts =>
     [
         new("fcitx5", "linux/fcitx5/meltype.cpp", source => source, new(["get", "str", "flag", "integer", "strings"]),
-            Unused: ["version", "handlesInput", "imeOpen", "printableAscii", "printableAsciiExcept", "kanaKeys", "shortcuts", "vk", "modifiers",
-                "ctrlKeysWhileComposing", "revision", "currentWord", "insertByPaste", "keyReleases", "colors"],
+            Unused: ["version", "handlesInput", "imeOpen", "printableAscii", "shortcuts", "vk", "modifiers",
+                "ctrlKeysWhileComposing", "revision", "insertByPaste", "colors"],
             Others: []),
         new("IBus", "linux/ibus-engine-meltype-chimera", source => source, new(["get"], Index: true),
-            Unused: ["version", "handlesInput", "imeOpen", "printableAscii", "printableAsciiExcept", "kanaKeys", "shortcuts", "vk", "modifiers",
-                "ctrlKeysWhileComposing", "revision", "currentWord", "insertByPaste", "keyReleases", "colors"],
+            Unused: ["version", "handlesInput", "imeOpen", "printableAscii", "shortcuts", "vk", "modifiers",
+                "ctrlKeysWhileComposing", "revision", "insertByPaste", "colors"],
             // 送る入力欄の事実
             Others: ["app", "selection"]),
         new("端末", "tui/meltype-tty", source => source, new([], Index: true),
-            // 端末はキーをすべて送り (capture を見ない)、canRemove: false なので removeBefore は来ない。案内 (hint) は端末に届かないキーも書くので出さない。変換中の文字は行に重ねて出すだけで、中のカーソルは描かない
-            Unused: ["version", "state", "handlesInput", "imeOpen", "languageMode", "modeIndicatorMs", "capture", "printableAscii", "printableAsciiExcept", "kanaKeys",
-                "shortcuts", "vk", "modifiers", "ctrlKeysWhileComposing", "altKeys", "keyReleases", "revision", "currentWord", "insertByPaste",
-                "removeBefore", "hint", "notes", "colors", "selectedMeaning", "meaningDelayMs", "caretBack"],
+            // 端末はキーをすべて送り (capture を見ない)。案内 (hint) は端末に届かないキーも書くので出さない。変換中の文字は行に重ねて出すだけで、中のカーソルは描かない
+            Unused: ["version", "state", "handlesInput", "imeOpen", "languageMode", "modeIndicatorMs", "capture", "printableAscii",
+                "shortcuts", "vk", "modifiers", "ctrlKeysWhileComposing", "altKeys", "revision", "insertByPaste",
+                "hint", "notes", "colors", "selectedMeaning", "caretBack"],
             // 送る入力欄の traits
             Others: ["Terminal"]),
         new("Android", "android/app/src/main/kotlin/app/meltype/keyboard/core/ImeJson.kt", source => source,
             new(["getString", "getInt", "getBoolean", "getJSONObject", "getJSONArray", "optString", "optInt", "optBoolean", "optJSONObject", "optJSONArray", "isNull"]),
             // Android reports field facts to Core, and handles text edits, candidate choices (including notes/colors/numbered/meaning), auxiliary guides (typedKeys/spellingSuggestion/hint), language mode and Alt tap capture from its output. The composing text is sent with setComposingText, which keeps the cursor at its end, so caretBack is unused.
             Unused: ["version", "handlesInput", "imeOpen", "modeIndicatorMs", "printableAscii",
-                "printableAsciiExcept", "kanaKeys", "shortcuts", "vk", "modifiers", "ctrlKeysWhileComposing", "revision", "currentWord", "insertByPaste",
-                "keyReleases", "caretBack"],
+                "shortcuts", "vk", "modifiers", "ctrlKeysWhileComposing", "revision", "insertByPaste",
+                "caretBack"],
             Others: []),
     ];
 
@@ -120,7 +120,7 @@ public static class FrontProtocolTests
     {
         var state = new ImeState { Capture = new ImeCapture { Shortcuts = [new(0x19, 0)], CtrlKeysWhileComposing = [new(0x48, 2)] } };
         var view = new CompositionView("x", ["x", "y"], 0, true, "h", ["x"], 0);
-        var json = new ImeOutput(state, new SessionResult(true, [new TextEdit(0, "x")], view)).ToJson();
+        var json = new ImeOutput(state, new SessionResult(true, [new TextEdit("x")], view)).ToJson();
         var names = new HashSet<string>();
         Collect(JsonElement.Parse(json), names);
         return names;

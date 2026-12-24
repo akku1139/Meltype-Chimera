@@ -53,15 +53,13 @@ internal static class WelcomeWindow
                 practice,
             },
         };
-        await Pages.Popup(owner, "Meltype の使い方", 640,
-            new StackPanel { Children = { HeadingBand.Build("ようこそ Meltype へ", "半角/全角 を押さずに、日本語と英語をそのまま打てます。ローマ字で打った部分は日本語に、英単語は英字のままになります。"), body } },
+        await Pages.Popup(owner, "Meltype-Chimera の使い方", 640,
+            new StackPanel { Children = { HeadingBand.Build("ようこそ Meltype-Chimera へ", "半角/全角 を押さずに、日本語と英語をそのまま打てます。ローマ字で打った部分は日本語に、英単語は英字のままになります。"), body } },
             trial, close: "はじめる");
     }
 
     private static string Help =>
-        OperatingSystem.IsWindows() ? "画面右下のタスクトレイの Meltype のアイコン (見当たらなければ「^」の中) をクリックして開く「Meltype」に、設定・ユーザー辞書 (ほかの日本語入力の辞書の取り込みもここ)・学習データ・不具合の報告があります。この画面は「Meltype」の最初のページの「使い方…」でまた開けます。"
-        : OperatingSystem.IsMacOS() ? "メニューバーの入力メニューの「Meltype の設定…」で開く「Meltype」に、設定・ユーザー辞書 (ほかの日本語入力の辞書の取り込みもここ)・学習データ・不具合の報告があります。この画面は「Meltype」の最初のページの「使い方…」でまた開けます。"
-        : "アプリの一覧の「Meltype」か、IBus・fcitx5 の設定から開く「Meltype」に、設定・ユーザー辞書 (ほかの日本語入力の辞書の取り込みもここ)・学習データ・不具合の報告があります。この画面は「Meltype」の最初のページの「使い方…」でまた開けます。";
+        "アプリの一覧の「Meltype-Chimera」か、IBus・fcitx5 の設定から開く「Meltype-Chimera」に、設定・ユーザー辞書 (ほかの日本語入力の辞書の取り込みもここ)・学習データ・不具合の報告があります。この画面は「Meltype-Chimera」の最初のページの「使い方…」でまた開けます。";
 
     /// <summary>節の見出し。リリースノートと同じく、角の丸い淡い色の帯に載せる (ピンクと水色を交互に)。</summary>
     private static Border Section(string title, ref int index)

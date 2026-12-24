@@ -9,7 +9,7 @@ namespace Meltype.SettingsApp;
 
 /// <summary>
 /// 設定アプリを開いて最初に出すページ。上に Meltype-Chimera の有効 / 一時停止と動作モード (分類「Meltype」の設定)、
-/// 下に版 (ライセンスの全文は別の窓) と、データフォルダー (設定・辞書・学習データの置き場所) を開くボタン。
+/// 下に版 (リリースノートとライセンスの全文は別の窓) と、データフォルダー (設定・辞書・学習データの置き場所) を開くボタン。
 /// </summary>
 internal static class AboutPage
 {
@@ -26,23 +26,27 @@ internal static class AboutPage
                 Pages.Show(message, "フォルダーを開けませんでした。上のパスをファイルマネージャーで開いてください。", error: true);
         });
         var source = SettingEditors.Button("ソースコード", async () => await owner.Launcher.LaunchUriAsync(new Uri(ProjectInfo.SourceUrl)));
-        Control[] home = [Report(owner, store)];
-        Control[] bottom = [];
         return Pages.Layout(Title, "",
         [
             settings,
-            .. home,
+            Pages.Card(
+                Pages.Heading("使い方"),
+                Pages.Hint("基本の打ち方と、思いどおりにならないときのキーです。打って試せます。"),
+                Pages.Row(SettingEditors.Button("使い方…", async () => await WelcomeWindow.Show(owner)))),
+            Report(owner, store),
             Pages.Card(
                 Pages.Heading($"Meltype-Chimera {ProjectInfo.WithCommit(ProjectInfo.CoreVersion)}"),
                 Pages.Hint("Copyright (C) 2026 雪代 / Yukishiro。GNU GPL v3 以降で配布する無保証のソフトウェアです。"),
-                Pages.Row(source, SettingEditors.Button("ライセンス…", async () => await Pages.Popup(owner, "ライセンス", 640, Pages.Layout("ライセンス", "", License()))))),
+                Pages.Row(
+                    SettingEditors.Button("リリースノート…", async () => await ReleaseNotesWindow.Show(owner, store, updated: false)),
+                    source,
+                    SettingEditors.Button("ライセンス…", async () => await Pages.Popup(owner, "ライセンス", 640, Pages.Layout("ライセンス", "", License()))))),
             Pages.Card(
                 Pages.Heading("データフォルダー"),
-                Pages.Hint("設定 (config.json)・ユーザー辞書・学習データ・定型文・ログの置き場所です。"),
+                Pages.Hint("設定 (config.json)・ユーザー辞書・学習データ・ログの置き場所です。"),
                 folder,
                 Pages.Row(open),
                 message),
-            .. bottom,
         ]);
     }
 
@@ -61,20 +65,19 @@ internal static class AboutPage
         TextWrapping = Avalonia.Media.TextWrapping.Wrap,
     };
 
-    /// <summary>不具合の報告・提案。</summary>
+    /// <summary>「不具合の報告・提案」。ログは URL に入れない (ブラウザーの履歴に残る・URL の長さに上限がある) ので、ログの画面 (<see cref="LogWindow"/>) からコピーしてもらう。</summary>
     private static Border Report(Window owner, SettingsStore store)
     {
         var message = Pages.Message();
-        var open = SettingEditors.Button("GitHub で報告…", async () =>
+        Button Open(string label, Func<Settings, string> url) => SettingEditors.Button(label, async () =>
         {
-            var url = ProjectInfo.BugReportUrl(store.Current, "Linux");
-            if (!await owner.Launcher.LaunchUriAsync(new Uri(url)))
+            if (!await owner.Launcher.LaunchUriAsync(new Uri(url(store.Current))))
                 Pages.Show(message, $"ブラウザーを開けませんでした。{ProjectInfo.SourceUrl}/issues から報告してください。", error: true);
         });
         return Pages.Card(
             Pages.Heading("不具合の報告・提案"),
-            Pages.Hint("Meltype-Chimera の版と実行環境を入れた、GitHub の報告の画面を開きます。"),
-            Pages.Row(open),
+            Pages.Hint("Meltype-Chimera の版と実行環境を入れた、GitHub の報告の画面を開きます。日本語になるはずが英字になったなどの判定の間違いは「誤判定を報告…」から報告してください。"),
+            Pages.Row(Open("GitHub で報告…", ProjectInfo.BugReportUrl), Open("誤判定を報告…", ProjectInfo.MisdetectionReportUrl)),
             message);
     }
 }

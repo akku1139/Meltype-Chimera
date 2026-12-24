@@ -22,7 +22,7 @@ namespace Meltype.SettingsApp;
 /// </summary>
 internal static class MeltypeTheme
 {
-    /// <summary>Meltype の色 (ロゴの水色を少し淡くしたもの)。FluentAvalonia のアクセントの元と、テーマで変えない図 (KeyCountPage・SetupWindow) に使う。</summary>
+    /// <summary>Meltype の色 (ロゴの水色を少し淡くしたもの)。FluentAvalonia のアクセントの元と、テーマで変えない図 (KeyCountPage) に使う。</summary>
     public static readonly Color Brand = Color.Parse("#4FB9EE");
 
     /// <summary>ボタン・入力欄の角。カード (<see cref="CardRadius"/>) より小さくし、入れ物と押すものを形で分ける。</summary>

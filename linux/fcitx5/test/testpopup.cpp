@@ -75,11 +75,11 @@ bool manualProposal(Instance *instance, AddonInstance *frontend) {
     // 打ったキーは、見えている文字と違うときだけ前に出す
     if (!expect(hint == "google", "手動英字変換の提案案内は出さず、入力キーだけを auxDown に表示する: " + hint)) return false;
     if (!expect(press(frontend, uuid, "Tab"), "Tab で提案を採用する")) return false;
-    if (!expect(ic->inputPanel().clientPreedit().toString() == "google", "提案どおり英字になる")) return false;
+    if (!expect(ic->inputPanel().clientPreedit().toString() == "Google", "提案どおり英字になる (固有名詞は大文字にする)")) return false;
     const auto acceptedHint = ic->inputPanel().auxDown().toString();
     if (!expect(acceptedHint.find("Tab → google") == std::string::npos, "採用した提案は残さない")) return false;
-    if (!expect(acceptedHint.empty(), "固定ガイドを表示しない")) return false;
-    frontend->call<ITestFrontend::pushCommitExpectation>("google");
+    if (!expect(acceptedHint == "google", "固定ガイドは出さず、打ったキーだけを表示する: " + acceptedHint)) return false;
+    frontend->call<ITestFrontend::pushCommitExpectation>("Google");
     press(frontend, uuid, "Return");
     if (!expect(ic->inputPanel().clientPreedit().empty() && ic->inputPanel().auxDown().empty(), "確定後に表示を閉じる")) return false;
     frontend->call<ITestFrontend::destroyInputContext>(uuid);

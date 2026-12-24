@@ -17,7 +17,7 @@ public static class FeedbackTests
     }
 
     [Fact]
-    public static void Issue2463_EnglishMentionsCanBeTurnedOff()
+    public static void EnglishMentionsCanBeTurnedOff()
     {
         // #2463: 設定「@ の後ろを英語にする」を OFF にすると、@ の後ろのローマ字も日本語に判定する (日本語の名前でメンションする LINE WORKS・Discord)
         foreach (var (typed, expected) in new[] { ("@tanakasan", "@たなかさん"), ("@kuraido", "@くらいど"), ("(@tanakasan)", "(@たなかさん)"), ("kyouha(@tanakasan", "きょうは(@たなかさん") })
@@ -45,7 +45,7 @@ public static class FeedbackTests
     }
 
     [Fact]
-    public static void Issue65_JapaneseWord_NotSplitByProperNounPrefix()
+    public static void JapaneseWord_NotSplitByProperNounPrefix()
     {
         // Issue #65: anata を打っている途中で あnata (nata が固有名詞 Natalie の始まり) になっていた。
         // 日本語のすぐ後ろの区間は、固有名詞の始まりというだけでは英字にしない
@@ -55,8 +55,9 @@ public static class FeedbackTests
         Assert.Equal("Nata", Showing("Nata"));
     }
 
+    // #2651
     [Fact]
-    public static void Issue2651_ZenzModelNameStaysEnglish()
+    public static void ZenzModelNameStaysEnglish()
     {
         // モデル名 zenz が「ぜん」と打ちかけの子音に分かれていた。ぜんぜん は同じ綴りで始まっても日本語。
         Assert.Equal("zenz", Showing("zenz"));
@@ -74,8 +75,9 @@ public static class FeedbackTests
         Assert.Equal("かW", Showing("kaW"));
     }
 
+    // #594
     [Fact]
-    public static void Issue594_Shatsu_ConversionResizeAndEditingKeepTsu()
+    public static void Shatsu_ConversionResizeAndEditingKeepTsu()
     {
         var k = new TypingHarness.Keyboard();
         k.Type("shatsu ");
@@ -153,15 +155,15 @@ public static class FeedbackTests
         var k = new TypingHarness.Keyboard { Manual = true };
         k.Type("google");
         Assert.Equal("ごおgぇ", k.Showing, "手動: 自動では英字にしない");
-        // 手動英字変換の提案はポップアップに表示しない (#4 / #50)。Tab 受け入れロジックは下で確認する。
+        // Chimera は手動英字変換の提案ヒントも固定の操作ガイドもポップアップに出さない (#49/#50)。
         Assert.True(k.Host.View!.ContextHint is null, "手動英字の提案案内は ContextHint に出さない");
-        Assert.Equal("", k.Host.View.Hint, "予測変換の浮動ウィンドウには操作案内を出さない");
+        Assert.Equal("", k.Host.View.Hint, "固定の操作ガイドも提案案内も出さない");
         Assert.True(k.Host.View.Suggestion is null, "英字の提案は書き間違いの修正ではない");
         k.Press(VirtualKeys.Tab);
-        Assert.Equal("google", k.Showing, "Tab で提案どおり英字");
+        Assert.Equal("Google", k.Showing, "Tab で提案どおり英字");
         Assert.True(k.Host.View!.ContextHint is null, "提案を受け入れたら案内を消す");
         k.Type("\n");
-        Assert.Equal("google", k.Host.Document);
+        Assert.Equal("Google", k.Host.Document);
 
         Assert.Equal("Google", Showing("Google", manual: true), "Shift で打った大文字始まりは手動でも英語");
     }

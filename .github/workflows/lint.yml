@@ -1,4 +1,4 @@
-# フォーマット・静的解析と、ソースファイルの先頭の表記 (issue #1083)。テストは core.yml、辞書・精度は core.yml、報告の再現は pr-expectations.yml、脆弱性は vulnerability.yml。
+# フォーマット・静的解析と、ソースファイルの先頭の表記 (issue #1083)。テストは core.yml、辞書・精度は core.yml、報告の再現は pr-expectations.yml。
 #   csharp         … フォーマット: すべての .cs を dotnet format whitespace で調べ、違反があれば失敗
 #                    静的解析: Roslyn の解析 (AnalysisLevel=latest-recommended) の警告が 1 件でもあれば失敗。重要度は .editorconfig で変える。
 #                    SDK (11.0.x) が上がって新しいルールが増えると、main でも失敗する。

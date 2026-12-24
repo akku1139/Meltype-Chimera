@@ -74,8 +74,8 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
         // 英単語は英字のまま、Space で確定して空白
         frontend->call<ITestFrontend::pushCommitExpectation>("hello ");
         typeKeys(frontend, uuid, "hello ");
-        // 日本語の中の英単語
-        frontend->call<ITestFrontend::pushCommitExpectation>("きょうはgoogleでけんさく");
+        // 日本語の中の英単語 (固有名詞は大文字にする)
+        frontend->call<ITestFrontend::pushCommitExpectation>("きょうはGoogleでけんさく");
         typeKeys(frontend, uuid, "kyouhagoogledekensaku\n");
         // Enter で、変換せずにかなのまま確定
         frontend->call<ITestFrontend::pushCommitExpectation>("かわ");
