@@ -97,7 +97,7 @@ VS Code やターミナルでは英数が基本で、コメントと文字列の
 | 任意の連携 | 設定した GitHub のリポジトリ・番号の照会、ON にした Discord の打鍵数表示など |
 | 保存先 | Linux・TTY・Android は [データと学習](docs/USAGE.md#データと学習) を参照 |
 
-打った文字は、利用者が自分で送信する不具合の報告と、設定した連携を除いて外部に送りません。ログと保存データ、各 OS のパスワード欄の対応、脆弱性の連絡先は [SECURITY.md](SECURITY.md) にあります。
+打った文字は、利用者が自分で送信する不具合の報告と、設定した連携を除いて外部に送りません。ログと保存データ、パスワード欄の対応は [docs/](docs/README.md) の文書にあります。
 
 <br><br>
 
@@ -130,7 +130,7 @@ General Public License for more details.
 ```
 
 ソースファイルには `SPDX-License-Identifier: GPL-3.0-or-later` を付けています。
-同梱している .NET ランタイム (MIT) と、使っている Windows の機能については [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) を見てください。
+同梱している .NET ランタイム (MIT)・Mozc などについては [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) を見てください。
 ロゴ ([docs/meltype.jpg](docs/meltype.jpg)・[docs/images/logo.png](docs/images/logo.png)) は [@Crysta1221](https://github.com/Crysta1221) さんに描いていただきました。
 
 </details>

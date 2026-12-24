@@ -15,7 +15,7 @@
 
 ## インストール
 
-[Releases](https://github.com/meltype/Meltype/releases/latest) から CPU に合う zip (x86_64 は `Meltype-<version>-tty-linux.zip`、ARM64 は `Meltype-<version>-tty-linux-arm64.zip`) をダウンロードして、好きな場所に展開します。apt・dnf のパッケージとは別の配布物です。ソースからビルドする方法は [tui/README.md](../tui/README.md) にあります。
+[Releases](https://github.com/meltype/Meltype/releases/latest) から CPU に合う zip (x86_64 は `Meltype-<version>-tty-linux.zip`、ARM64 は `Meltype-<version>-tty-linux-arm64.zip`) をダウンロードして、好きな場所に展開します。ソースからビルドする方法は [tui/README.md](../tui/README.md) にあります。
 
 ```sh
 mkdir -p ~/.local/share ~/.local/bin
@@ -39,9 +39,9 @@ sudo・ssh などがパスワードを尋ねている間 (打った文字を表�
 
 ## 設定
 
-設定画面はありません。Mozc と Zenzai は配布フォルダーに同梱され、変換は端末内で行います。Zenzai を使わないときは `config.json` に `"UseZenzai": false` と書きます。
+設定画面はありません。Mozc (mozc_server) は配布フォルダーに同梱され、変換は端末内で行います。Zenzai は同梱しないので、使うときは llama-server とモデルを用意して `config.json` の `"ZenzaiServerPath"`・`"ZenzaiModelPath"` に場所を書きます (`"UseZenzai": false` で OFF)。
 
-設定と学習データは `~/.local/share/Meltype` にあり、設定は Windows 版と同じ `config.json` を直接編集します。先頭に `"$schema"` を書くと、エディターで項目の補完と説明が出ます。IBus・fcitx5 の版と同じ PC で使うと、設定と学習データを共有します。
+設定と学習データは `~/.local/share/Meltype-Chimera` にあり、設定は IBus・fcitx5 の版と同じ `config.json` を直接編集します。先頭に `"$schema"` を書くと、エディターで項目の補完と説明が出ます。IBus・fcitx5 の版と同じ PC で使うと、設定と学習データを共有します。
 
 ```json
 {

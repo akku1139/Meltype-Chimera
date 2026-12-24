@@ -9,12 +9,11 @@ using Meltype.Input;
 
 namespace Meltype.Ime;
 
-// フロント (TSF・Meltype キーボード・Mac・IBus・fcitx5・Android・端末) と ImeHost のやり取り。フロントは OS から読んだ事実だけを ImeEvent で渡し、
+// フロント (IBus・fcitx5・Android・端末) と ImeHost のやり取り。フロントは OS から読んだ事実だけを ImeEvent で渡し、
 // どうするか (確定・表示・モード・どのキーを受け取るか) は ImeHost が ImeOutput で返す。
-// 同じプロセスのフロントは ImeHost.Handle(ImeEvent) を呼び、別プロセスのフロント (TSF の DLL) は 1 メッセージ 1 JSON で送る。
+// 同じプロセスのフロントは ImeHost.Handle(ImeEvent) を呼び、別プロセスのフロントは 1 メッセージ 1 JSON で送る。
 // フロントは state を毎回まるごと置き換え、result をそのまま適用する。表示・時間・番号の出し分けもフロントは決めない。
-// 判断がフロントに残っているのは、ImeTrait.Game・NonText の推測と、TSF の DLL のパスワード欄の判定 (打鍵を Meltype.exe に送らない) だけ。
-// JSON の項目名を変えたら、JSON を読む 6 つのフロント (native/tip/impl/src/protocol/response.rs・linux/fcitx5/meltype.cpp・linux/ibus-engine-meltype-chimera・
+// JSON の項目名を変えたら、JSON を読む 4 つのフロント (linux/fcitx5/meltype.cpp・linux/ibus-engine-meltype-chimera・
 // android/app/src/main/kotlin/app/meltype/keyboard/core/ImeJson.kt・tui/meltype-tty) を直す (FrontProtocolTests が突き合わせる)。
 
 /// <summary>
@@ -310,7 +309,7 @@ public sealed record ImeState
 /// 変換していないときに受け取るキー。変換中はすべてのキーを受け取る。
 /// フロントはキーを押したときに、本体の処理を待たずに受け取るかを決める (キーボードフックのスレッドも TSF の OnTestKeyDown も待機しない)。
 /// 受け取ったキーを本体が使わなければ SendInput でアプリに送り直すしかなく、送り直したキーは届かない (ストアアプリ・管理者として動くアプリ)、
-/// 後から打ったキーと順番が入れ替わる、押したままの repeat として届くことがある (docs/dev/TSF_DESIGN.md の「キーの流れ」)。
+/// 後から打ったキーと順番が入れ替わる、押したままの repeat として届くことがある。
 /// そのため本体は状態が変わるたびに使うキーを先に知らせ、フロントはそれ以外のキーを受け取らずにアプリに通す。
 /// PrintableAscii は、Ctrl・Alt・Command を押さずに打った ASCII の文字 (! から ~ まで。空白は含まない) を受け取るか。
 /// テンキー (仮想キーコード 0x60〜0x6F) の文字は、PrintableAscii でも受け取らない (変換していないときの本体はテンキーをそのまま通すので、

@@ -1,6 +1,6 @@
 # Meltype の開発
 
-ソースからのビルド、テスト、配布用のパッケージ、動作の仕組みです。全体の案内は [文書一覧](../README.md) にあります。
+ソースからのビルド、テスト、動作の仕組みです。全体の案内は [文書一覧](../README.md) にあります。
 
 文書は main の実装を説明します。公開済みの版との差は [リリースノート](../release-notes/) で確認してください。
 使い方は [USAGE.md](../USAGE.md)、貢献の方法は [CONTRIBUTING.md](../../CONTRIBUTING.md)、リリースの手順は [RELEASE.md](RELEASE.md) にあります。
@@ -9,89 +9,45 @@
 
 | フォルダー | 中身 |
 |---|---|
-| `src/Meltype.Core/` | 入力の判断を受け持つ部分 (Windows・Mac・Linux・TTY・Android 共通)。英語 / 日本語の判定・ローマ字・変換ボックスの中身・辞書・学習・設定 |
-| `src/Meltype.Windows/` | Windows 版 (キーボードフック・変換ボックスの画面・IMM32 / TSF・UI Automation・トレイ) |
-| `src/Meltype.Core.CApi/` | Mac・Linux・TTY・Android 版から呼ぶ C の関数 (Meltype.Core を NativeAOT で dylib・so にする) |
-| `tui/` | Linux の pty で動く端末版 (`meltype-tty`、Python) |
+| `src/Meltype.Core/` | 入力の判定を受け持つ部分 (Linux・TTY・Android 共通)。英語 / 日本語の判定・ローマ字・変換ボックスの中身・辞書・学習・設定 |
+| `src/Meltype.Core.CApi/` | Linux・TTY・Android 版から呼ぶ C の関数 (Meltype.Core を NativeAOT で so にする) |
+| `tui/` | Linux の pty で動く端末版 (`meltype-tty`) |
 | `android/` | Android のソフトウェアキーボード (Kotlin・JNI・NativeAOT) |
-| `src/Meltype.Settings/` | 設定アプリ (Windows・Mac・Linux 共通、Avalonia)。設定・ユーザー辞書・定型文・学習データ・バックアップ。各 OS のビルドが NativeAOT で同梱する。 |
-| `mac/` | Mac 版の IME (Swift、Input Method Kit) |
+| `src/Meltype.Settings/` | 設定アプリ (Avalonia)。設定・ユーザー辞書・定型文・学習データ・バックアップ。Linux のビルドが NativeAOT で同梱する |
 | `linux/` | Linux 版 (IBus・fcitx5 のエンジン) |
-| `native/` | Meltype IME (Windows の TSF の DLL)・Mozc (mozc_server)・Zenzai の取得とビルド ([native/mozc/README.md](../../native/mozc/README.md)) |
-| `src/Meltype.Core.Tests/` | 共通部分のテスト (判定・変換ボックス・学習・品質テスト。xUnit)。Mac・Linux でも動く |
+| `native/` | Mozc (mozc_server) の取得とビルド・Zenzai の llama-server のビルド ([native/mozc/README.md](../../native/mozc/README.md)) |
+| `src/Meltype.Core.Tests/` | 共通部分のテスト (判定・変換ボックス・学習・品質テスト。xUnit) |
 | `src/Meltype.Core.DevTools/` | 共通部分の調査・計測の CLI (`--repro`・`--perf`・`--accuracy` など) と、テストと共有する打鍵の土台 |
 | `dictionaries/words/` | 組み込みの語の辞書 (`表記<Tab>CLASS …<Tab>READING …`。候補辞書・絵文字・分野の辞書など)。形式は `src/Meltype.Core/Libraries/Lexicon/WordDictionary.cs` |
 | `dictionaries/tables/` | 組み込みの表 (読みの一覧・英単語・かな配列など)。形式はファイルごとに違い、`tools/check-dictionaries.ts` が検査する |
 | `tools/` | 辞書の生成と検査 |
-| `packaging/` | 配布用のファイル (インストーラー・自動更新・Meltype IME の登録) |
-| `docs/` | 利用者向けの文書 (使い方・OS ごとの説明)。`docs/release-notes/` はリリースノート |
+| `docs/` | 利用者向けの文書 (インストール・使い方・環境ごとの説明)。`docs/release-notes/` はリリースノート |
 | `docs/dev/` | 開発者向けの文書 (開発・設計・リリースの手順) |
 
 `src/Meltype.Core/` の中は、次のように分かれています。参照の向きは AGENTS.md の「構成」のとおりです。
 
-- `Ime/`: `ImeHost`・`ImeSession` (入力の判断を受け持ち、各 OS のフロントはこれを呼ぶ)・部品の組み立て (`MeltypeRuntime`)・コードの行の判定
+- `Ime/`: `ImeHost`・`ImeSession` (入力の判定を受け持ち、各 OS のフロントはこれを呼ぶ)・部品の組み立て (`MeltypeRuntime`)・コードの行の判定
 - `Composition/`: 変換ボックスの状態と出来事の処理 (場面の遷移・キー・F6〜F10・文節の移動・候補の選択・確定・学習の呼び出し)
 - `Conversion/`: 打ったキーの読み・英日の区間分け・文節を作る処理・候補の元の一覧・変換サービス。`Conversion/Utility/` はユーティリティ変換 (計算・日付・再生中の曲など)、`Conversion/Engines/` は変換エンジン (Mozc・Zenzai) とのやり取り
-- `Detection/`: ローマ字・英語・辞書・かなの判定と、英語か日本語かの学習
+- `Detection/`: ローマ字・英語・辞書・かなの判定と、英単語か日本語かの学習
 - `Learning/`: 変換の学習と予測変換
 - `Dictionary/`: ユーザー辞書・補助辞書・英訳・意味・もしかしての辞書・スニペット
 - `Libraries/Chars/`・`Libraries/Lexicon/`: どこからでも使う文字の判定と、同梱の辞書の読み込み
 - `Input/`・`Config/`・`Diagnostics/`: キーの表し方・設定・ログと誤判定の報告
 
-## Windows でビルドして試す
+## Linux・TTY・Android でビルドする
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Install-Meltype.ps1
-```
-
-配布用のインストーラーを作り ([配布用のパッケージを作る](#配布用のパッケージを作る))、それで `%LOCALAPPDATA%\Programs\Meltype` に入れて起動します。配布するものと同じ経路で入るので、自動更新とも同じ場所です。
-`-NoIme` を付けると、Meltype IME を新しく登録しません (登録済みなら、インストーラーが更新します)。
-`-ExecutionPolicy Bypass` はこのコマンドにだけ効き、PC 全体の設定は変えません。
-
-アンインストールは、ふつうに入れたときと同じく、「Meltype」の最初のページの「アンインストール…」か Windows の「設定」→「アプリ」です。
-
-必要なもの:
-
-- Windows 10 / 11 (x64)、Windows 11 (ARM64)
-- .NET 11 SDK
-- Visual Studio (Build Tools でもよい) の「C++ によるデスクトップ開発」と [rustup](https://rustup.rs) (Meltype IME の DLL と、NativeAOT でビルドするインストーラーのエンジンを作ります。Rust の版とターゲットは `native\tip\impl\rust-toolchain.toml` で固定していて、初めてビルドするときに rustup が入れます)
-
-Meltype IME の DLL と、それに要る Visual Studio Installer の「個別のコンポーネント」:
-
-| 作るもの | 作る DLL | 要るコンポーネント |
-| --- | --- | --- |
-| x64 の PC で `Install-Meltype.ps1` | x64・x86 | MSVC x64/x86 ビルド ツール (最新)・Windows 11 SDK |
-| ARM64 の PC で `Install-Meltype.ps1` | ARM64X・x86 | 上に加えて MSVC ARM64/ARM64EC ビルド ツール (最新) |
-| 配布用のパッケージ (`Build-Package.ps1`) | x64・ARM64X・x86 (1 つでも失敗したら止まる) | ARM64 の PC と同じ |
-| ポータブル版 (`Build-Package.ps1 -Portable`) | 作らない | 要らない |
-
-`Install-Meltype.ps1 -NoIme` も DLL を作って入れます (`-NoIme` は Meltype IME を新しく登録しないだけで、登録済みなら更新し、アンインストールで外すため)。
-
-`native\tip\build.ps1` は、ARM64 のビルドツールを `vswhere` でコンポーネント ID `Microsoft.VisualStudio.Component.VC.Tools.ARM64` から探します。
-これは「(最新)」の付いたコンポーネントで、版の付いた ARM64 ビルドツール (「v14.xx」など) だけを入れていると見つかりません。
-「Visual Studio の C++ ビルドツールが見つかりません」と出たら、次で確かめてください (何も出なければ、上のコンポーネントを入れる)。
-
-```powershell
-& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.ARM64 -property installationPath
-```
-
-## Mac・Linux・TTY・Android でビルドする
-
-- Mac 版: [mac/README.md](../../mac/README.md)
 - Linux 版 (WSL を含む): [linux/README.md](../../linux/README.md)
 - TTY 版: [tui/README.md](../../tui/README.md)
 - Android 版: [android/README.md](../../android/README.md#ビルド)
 
 ## テスト
 
-```powershell
-dotnet test --solution Meltype.sln                                              # すべてのテスト (Windows。共通部分と Windows 版)
+```bash
 dotnet test --project src/Meltype.Core.Tests --filter-class '*TypingKeysTests'   # クラスの名前で絞る (--filter-method でメソッドの名前)
 ```
 
-### Mac・Linux でのテスト
-
-OS に依存しない部分 (`src/Meltype.Core`) とそのテストは、Mac・Linux でも動きます。.NET 11 SDK を入れて次を実行します。GitHub Actions でも、Ubuntu で毎回流しています。
+OS に依存しない部分 (`src/Meltype.Core`) とそのテストは、Linux で動きます (.NET 11 SDK を入れて実行します)。GitHub Actions でも、Ubuntu で毎回流しています。
 
 ```bash
 dotnet test --project src/Meltype.Core.Tests                    # すべてのテスト
@@ -108,14 +64,12 @@ dotnet run -c Release --project src/Meltype.Core.DevTools -- --perf perf.json  #
 打って変換するコマンド (`--repro`・`--henkan`・`--jht`・`--perf`・`--accuracy`・`--expect`) は、Mozc の `mozc_server` で漢字に変換します。`mozc_server` は `node tools/fetch-mozc.ts` で公開版の zip から取得します (`native/mozc/MOZC_RELEASE` の版)。環境変数 `MELTYPE_MOZC` を指定すれば、その `mozc_server` を使います。どちらも無ければエラーになります。漢字にせず判定だけで打つときは、コマンドの前に `--judge-only` を付けます (`-- --judge-only --repro kyouhagoogle enter`)。
 `mozc_server` は、隣の `mozc.data` (語の辞書 `dictionaries/words/` の語を足した Mozc のデータ) を読みます。`mozc.data` が無ければ、語の辞書の語は Mozc の変換に出ません。公開版の `mozc.data` は、その版のときの語の辞書で作ったものです。`dictionaries/words/` を変えたときと、`native/mozc/mozc.patch` や `MOZC_COMMIT` を変えたときは、[手元でビルド](../../native/mozc/README.md) した `mozc_server` (隣に `mozc.data` を置いたもの) を `MELTYPE_MOZC` に指定します。CI の「精度の比較」・「報告の再現」も、ブランチでビルドした `mozc_server` と `mozc.data` を使います。
 
-`--repro`・`--jht` で Zenzai も比べるには、`MELTYPE_ZENZAI_SERVER` に llama-server、`MELTYPE_ZENZAI_MODEL` に zenz の GGUF を指定します (Mozc だけの結果と並べて `zenzai` に出ます)。
+`--repro`・`--jht` で Zenzai も比べるには、`MELTYPE_ZENZAI_SERVER` に llama-server、`MELTYPE_ZENZAI_MODEL` に Zenzai の GGUF を指定します (Mozc だけの結果と並べて `zenzai` に出ます)。
 
 `mixed-context-cases.tsv` は、変換ボックスの中の英単語で同音の語が決まる例 (`TypeScriptの型`・`mergeしたら競合`・`pianoを弾く`) と、その対照 (英単語の無い文・英単語が関係ない文) です。どの例も英単語が英語として区切られることを確かめてあります。1 行に「打つキー<Tab>期待する確定結果<Tab>種類」で、種類は技術・ゲーム・日常・対照・表記ゆれです。表記ゆれ (`coffeeを淹れる` / `coffeeを入れる`) の例は、4 列目からほかの正しい表記を書いてあります。`--mixed-context` は、種類ごとに Mozc だけ (A)・Zenzai も使ったとき (B) の Enter で確定した結果の正解率と、Space で変換したときに出てほしい表記が文節ごとに候補の 10 番目以内にある割合 (C) を表にします (B は `MELTYPE_ZENZAI_*` があるときだけ)。
 多くの文の正解率を測るときは、`--jht-batch 1` に「出てほしい文 / 読み」を 1 行ずつ渡します (打ち方を 1 通りだけ試す)。結果の `rank` は、文節ごとに出てほしい表記が候補の何番目にあるかの最大で、候補から選び直せば届くかを数えるのに使えます。
 
-Windows のアプリ本体・Mac / Linux の IME も同じ形で版を出せます (`Meltype.exe --version`、`Meltype.app/.../Meltype --version`、`ibus-engine-meltype-chimera --version`)。
-Windows のアプリ本体は GUI アプリ (WinExe) なので、cmd では版がプロンプトの後に出ます。
-コンソールアプリ (Exe) にすると、エクスプローラーやタスク スケジューラから起動したときにコンソールの窓が一瞬フォーカスを取り、その間に打ったキーが消えるので、WinExe のままにしています。
+Linux 版のエンジンの版は `ibus-engine-meltype-chimera --version`、Core の版は DevTools の `--version` で出せます。
 
 変更の前と後の性能は、両方の版で `--perf` を動かして `--perf-compare 前.json 後.json` で比べます。手順と測る項目は [src/Meltype.Core.DevTools/PERFORMANCE.md](../../src/Meltype.Core.DevTools/PERFORMANCE.md) にあります。
 
@@ -167,46 +121,30 @@ node bots/github/pr-checks.ts compare "$tmp/base.json" "$tmp/current.json" "$tmp
 ```mermaid
 flowchart TD
     subgraph front["OS ごとのフロント"]
-        windows["Windows: TSF / キーボード"]
-        desktop["Mac / IBus / fcitx5 / TTY"]
+        desktop["IBus / fcitx5 / TTY"]
         android["Android: Kotlin / JNI"]
     end
-    windows --> host["ImeHost / ImeSession"]
     desktop --> capi["C API / NativeAOT"]
     android --> capi
-    capi --> host
+    capi --> host["ImeHost / ImeSession"]
     host --> composition["CompositionController"]
-    composition --> detection["日英判定 / ローマ字"]
     composition --> engine["HybridConverter"]
     engine --> mozc["Mozc"]
     engine --> zenzai["Zenzai"]
 ```
 
-デスクトップ・TTY は Mozc (mozc_server) と llama-server を別プロセスで動かします。Android は同じプロセス内の Mozc に JNI コールバックで要求し、Zenzai は同梱しません。辞書・学習・エンジンの組み立ては [MeltypeRuntime](../../src/Meltype.Core/Ime/MeltypeRuntime.cs) が受け持ちます。
-
-### Meltype キーボード
-
-低レベルのキーボードフックを専用スレッドで受け、受け取るキーを順番どおり UI スレッドへ渡します。変換中はキーとクリックを保留します。送り直したキーには印 (`dwExtraInfo = "MELT"`) を付けて再処理を防ぎます。
-
-| 部分 | 役割 |
-| --- | --- |
-| `KeyboardMonitor` / `KeyboardFront` | キーとクリックを受け、入力欄の事実を Core に送る |
-| `ImeHost` / `ImeSession` | 入力モード・キーの意味・入力を受け持つかを決める |
-| `CompositionController` と各 `Composition*` | 判定・変換・確定・表示・学習の呼び出しを分担する |
-| `FocusInspector` | UI Automation で入力欄と周囲の文字を調べる |
-| `CompositionWindow` / `KeyInjector` | 変換ボックスを描き、確定した文字を SendInput または貼り付けで渡す |
-
-Meltype IME は TSF の DLL が入力を受け、名前付きパイプで Meltype.exe の Core を呼び、入力欄に未確定文字を置きます。フックは一時停止や Alt 単独押しなどにも使いますが、通常の文字入力の入口は TSF です。詳しくは [TSF_DESIGN.md](TSF_DESIGN.md) を参照してください。
+デスクトップ・TTY は Mozc (mozc_server) と Zenzai (llama-server) を別プロセスで動かします。Android は同じプロセス内の Mozc に JNI コールバックで要求し、Zenzai は同梱しません。辞書・学習・エンジンの組み立ては [MeltypeRuntime](../../src/Meltype.Core/Ime/MeltypeRuntime.cs) が受け持ちます。
 
 ### 変更後の確認
 
-文書だけを変更した場合は、相対リンク・見出しへのリンク・図の構文を確認します。[公式サイトのガイド](../../web/scripts/make-guide.ts) に使う `USAGE.md`・`WINDOWS.md`・`LINUX.md` は、`web/` で `pnpm install` の後に `pnpm test` と `pnpm run guide` を実行します。ガイドの生成物はコミットしません。
+文書だけを変更した場合は、相対リンク・見出しへのリンク・図の構文を確認します。
 
 C# を変更した場合のフォーマットと静的解析は次のとおりです。
 
 ```bash
 dotnet format whitespace --folder --verify-no-changes
-dotnet build Meltype.sln -c Release -p:AnalysisLevel=latest-recommended -p:TreatWarningsAsErrors=true -p:EnableWindowsTargeting=true
+dotnet format whitespace --folder
+dotnet build Meltype.sln -c Release -p:AnalysisLevel=latest-recommended -p:TreatWarningsAsErrors=true
 ```
 
 JavaScript・TypeScript を変更した場合は、ルートで `pnpm install` の後にフォーマットと型検査を実行します。

@@ -6,8 +6,8 @@
 | --- | --- |
 | IBus のエンジン (`ibus-engine-meltype-chimera`, Python) | IBus からキーを受け取り、判定の本体に渡して、変換中の文字・候補・確定を入力欄に反映する |
 | fcitx5 のアドオン (`fcitx5/`, C++) | fcitx5 からキーを受け取り、判定の本体に渡す |
-| 設定アプリ (`meltype-chimera-settings`) | Windows・Mac と共通の `src/Meltype.Settings` を NativeAOT でビルドしたもの。IBus・fcitx5 の設定と、アプリの一覧の「Meltype」から開く |
-| 判定の本体 (`libMeltypeNative.so`) | Windows 版と共通の C# の部分 (`src/Meltype.Core`) を NativeAOT で Linux 用のライブラリにしたもの |
+| 設定アプリ (`meltype-chimera-settings`) | `src/Meltype.Settings` を NativeAOT でビルドしたもの。IBus・fcitx5 の設定と、アプリの一覧の「Meltype-Chimera」から開く |
+| 判定の本体 (`libMeltypeNative.so`) | C# の部分 (`src/Meltype.Core`) を NativeAOT で Linux 用のライブラリにしたもの |
 | 漢字変換 | Mozc (mozc_server) (`native/mozc`) |
 | 文脈を見た変換 (Zenzai) | llama.cpp の llama-server と zenz のモデル (ユーザーが用意する。Meltype には同梱しない) |
 
@@ -17,7 +17,7 @@
 
 .NET 11 SDK を使います。公式配布物の NativeAOT は glibc 2.34 を基準にビルドします。手元では、`MELTYPE_SYSROOT` を指定しなければビルド環境の glibc が基準になります。古いディストリビューションへ配る場合は [native/build-core-linux.sh](../native/build-core-linux.sh) と [CI の sysroot 設定](../.github/actions/linux-native/action.yml) を参照してください。
 
-Ubuntu・Debian (WSL を含む) と Fedora でビルドできます。`--setup` は、apt か dnf でビルドに要るものを入れます。
+Linux でビルドできます (必要なものは `linux/build-cli.sh` の先頭にあります。`--setup` は Arch Linux の pacman で入れます)。
 
 ```bash
 bash linux/build-cli.sh --setup --all
@@ -30,26 +30,15 @@ bash linux/build-cli.sh --setup --all
 ```bash
 linux/build-cli.sh --test            # テストだけ
 bash linux/build-cli.sh --build      # ビルドだけ
-linux/build-cli.sh --package         # パッケージを作るだけ (Mozc (mozc_server) は無いときと mozc.patch・MOZC_COMMIT が変わったとき、llama-server は無いときだけビルドする)
+linux/build-cli.sh --package         # パッケージを作るだけ (Mozc (mozc_server) は無いときと mozc.patch・MOZC_COMMIT が変わったときだけビルドする)
 linux/build-cli.sh --mozc --package  # Mozc (mozc_server) も作り直してパッケージにする
 ```
 
 ## インストールする
 
-```bash
-linux/build-cli.sh --install
-```
+`--package` で作った `linux/build/Meltype-linux/` が配布物の中身です。このリポジトリーから Arch Linux のパッケージは作りません。Arch Linux は AUR の `meltype-chimera-git` が `linux/build.sh` と `linux/stage.sh` でソースからビルドして配置します。使い方は [docs/LINUX.md](../docs/LINUX.md) にあります。
 
-`--package` で `linux/build/Meltype-linux/` を作り直し、そこから `.deb` (apt のディストリビューション) か `.rpm` (Fedora) を作って入れます。版には `+dev.<日時>` が付くので、同じ版で何度入れ直しても、同じ版のリリース版を入れてあっても、更新として入ります。
-
-`+dev` の版は、同じ版のリリース版より新しい扱いになります。リリース版に戻すときは、ダウングレードを明示します。
-
-```bash
-sudo apt install --allow-downgrades meltype=<版>   # apt のリポジトリから。ファイルなら ./meltype_<版>_amd64.deb
-sudo dnf downgrade meltype                          # dnf のリポジトリから。ファイルなら ./meltype-<版>-1.x86_64.rpm と ./meltype-fcitx5-<版>-1.x86_64.rpm
-```
-
-入力ソースの一覧に Meltype が出てこないときは、Linux のセッションを入り直してください。
+入力ソースの一覧に Meltype-Chimera が出てこないときは、Linux のセッションを入り直してください。
 エンジンの動きを調べるときは、次のように手で起動するとログが見られます。
 
 ```bash

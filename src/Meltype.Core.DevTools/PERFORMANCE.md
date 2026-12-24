@@ -58,8 +58,8 @@ dotnet run -c Release --project src/Meltype.Core.DevTools -- --perf-compare "$tm
 
 ## 測らないもの
 
-Windows のキーボードフック・TSF・IMK・IBus とのやり取りと、画面に描くまでの時間は含みません (`Meltype.Core` の中だけ)。
-テストは JIT で動くので、Mac・Linux の NativeAOT の Core の時間とは一致しません。前と後の比較には使えます。
+フロント (IBus・fcitx5・TTY・Android) とのやり取りと、画面に描くまでの時間は含みません (`Meltype.Core` の中だけ)。
+テストは JIT で動くので、NativeAOT の Core (配布版) の時間とは一致しません。前と後の比較には使えます。
 Zenzai は `--perf` では測りません。下の `--zenzai-perf` で測ります。
 
 ## Zenzai (--zenzai-perf)
