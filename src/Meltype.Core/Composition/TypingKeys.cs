@@ -95,9 +95,9 @@ internal static class TypingKeys
     }
 
     /// <summary>
-    /// Space: 英字と判定した入力では、確定せずに変換コンテキスト (打った文字) を保ったまま半角の空白を足す (#51)。
+    /// Space: 英字・数字と判定した入力では、確定せずに変換コンテキスト (打った文字) を保ったまま半角の空白を足す (#51)。
     /// 続けて打つとそのまま続きを打て、確定は Enter・変換は変換キーや Shift+Space。
-    /// 数字だけ (1、12) は、前が英文なら同じく空白を足す (I have 2 cats)。それ以外は変換して ① 一 Ⅰ などの候補を出す。
+    /// 数字だけ (1、2026) も同じく空白を足す。変換して ① 一 Ⅰ などの候補を出すには変換キーや Shift+Space を押す。
     /// </summary>
     private static void SpaceCommitsOrConverts(CompositionState state, CompositionScene.WithInput scene, CompositionEnv env)
     {
@@ -283,8 +283,8 @@ internal static class TypingKeys
     }
 
     /// <summary>
-    /// Space を押したときに、変換ではなく空白を足す場面か (英語で終わる 3 条件 + 英語の空白の後ろ)。
-    /// 例: hello (英語と判定) → true、kana → false。Tab で変換を始めるかの判定にも使う。
+    /// Space を押したときに、変換ではなく空白を足す場面か (英字・数字で終わる 3 条件 + 英語の空白の後ろ)。
+    /// 例: hello (英語と判定) → true、2026 (数字だけ) → true、kana → false。Tab で変換を始めるかの判定にも使う。
     /// </summary>
     private static bool SpaceCommitsAsEnglish(CompositionTextState text, CompositionEnv env) =>
         SpaceCommitsAlphanumeric(text, env) || CompositionCommit.EndsWithEnglish(text, env) || SpaceCommitsAutoEnglish(text, env) || SpaceAfterEnglishSpace(text, env);
@@ -302,7 +302,7 @@ internal static class TypingKeys
     private static bool SpaceCommitsMarkdownMarker(CompositionInput input) => input.Text.Mode == DisplayMode.Auto && input.Text.IsMarkdownMarker;
 
     private static bool SpaceCommitsAlphanumeric(CompositionTextState text, CompositionEnv env) =>
-        TypedText.Of(text, env) is var typed && typed.IsAlphanumericAt(final: true) && !(text.Mode == DisplayMode.Auto && typed.IsNumeric && typed.Raw.All(char.IsAsciiDigit) && env.Context().PrecedingEnglish != true);
+        TypedText.Of(text, env).IsAlphanumericAt(final: true);
 
     private static bool SpaceCommitsAutoEnglish(CompositionTextState text, CompositionEnv env) => text.Mode == DisplayMode.Auto && env.Detector.Words.IsEnglishAtWordEnd(TypedText.Of(text, env).Raw, !env.Settings.AutoDetection);
 

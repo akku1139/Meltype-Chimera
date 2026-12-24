@@ -1008,8 +1008,13 @@ public static class NotationTypingTests
         k.Type("2025");
         Assert.Equal("2025", k.Showing, "数字だけなら半角のまま");
         k.Type(" ");
-        // 報告: 1 だけで変換しても ① などが出ない。日本語の中・文の頭では Space で変換して候補を出す (1 番目は半角の数字のまま)。
-        Assert.True(k.Host.View is { Converting: true } view && view.Clauses![0] == "2025", "数字だけでも Space で変換する");
+        // 数字だけも英字と同じく、Space は確定せずに空白を足す (#51)
+        Assert.Equal("2025 ", k.Showing, "数字だけでも Space は空白を足す");
+        // 報告: 1 だけで変換しても ① などが出ない。日本語の中・文の頭では変換して候補を出す (1 番目は半角の数字のまま)。
+        var converted = new Keyboard();
+        converted.Type("2025");
+        converted.Press(VirtualKeys.Convert);
+        Assert.True(converted.Host.View is { Converting: true } view && view.Clauses![0] == "2025", "数字だけでも変換キーで変換する");
         k = new Keyboard();
         k.Host.PrecedingText = "I have ";
         k.Type("2 \n");

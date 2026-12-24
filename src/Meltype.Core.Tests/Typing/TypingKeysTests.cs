@@ -347,6 +347,19 @@ public static class TypingKeysTests
         Assert.Equal("hello world", string.Join("|", k.Host.Output), "Space は空け、確定は Enter");
     }
     [Fact]
+    public static void Space_OnDigits_InsertsSpace()
+    {
+        var k = new Keyboard();
+        k.Type("2026 ");
+        Assert.Equal("2026 ", k.Showing, "数字だけでも英字と同じく、Space は変換せずに空白を足す (#51)");
+        k.Type("\n");
+        Assert.Equal("2026 ", k.Host.Output.Single(), "確定は Enter");
+        var converted = new Keyboard();
+        converted.Type("2026");
+        converted.Press(VirtualKeys.Convert);
+        Assert.True(converted.Host.View is { Converting: true } view && view.Candidates.Contains("二〇二六"), "変換は変換キーで始める");
+    }
+    [Fact]
     public static void Backspace_EditsAndEscapeCancels()
     {
         var k = new Keyboard();

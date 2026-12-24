@@ -14,7 +14,7 @@ kyouhagoogledekensaku  →  今日はgoogleで検索
 
 ## 打ち方の基本
 
-ローマ字で打って、<kbd>Space</kbd> で変換、<kbd>Enter</kbd> で確定します。英単語と判定した語で終わっているときの <kbd>Space</kbd> は確定せずに空白を足し、そのまま続けて打てます (変換するには <kbd>Shift</kbd> + <kbd>Space</kbd> を押します。`kyouhagoogle` のように英単語で終わる文)。
+ローマ字で打って、<kbd>Space</kbd> で変換、<kbd>Enter</kbd> で確定します。英単語・数字と判定した語で終わっているときの <kbd>Space</kbd> は確定せずに空白を足し、そのまま続けて打てます (変換するには <kbd>Shift</kbd> + <kbd>Space</kbd> を押します。`kyouhagoogle` のように英単語で終わる文や、`2026` のような数字)。
 
 | したいこと | キー |
 | --- | --- |
