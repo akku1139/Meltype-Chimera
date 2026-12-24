@@ -3,6 +3,4 @@
 # 何の名前か確かめられなかった語。分かったら、そのジャンルの辞書に移す。
 # 形式: 語の辞書 (表記<Tab>CLASS 品詞<Tab>SPELLING 綴り<Tab>READING 読み …)
 DCafe	CLASS PROPER_NOUN	SPELLING dcafe
-Luna	CLASS PROPER_NOUN	SPELLING luna
 Primo	CLASS PROPER_NOUN	SPELLING primo
-Astra	CLASS PROPER_NOUN	SPELLING astra
