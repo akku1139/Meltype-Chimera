@@ -88,5 +88,5 @@ IgG阻害薬	CLASS NOUN	READING IgGそがいやく
 # ぴんどめ (pindome) が ピンdome、すぺしゃりて (supesyarite) が スペシャrite になっていた (辞書追加リクエストのメモ)
 ピン留め	CLASS NOUN	READING ぴんどめ
 スペシャリテ	CLASS NOUN	READING すぺしゃりて
-# jiyuudoha が じゆうdoha になっていた (#3132。〜度は の doha は english-propernouns.txt で RARE にした)
+# jiyuudoha が じゆうdoha になっていた (#3132。〜度は の doha は places.txt で RARE にした)
 自由度	CLASS NOUN	READING じゆうど

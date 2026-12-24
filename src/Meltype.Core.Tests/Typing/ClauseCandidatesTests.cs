@@ -335,7 +335,7 @@ public static class ClauseCandidatesTests
         Assert.True(dictionary.Lookup("りなっくす").Contains("Linux"), "リナックス → Linux");
         Assert.True(dictionary.Lookup("りなっくすで").Contains("Linuxで"), "助詞が付いても");
         Assert.True(dictionary.Lookup("じゃばすくりぷと").Contains("JavaScript"), "ジャバスクリプト → JavaScript");
-        // JMdict に無い社名 (brands.txt)
+        // JMdict に無い社名
         Assert.True(dictionary.Lookup("しゃおみ").Contains("Xiaomi"), "しゃおみ → Xiaomi");
         Assert.True(dictionary.Lookup("でぃすこーど").Contains("Discord"), "ディスコード → Discord");
     }
