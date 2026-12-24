@@ -468,6 +468,12 @@ public:
     std::string subModeLabelImpl(const fcitx::InputMethodEntry &, fcitx::InputContext &) override {
         return languageMode_.empty() ? std::string() : languageMode_ == "Japanese" ? "あ" : "A";
     }
+    // トレイ (StatusNotifierItem) のアイコン。ラベルを出さないバー (swaybar など) でもモードが分かるように、モードで絵を変える。
+    // アイコンの名前は linux/icons/hicolor に置く名前 (linux/make-icons.py が作る)。モードが変わると send() が
+    // updateUserInterface(StatusArea) を呼び、fcitx5 の通知アイテムが NewIcon を出す
+    std::string subModeIconImpl(const fcitx::InputMethodEntry &, fcitx::InputContext &) override {
+        return languageMode_.empty() ? std::string() : languageMode_ == "Japanese" ? "meltype-chimera-kana" : "meltype-chimera-latin";
+    }
 
     void keyEvent(const fcitx::InputMethodEntry &, fcitx::KeyEvent &event) override {
         if (!loaded_) return;

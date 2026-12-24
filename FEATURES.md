@@ -25,6 +25,7 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 - fcitx5: IM のアイコンを hicolor アイコンテーマ (`meltype-chimera`) 経由で表示する。
 - Zenzai: llama.cpp の special token ID を `--override-kv` で上書きし、GGUF を変更せずに上流の llama.cpp を使う。
 - Core: フォーカスが入った出来事 (`ImeEvent.WithCaret` の `FocusEntered`) の `imeOpen` で、入力モードを英数に反転させない (#1/#31)。
+- fcitx5: トレイ (StatusNotifierItem) のアイコンを言語モードで変える (日本語はピンクの「あ」、英数は青の「A」)。ラベルを出さないバー (swaybar など) でもモードが分かる。アイコンは `linux/make-icons.py` がロゴと同じ配色と同梱フォント (Zen Maru Gothic Bold) の字形から作り、hicolor に `meltype-chimera-kana`・`meltype-chimera-latin` で置く。
 
 ## 改変した機能 (上流との挙動の違い)
 

@@ -13,6 +13,8 @@
 
 全体の仕組み・テストは [docs/dev/DEVELOPMENT.md](../docs/dev/DEVELOPMENT.md) にあります。
 
+fcitx5 のトレイのアイコン (日本語入力はピンクの「あ」、英数は水色の「A」) は `linux/icons/hicolor/` に置き、`linux/make-icons.py` が作ります (`uv run --with fonttools python3 linux/make-icons.py`。手で編集しない)。
+
 ## ビルドする
 
 .NET 11 SDK を使います。公式配布物の NativeAOT は glibc 2.34 を基準にビルドします。手元では、`MELTYPE_SYSROOT` を指定しなければビルド環境の glibc が基準になります。古いディストリビューションへ配る場合は [native/build-core-linux.sh](../native/build-core-linux.sh) と [CI の sysroot 設定](../.github/actions/linux-native/action.yml) を参照してください。

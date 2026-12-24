@@ -40,5 +40,7 @@ cp "$here/build/settings/libSkiaSharp.so" "$here/build/settings/libHarfBuzzSharp
 echo "== IBus のエンジン"
 sed "s|@VERSION@|$version|g" "$here/meltype-chimera.xml" > "$out/meltype-chimera.xml"
 cp "$here/ibus-engine-meltype-chimera" "$here/ibus-setup-meltype-chimera.desktop" "$here/icon.png" "$out/"
+# モードのアイコン (fcitx5 のトレイ。linux/make-icons.py が作ったもの)
+cp -RL "$here/icons" "$out/"
 chmod +x "$out/ibus-engine-meltype-chimera"
 echo "作成しました: $out"
