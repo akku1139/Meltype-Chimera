@@ -7,13 +7,14 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 ## 削除したプラットフォーム
 
 - Windows 版: TSF の IME (`native/tip/impl`)、`src/Meltype.Windows`・`Meltype.Windows.Tests`・`Meltype.Windows.DevTools`、インストーラーの `src/Meltype.Setup`・`Meltype.Setup.Core`、設定アプリのインストール・アンインストール・更新の画面 (`SetupWindow`・`RunningWindow`・`WindowsCards`)、Windows の CI ジョブとテスト。Core の Windows 専用コード (`WindowsAppProcesses`・`WindowsStartup`・`WindowsMozcServer`・`WindowsProcessJob`・`WindowsMediaSession`、Mozc の `CallPipe`・`mozc_server.exe`) と、Core・Settings の Windows の分岐。`native/tip/meltype.ico` だけは設定アプリの `ApplicationIcon` として残す。
-- macOS 版: `mac/` のビルド・インストールのスクリプト・テスト・IME の本体。
+- macOS 版: `mac/` のビルド・インストールのスクリプト・テスト・IME の本体・`Casks/` の Homebrew Cask。
 - NixOS・home-manager のパッケージ (`nix/`)。
-- 配布: Flatpak・rpm・deb (apt) のビルドスクリプトとリポジトリー、CI のパッケージ・公開ジョブ、リポジトリー内の pacman パッケージ (`linux/pacman/`・`linux/build-pacman*.sh`)。Arch Linux は AUR の `meltype-chimera-git` に一本化し、PKGBUILD は AUR 側のリポジトリーにある。
-- Web サイト・Worker・ダッシュボード: `web/src`・`web/tests`・`web/migrations`・`web/wrangler.jsonc` など (サイトの配信、報告・トリアージ・タイピングの仕組み)。
+- 配布: Flatpak・rpm・deb (apt) のビルドスクリプトとリポジトリー、CI のパッケージ・公開ジョブ、リポジトリー内の pacman パッケージ (`linux/pacman/`・`linux/build-pacman*.sh`)・リポジトリーの配布用スクリプト (`linux/repository-channel.sh`・`linux/published-version.sh`)。Arch Linux は AUR の `meltype-chimera-git` に一本化し、PKGBUILD は AUR 側のリポジトリーにある。
+- Web サイト・Worker・ダッシュボード: `web/` のすべて (サイトの配信、報告・トリアージ・タイピングの仕組み、その画像と生成スクリプト)。
 - 上流の運営の仕組み: 貢献者ライセンス契約 (`CLA.md`・`cla.yml`・`bots/github/cla*`)、スポンサー・ポリシーのワークフローとボット、`FUNDING.yml`、Issue テンプレート (`.github/ISSUE_TEMPLATE/`)、`SECURITY.md` (Create new issue が塞がるため)、`CLAUDE.md`。上流のコミュニティ・運営の記述 (`README.md`・`CODE_OF_CONDUCT.md`・`docs/dev/DEVELOPMENT.md`)。
 - CI: codeql・dependency-review (`vulnerability.yml`)。依存関係は上流のマージで同期する。Windows・macOS のランナーのジョブ。
-- llama.cpp (Zenzai 用のフォーク版) の同梱・配布。Zenzai はユーザーが `llama-server` とモデルを用意する (設定の `ZenzaiServerPath`・`ZenzaiModelPath` と `MELTYPE_ZENZAI_*` は残す)。
+- Windows 版の配布物の仕組み (`packaging/` のインストーラー・署名・マニフェスト生成)、Windows のコード署名と SignPath の手順 (`docs/SIGNPATH-SETUP.md`)、Windows 版の設計文書 (`docs/dev/TSF_DESIGN.md`)。
+- llama.cpp (Zenzai 用のフォーク版) の同梱・配布。「llama.cpp を同梱しない」という整理で、Zenzai 自体をどうするか (zenz のモデルを同梱するか・既定で ON のままにするか・使う人に何を求めるか) は未解決。設定の `ZenzaiServerPath`・`ZenzaiModelPath` と `MELTYPE_ZENZAI_*` は残っている。
 - 旧名 (AutoIME・Meltype) からのデータ移行と、旧名 `ibus-engine-meltype` の検出キー (Meltype-Chimera は独立インストール)。
 
 ## 追加した機能
@@ -38,8 +39,8 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 - 上流のマージで削除したプラットフォーム・機能を復活させない (Windows・macOS・Nix・Web・CLA など)。上流のマージで復活したら再度削除する。マージの決まりは AGENTS.md「アップストリームの追従」。
 - 依存関係の更新は上流のマージで同期する。このリポジトリーの Dependency graph が無効で dependency-review が動かないので、`vulnerability.yml` を置かない。
 - fcitx5 アドオン・設定アプリの名前を変えるときは、`linux/fcitx5/meltype.cpp` の `MeltypeConfig`・`meltypeDir()`、`linux/fcitx5/meltype-chimera*.conf`、`linux/ibus-engine-meltype-chimera`、`linux/meltype-chimera.xml`、`linux/ibus-setup-meltype-chimera.desktop` を揃える。
-- Mozc は同梱する (パッチを当てた `mozc_server`)。Zenzai は同梱しない。設定の Zenzai の項目は残す。
-- 削除したプラットフォームの残骸がまだ残っている (未整理):
-  - 上流のマージで復活したもの: `mac/Sources/MeltypeIME/SettingsApp.swift`・`Casks/meltype@pre.rb`・`linux/repository-channel.sh`・`linux/published-version.sh`・`docs/images/tags/mac.svg`。
-  - 前から残っているもの: `packaging/` (Windows のインストール・署名のスクリプトとマニフェスト生成)、`web/public`・`web/scripts`・`web/package.json` (サイトの画像と生成スクリプト。`docs/dev/VISUAL_DESIGN.md` などが参照している)、`docs/dev/TSF_DESIGN.md`、`AGENTS.md` の `native/tip/` の手順 (TSF の clippy、`dotnet test --solution Meltype.sln` の Windows 専用テスト)、`docs/dev/RELEASE.md` の配布の記述 (`Casks/`・リポジトリー公開)、`docs/LINUX.md` の更新・プレリリース版の節。
-- IBus component (`linux/meltype-chimera.xml`) のホームページと Core の報告・更新の URL は上流の `meltype/Meltype` のまま (未整理)。
+- Mozc は同梱する (パッチを当てた `mozc_server` と、Meltype の語を足した `mozc.data`)。llama.cpp は同梱しない。Zenzai 自体 (zenz のモデル・既定の設定) は未解決。設定の Zenzai の項目は残す。
+- まだ上流のまま残っているもの:
+  - IBus component (`linux/meltype-chimera.xml`) のホームページと、Core の報告・更新の URL (`ProjectInfo`) が上流の `meltype/Meltype` のまま。
+  - Core に Windows 版の設定・コードの残りがある: `Settings` の Windows IME (TSF) のモード、`AppState` の Meltype IME の検出、`InstallSource` の更新確認の入れ方 (Windows・apt・dnf・Flatpak・Nix・Homebrew)、`NowPlaying` (「なう」の候補) の Windows の実装を消したので常に null。
+  - ドキュメントの Releases と Issue のリンク (`README.md`・`docs/LINUX.md`・`docs/TTY.md`・`docs/ANDROID.md`・`CONTRIBUTING.md`) が上流の `meltype/Meltype` のまま。
