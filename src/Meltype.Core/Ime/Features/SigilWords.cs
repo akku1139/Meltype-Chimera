@@ -19,7 +19,8 @@ internal sealed class SigilWords : StatelessMiddleware<SessionCore>
         var settings = core.Settings;
         var lineKind = CodeLines.KindForKey(state, before, settings);
         var slashAtStart = SlashAtStart(state, key.Ch, key.Modifier, before, lineKind, settings);
-        if (!slashAtStart && PassesSigilWord(state, key.Ch, key.Modifier, before, lineKind, settings)) return core.PassThrough();
+        if (!slashAtStart && PassesSigilWord(core, key.Ch, key.Modifier, before, lineKind, settings))
+            return core.IsComposing ? core.CommitForPassThrough() : core.PassThrough();
         return slashAtStart ? core.ComposeKey(key, slashAtStart: true) : next(turn);
     }
 
@@ -36,8 +37,15 @@ internal sealed class SigilWords : StatelessMiddleware<SessionCore>
             SigilWord.PassesAfter(before, '/', comment, settings.EnglishMentions);
     }
 
-    /// <summary>先頭か空白の直後の記号と、続く名前の文字か。自分で確定したパスの後ろは、アプリへ直接入力中の補完名の続きではない。</summary>
-    private static bool PassesSigilWord(ImeSessionState state, char? ch, bool modifier, string? before, LineKind? lineKind, Settings settings) =>
-        !modifier && !CompositionController.IsComposing(state.Composition) && ch is { } c && settings.SigilWordsDirect && before is not null &&
-        SigilWord.PassesAfter(before, c, lineKind == LineKind.Comment, settings.EnglishMentions) && !CompositionContext.AfterCommittedPath(state.Composition, before);
+    /// <summary>
+    /// 先頭か空白の直後の記号と、続く名前の文字か。自分で確定したパスの後ろは、アプリへ直接入力中の補完名の続きではない。
+    /// 変換ボックスに空白を入れて続けている (英字と判定した語の後ろの Space: #51) ときも、空白で区切った次の語なので通す
+    /// (変換ボックスの中身は、確定してからアプリへ渡す: <see cref="SessionCore.CommitForPassThrough"/>)。
+    /// </summary>
+    private static bool PassesSigilWord(SessionCore core, char? ch, bool modifier, string? before, LineKind? lineKind, Settings settings)
+    {
+        if (modifier || ch is not { } c || !settings.SigilWordsDirect || before is null) return false;
+        if (core.IsComposing && !core.ComposingEndsWithSpace()) return false;
+        return SigilWord.PassesAfter(before, c, lineKind == LineKind.Comment, settings.EnglishMentions) && !CompositionContext.AfterCommittedPath(core.State.Composition, before);
+    }
 }

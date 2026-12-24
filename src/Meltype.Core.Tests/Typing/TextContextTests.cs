@@ -84,8 +84,8 @@ public static class TextContextTests
             AssertFollows(first, "issuekakuka\n", "issueかくか");
             AssertFollows(first, "ver1.1\n", "ver1.1");
         }
-        // Space で英単語を確定したら英語の続き
-        AssertFollows("kyouhasample ", "issuekakuka\n", "issueかくか");
+        // Space で英単語の後ろに空白を入れた後も、変換ボックスの中で英語の続き
+        AssertFollows("kyouhasample ", "issuekakuka\n", "きょうはsample issueかくか");
         // 英語だけの後は英語
         AssertFollows("google\n", "demo\n", "demo");
     }

@@ -95,7 +95,7 @@ public static class ClipboardConversionTests
         // 設定 OFF 時は関数記法も含め通常入力に干渉しない
         var off = new Keyboard { ClipboardCandidates = false };
         off.Host.ClipboardText = "コピーした文字列";
-        off.Type("clip() ");
+        off.Type("clip() \n");
         Assert.Null(off.Host.View);
         Assert.Equal("clip() ", off.Host.Document);
     }

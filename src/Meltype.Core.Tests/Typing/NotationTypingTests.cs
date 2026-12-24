@@ -136,7 +136,7 @@ public static class NotationTypingTests
     public static void MarkdownMarker_ThenContent()
     {
         var k = new Keyboard();
-        k.Type("# hello ");
+        k.Type("# hello \n");
         Assert.Equal("# hello ", k.Host.Document);
     }
     [Fact]
@@ -234,7 +234,7 @@ public static class NotationTypingTests
         setting.Type("100,\n");
         Assert.Equal("100，", setting.Host.Document, "設定の句読点");
         // 英文の続きと、確定した数字の続きは半角
-        foreach (var (before, keys, expected) in new[] { ("I want ", "2020,\n", "2020,"), ("I want ", "2020, ", "2020, "), ("I want ", "x64,\n", "x64,"), ("1", ",000\n", ",000") })
+        foreach (var (before, keys, expected) in new[] { ("I want ", "2020,\n", "2020,"), ("I want ", "2020, \n", "2020, "), ("I want ", "x64,\n", "x64,"), ("1", ",000\n", ",000") })
         {
             var k = new Keyboard();
             k.Host.PrecedingText = before;
@@ -855,7 +855,7 @@ public static class NotationTypingTests
         {
             ["*excel\n"] = "*excel",
             ["+excel\n"] = "+excel",
-            ["*excel "] = "*excel ",
+            ["*excel \n"] = "*excel ",
             // 日本語の前後・数字の前・式の中は全角のまま
             ["*chuui\n"] = "＊ちゅうい",
             ["+chuui\n"] = "＋ちゅうい",
@@ -932,11 +932,11 @@ public static class NotationTypingTests
     [Fact]
     public static void MarkdownMarker_StarsSurviveSpaceCommit()
     {
-        // Space で確定しても、表示と同じ半角のまま (Display を通らない確定の経路)
+        // Space は空白を足すだけ (進入路は Display を通らない)。Enter で確定しても表示と同じ半角のまま
         foreach (var typed in new[] { "*italic* ", "**bold** " })
         {
             var k = new Keyboard();
-            k.Type(typed);
+            k.Type(typed + "\n");
             Assert.Equal(typed, k.Host.Document, $"「{typed}」");
         }
     }
@@ -1012,8 +1012,8 @@ public static class NotationTypingTests
         Assert.True(k.Host.View is { Converting: true } view && view.Clauses![0] == "2025", "数字だけでも Space で変換する");
         k = new Keyboard();
         k.Host.PrecedingText = "I have ";
-        k.Type("2 ");
-        Assert.Equal("2 ", k.Host.Output.Single(), "英文の中の数字は Space で確定して空白");
+        k.Type("2 \n");
+        Assert.Equal("2 ", k.Host.Output.Single(), "英文の中の数字も Space で空白を足し、確定は Enter");
 
         k = new Keyboard();
         k.Type("3ji");

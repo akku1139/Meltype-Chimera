@@ -57,9 +57,11 @@ public static class SegmentationTests
     [Fact]
     public static void EnglishParticle_SpaceCommitEndingWithEnglish_KeepsKana()
     {
-        // 英語で終わる入力は Space で変換せずに確定する。そのときも英単語の後ろの付属語はかなのまま (python奈良github になっていた)
+        // 英語で終わる入力は Space で変換せずに空白を足す。そのときも英単語の後ろの付属語はかなのまま (python奈良github になっていた)
         var k = new Keyboard(live: true);
         k.Type("pythonnaragithub ");
+        Assert.Equal("pythonならGitHub ", k.Showing, "Space は空白を足すだけ (確定しない)");
+        k.Type("\n");
         Assert.Equal("pythonならGitHub ", k.Host.Output.Single());
     }
     [Fact]
@@ -353,7 +355,9 @@ public static class SegmentationTests
         k.Type("I");
         Assert.Equal("I", k.Showing, "大文字 1 文字でも英語");
         k.Type(" want ");
-        Assert.Equal("I want ", k.Host.Document);
+        Assert.Equal("I want ", k.Showing, "Space は空白を足すだけ");
+        k.Type("\n");
+        Assert.Equal("I want ", k.Host.Document, "Enter で確定");
     }
     [Fact]
     public static void N8n_IsKeptBeforeJapanese()
@@ -492,9 +496,11 @@ public static class SegmentationTests
         var k = new Keyboard();
         k.Type("hello ");
         k.Type("sushi");
-        Assert.Equal("sushi", k.Showing, "英語の後なら sushi は英語");
+        Assert.Equal("hello sushi", k.Showing, "英語の後なら sushi は英語");
         k.Type(" ");
-        Assert.Equal("hello |sushi ", string.Join("|", k.Host.Output), "英語なので Space は空白");
+        Assert.Equal("hello sushi ", k.Showing, "英語なので Space は空白を足す");
+        k.Type("\n");
+        Assert.Equal("hello sushi ", k.Host.Document, "確定は Enter");
     }
     [Fact]
     public static void AmbiguousWord_FollowsJapaneseContext()
@@ -507,7 +513,7 @@ public static class SegmentationTests
         k = new Keyboard();
         k.Type("hello ");
         k.Type("sushiga");
-        Assert.Equal("すしが", k.Showing, "英語の後でも、後ろに日本語が続けば日本語");
+        Assert.Equal("hello すしが", k.Showing, "英語の後でも、後ろに日本語が続けば日本語");
     }
     [Fact]
     public static void JapaneseSentences_StayJapanese()

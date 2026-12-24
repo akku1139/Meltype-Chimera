@@ -9,7 +9,7 @@ namespace Meltype.Conversion.Utility;
 
 /// <summary>
 /// 月/日 (10/20) に日付の書き方の候補を出す (issue #935)。分数・割り算 (1/2) かもしれないので、打ったまま・計算の結果より後ろに出し、
-/// 全角 (１０／２０) を最後に出す。Space は今までどおり確定して空白 (SpaceCommitsAlphanumeric)。
+/// 全角 (１０／２０) を最後に出す。Space は空白を足すだけ (確定しない: SpaceCommitsAlphanumeric。#51)。
 /// </summary>
 internal sealed partial class SlashDateConversion : IUtilityConversion
 {

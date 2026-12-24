@@ -75,7 +75,7 @@ internal sealed class WordJudge
 
     /// <summary>
     /// Space を押した時点で、かなにならない子音が残る英単語か (my, by, meeting)。日本語として変換しても子音が残るだけなので、
-    /// 英語として確定して空白を入れる。
+    /// 英語として空白を足す (#51)。
     /// </summary>
     public bool IsEnglishAtWordEnd(string raw, bool manual)
     {
@@ -83,6 +83,61 @@ internal sealed class WordJudge
         var lower = raw.ToLowerInvariant();
         if (Romaji.Analyze(lower, final: true) is not { IsValid: true, Partial.Length: > 0 }) return false;
         return _english.Words.ContainsWord(lower) || IsCommonEnglishWord(lower);
+    }
+
+    /// <summary>日本語の後ろでも英文の始まりとみなす感動詞 (日本語のローマ字としては使わない綴りのもの)。</summary>
+    private static readonly FrozenSet<string> Interjections = ["oh", "wow", "yeah", "ooh", "oops", "whoa", "woah", "yay", "hmm", "hey"];
+
+    /// <summary>
+    /// 英文の途中か: 最後の行の日本語の文字より後ろが、空白で区切った英単語 2 語以上で、空白で終わる ("I want ", "Thanks, see ")。
+    /// 日本語の文の中の英単語 ("今日は GitHub ") は 1 語なので当たらない。行の始めの 1 語は <see cref="StartsSentence"/> で決める。
+    /// </summary>
+    public bool IsEnglishSentence(string? text)
+    {
+        if (string.IsNullOrEmpty(text) || text[^1] != ' ') return false;
+        var start = text.Length;
+        while (start > 0 && text[start - 1] < 0x80 && text[start - 1] is not ('\n' or '\r')) start--;
+        var words = text[start..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var lineStart = start == 0 || text[start - 1] is '\n' or '\r';
+        if (lineStart && words is [var first] && StartsSentence(first.TrimEnd(',', '!', '.'))) return true;
+        // 感動詞 (oh・wow・yeah …) は日本語の後ろでも英文の始まり (爆弾にはなれない oh + no! の no を の にしない)
+        if (words is [var interjection] && Interjections.Contains(interjection.TrimEnd(',', '!', '.').ToLowerInvariant())) return true;
+        // 行の始めの、' で縮めた英語 (I'll・We're・don't) も 1 語で英文の始まり ("I'll " の後の go)。ローマ字には ' が入らない
+        if (lineStart && words is [var contraction] && IsContraction(contraction)) return true;
+        return words.Length >= 2 && words.All(w => w.Any(char.IsAsciiLetter) && w.All(c => char.IsAsciiLetterOrDigit(c) || c is ',' or '.' or '\'' or '-' or '!' or '?' or ':' or ';'));
+    }
+
+    private static bool IsContraction(string word)
+    {
+        var apos = word.IndexOfAny(['\'', '’']);
+        if (apos <= 0 || word.Length - apos - 1 is not (1 or 2)) return false;
+        for (var i = 0; i < apos; i++)
+            if (!char.IsAsciiLetter(word[i])) return false;
+        for (var i = apos + 1; i < word.Length; i++)
+            if (!char.IsAsciiLetter(word[i])) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// 行の始めの 1 語で英文が始まるか: 小文字か大文字 1 文字で始まる英単語 (Nice・make・hey)。英単語のすぐ後ろの短い語 (to・sure) を、
+    /// 付属語 (と・すれ) にせず英文の続きとして判定する。
+    /// 固有名詞 (GitHub no page・Google to Apple)・略語 (PR)・日本語由来の語 (Sushi) は、日本語の文の中に書いて付属語を続けることが多いので除く。
+    /// </summary>
+    private bool StartsSentence(string word)
+    {
+        if (word.Length == 0 || !char.IsAsciiLetter(word[0]) || word.AsSpan(1).ContainsAnyExceptInRange('a', 'z')) return false;
+        var lower = word.ToLowerInvariant();
+        return (IsDictionaryWord(lower) || IsCommonEnglishWord(lower)) && !ProperNouns.Contains(lower) && !IsJapaneseOriginWord(lower);
+    }
+
+    /// <summary>英語で名前を紹介する文脈 ("my name is "・"called ") の終わりか。</summary>
+    internal bool IsEnglishNameContext(string? text)
+    {
+        if (!IsEnglishSentence(text)) return false;
+        var words = text!.TrimEnd().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var last = words[^1].ToLowerInvariant();
+        return last is "called" or "named" || words.Length >= 2 && last == "is" &&
+            words[^2].ToLowerInvariant() is "name" or "surname" or "nickname";
     }
 
     /// <summary>同梱のよく使う英単語の一覧 (english-words.generated.txt) にある語か。</summary>

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Meltype Contributors
 
 using Meltype.Detection;
+using Meltype.Libraries.Chars;
 
 namespace Meltype.Conversion;
 
@@ -58,10 +59,25 @@ internal static class TypedMarks
         if (i > 0 && units[i - 1].Raw is [var previous] && char.IsAsciiDigit(previous))
         {
             // 数字の後の , は、次も数字なら桁区切り (1,000)、ほかの文字が続くか末尾なら読点 (x64、arm64・100、)。英文の続きの末尾は半角のまま (In 2020,)
-            var number = units[i].Raw == "." || (next is { } after ? char.IsAsciiDigit(after) : env.Context().EndsWithEnglishAndSpace);
+            // 次が空白なら (英字と判定した語の後ろの Space を足した: #51)、そこが末尾。英文の続きなら半角のまま、そうでなければ読点
+            var number = units[i].Raw == "." || (next is { } after && after != ' ' ? char.IsAsciiDigit(after) : EndsWithEnglishAndSpace(state, env, i));
             return number ? MarkRole.Number : MarkRole.Punctuation;
         }
         return units[i].Raw == "." && next is { } c && char.IsAsciiLetterOrDigit(c) && JoinsName(units, i, env) ? MarkRole.Name : MarkRole.Punctuation;
+    }
+
+    /// <summary>
+    /// i 番目の単位の後ろが英文の続き (キャレットの前が英語 + 空白) か。確定した文脈 (env.Context()) だけでなく、
+    /// 打った文字の中の空白で区切ったかたまりの前が英語 + 空白なら英文の続きとする (#51: 英字と判定した語の後ろの Space は確定せず空白を足す)。
+    /// </summary>
+    private static bool EndsWithEnglishAndSpace(TypedText state, TextEnv env, int i)
+    {
+        if (env.Context().EndsWithEnglishAndSpace) return true;
+        var prefix = string.Concat(state.Units.Take(i).Select(u => u.Raw));
+        var space = prefix.LastIndexOf(' ');
+        if (space < 0) return false;
+        var before = (env.Context().PrecedingText ?? "") + prefix[..(space + 1)];
+        return TextChars.LanguageBefore(before) == true && before.EndsWith(' ');
     }
 
     /// <summary>i 番目の単位のすぐ後ろに打った文字。</summary>

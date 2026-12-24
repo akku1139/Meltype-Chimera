@@ -38,10 +38,13 @@ public static class FormKeysTests
         k.Press(VirtualKeys.Return);
         Assert.Equal("made", k.Host.Document, "確定は Enter");
 
-        // 設定が OFF なら今までどおり、英字で確定して空白を入れる
+        // 設定が OFF なら、英字と判定した語の後ろの Space は確定せず空白を足す (確定は Enter)
         var normal = new Keyboard();
         normal.Host.PrecedingText = "I want ";
         normal.Type("made ");
+        Assert.Equal(0, normal.Host.Output.Count, "確定しない");
+        Assert.True(normal.Host.View?.Converting != true, "候補も開かない");
+        normal.Type("\n");
         Assert.Equal("made ", normal.Host.Document);
     }
     [Fact]
