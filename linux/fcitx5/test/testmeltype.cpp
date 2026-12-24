@@ -71,9 +71,9 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
         // ローマ字の日本語 (Mozc が無いのでひらがなのまま確定)
         frontend->call<ITestFrontend::pushCommitExpectation>("にほんご");
         typeKeys(frontend, uuid, "nihongo\n");
-        // 英単語は英字のまま、Space で確定して空白
+        // 英単語は英字のまま、Space は空白を足すだけ (確定しない)、Enter で確定
         frontend->call<ITestFrontend::pushCommitExpectation>("hello ");
-        typeKeys(frontend, uuid, "hello ");
+        typeKeys(frontend, uuid, "hello \n");
         // 日本語の中の英単語 (固有名詞は大文字にする)
         frontend->call<ITestFrontend::pushCommitExpectation>("きょうはGoogleでけんさく");
         typeKeys(frontend, uuid, "kyouhagoogledekensaku\n");
