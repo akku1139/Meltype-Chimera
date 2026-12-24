@@ -130,7 +130,7 @@ public sealed class MeltypeRuntime : IDisposable
 
     /// <summary>
     /// 入力欄の本体が使う変換エンジン (Mozc と、設定で ON なら Zenzai) を用意する。<see cref="CreateHost"/> の前に 1 回呼ぶ。止めるのは <see cref="Dispose"/>。
-    /// appDirectory は、同梱の Mozc (mozc/mozc_server) と Zenzai (zenzai/) を置いたフォルダー。
+    /// appDirectory は、同梱の Mozc (mozc/mozc_server) を置いたフォルダー。
     /// mozc は、mozc_server を起動せずにアプリのプロセスの Mozc を使うとき (Android)。Mozc を使えれば true (使えなければ変換はかなのまま)。
     /// </summary>
     public bool StartConverter(string appDirectory, IMozcEngine? mozc = null)
@@ -196,9 +196,16 @@ public sealed class MeltypeRuntime : IDisposable
         var zenzai = new ZenzaiHolder((server, model) => ZenzaiHolder.CreateAndWarmUp(server, model, records, mozc, _time), _time);
         _converters.Add(mozc);
         _converters.Add(zenzai);
-        ZenzaiStatus = () => Settings.Current.UseZenzai ? zenzai.Status ?? "まだ起動していません (日本語を変換すると起動します)" : null;
+        // 場所が空 (モデルが未設定、または llama-server が PATH に無い) なら、Zenzai は使わない (ZenzaiHolder が空を OFF とみなす)
+        ZenzaiStatus = () =>
+        {
+            if (!Settings.Current.UseZenzai) return null;
+            var server = ZenzaiBundle.ServerPath(Settings.Current.ZenzaiServerPath);
+            var model = ZenzaiBundle.ModelPath(Settings.Current.ZenzaiModelPath);
+            return server.Length == 0 || model.Length == 0 ? "llama-server かモデルが見つかりません" : zenzai.Status ?? "まだ起動していません (日本語を変換すると起動します)";
+        };
         var converter = new HybridConverter(mozc, () => Settings.Current is { UseZenzai: true } settings
-            ? zenzai.Get(ZenzaiBundle.ServerPath(settings.ZenzaiServerPath, appDirectory), ZenzaiBundle.ModelPath(settings.ZenzaiModelPath, appDirectory))
+            ? zenzai.Get(ZenzaiBundle.ServerPath(settings.ZenzaiServerPath), ZenzaiBundle.ModelPath(settings.ZenzaiModelPath))
             : zenzai.Get("", ""));
         ConnectUserDictionary(converter);
         return converter;

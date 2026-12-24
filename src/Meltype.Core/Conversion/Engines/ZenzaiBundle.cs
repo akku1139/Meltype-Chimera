@@ -4,46 +4,33 @@
 namespace Meltype.Conversion.Engines;
 
 /// <summary>
-/// 配布物に同梱した Zenzai (llama-server と zenz のモデル) の場所 (issue #1120)。
-/// 設定の場所が空なら、アプリのフォルダーの <c>zenzai\</c> にあるものを使う。
-/// 自分で用意したものを使いたい人は、設定に場所を書けば同梱のものより優先する。
+/// Zenzai の llama-server とモデル (GGUF) の場所。Meltype はどちらも同梱しないので、設定に書いた場所を使う。
+/// llama-server の場所が空なら PATH の llama-server を探し (見つからなければ空 = Zenzai を使わない)、
+/// モデルの場所が空なら空にする (モデルが無ければ Zenzai を使わない)。ZenzaiHolder は空を「使わない」とみなす。
 /// </summary>
 internal static class ZenzaiBundle
 {
-    /// <summary>同梱のフォルダーの名前 (アプリのフォルダーの中)。</summary>
-    public const string FolderName = "zenzai";
-
-    /// <summary>同梱の llama-server のファイル名。</summary>
+    /// <summary>PATH から探す llama-server のファイル名 (Windows は .exe も見る)。</summary>
     public static string ServerFileName => "llama-server";
 
+    /// <summary>設定の llama-server の場所。空なら PATH の llama-server。見つからなければ空 (Zenzai を使わない)。</summary>
+    /// <param name="searchPath">PATH の値 (試験で差し替える)。null なら環境変数の PATH。</param>
+    public static string ServerPath(string configured, string? searchPath = null) =>
+        configured?.Trim() is { Length: > 0 } path ? path : FindOnPath(ServerFileName, searchPath ?? Environment.GetEnvironmentVariable("PATH") ?? "");
 
-    /// <summary>設定の llama-server の場所。空なら同梱のもの。</summary>
-    public static string ServerPath(string configured, string baseDirectory) =>
-        Resolve(configured, ServerFileName, baseDirectory);
+    /// <summary>設定のモデルの場所。空なら空 (モデルは同梱しないので、Zenzai を使わない)。</summary>
+    public static string ModelPath(string configured) => configured?.Trim() ?? "";
 
-    /// <summary>
-    /// 設定のモデルの場所。空なら同梱の zenzai\ にある .gguf (名前は見ない: 版とファイル名は native/zenzai/zenzai.env だけに書く)。
-    /// 同梱のモデルが無ければ、zenzai\ の中の存在しないファイルの場所 (ZenzaiConverter が「見つからない」と答える)。
-    /// </summary>
-    public static string ModelPath(string configured, string baseDirectory)
+    private static string FindOnPath(string fileName, string searchPath)
     {
-        var path = configured?.Trim() ?? "";
-        if (path.Length > 0) return path;
-        var folder = Path.Combine(baseDirectory, FolderName);
-        try
+        foreach (var folder in searchPath.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
-            if (Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.gguf").Order(StringComparer.Ordinal).FirstOrDefault() is { } bundled) return bundled;
+            var directory = folder.Trim().Trim('"');
+            if (directory.Length == 0) continue;
+            var candidate = Path.Combine(directory, fileName);
+            if (File.Exists(candidate)) return candidate;
+            if (OperatingSystem.IsWindows() && File.Exists(candidate + ".exe")) return candidate + ".exe";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-        }
-        return Path.Combine(folder, "model.gguf");
-    }
-
-    private static string Resolve(string configured, string fileName, string baseDirectory)
-    {
-        var path = configured?.Trim() ?? "";
-        if (path.Length > 0) return path;
-        return Path.Combine(baseDirectory, FolderName, fileName);
+        return "";
     }
 }
