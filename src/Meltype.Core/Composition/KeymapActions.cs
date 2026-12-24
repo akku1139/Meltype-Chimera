@@ -98,7 +98,7 @@ internal abstract record TypingAction
         internal override T Match<T>(Cases<T> cases) => cases.Form(this);
     }
 
-    /// <summary>英語で終わる入力は確定して空白を入れ、それ以外は変換する (Space)。</summary>
+    /// <summary>英語と判定した語で終わる入力は確定せずに空白を足し、それ以外は変換する (Space。#51)。</summary>
     internal sealed record ConvertOrCommitEnglish : TypingAction
     {
         internal override T Match<T>(Cases<T> cases) => cases.ConvertOrCommitEnglish(this);

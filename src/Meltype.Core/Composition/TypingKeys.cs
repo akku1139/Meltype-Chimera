@@ -85,7 +85,7 @@ internal static class TypingKeys
             Set(state, scene, input with { Text = input.Text.Append(' ') });
             return true;
         }
-        // 設定「入力中のキーの役割を分ける」: 英字のまま確定して空白を入れない。
+        // 設定「入力中のキーの役割を分ける」: 英字と判定した語でも、Space で空白を足さずに候補を開く。
         // 英字で見えている語も、英字を最初の候補に残し、ローマ字として読めれば日本語の候補も選べる (issue #199)
         if (separateRoles && !CompositionLifecycle.IsProtectedInput(scene)) Convert(state, scene, env, input.Text, ConversionTrigger.Space);
         // 保護区間 (メンション・URL・パス) の末尾は、自動変換せず原文のまま + 半角空白で確定する。
@@ -95,9 +95,9 @@ internal static class TypingKeys
     }
 
     /// <summary>
-    /// Space: 英語と判定した語で終わっているなら、変換ではなく確定して空白を入れる
-    /// (日本語の部分は、ライブ変換が ON なら漢字にして、OFF なら見えているかなのまま確定)。
-    /// 数字だけ (1、12) は、前が英文なら確定して空白 (I have 2 cats)。それ以外は変換して ① 一 Ⅰ などの候補を出す。
+    /// Space: 英字・数字と判定した入力では、確定せずに変換コンテキスト (打った文字) を保ったまま半角の空白を足す (#51)。
+    /// 続けて打つとそのまま続きを打て、確定は Enter・変換は変換キーや Shift+Space。
+    /// 数字だけ (1、2026) も同じく空白を足す。変換して ① 一 Ⅰ などの候補を出すには変換キーや Shift+Space を押す。
     /// </summary>
     private static void SpaceCommitsOrConverts(CompositionState state, CompositionScene.WithInput scene, CompositionEnv env)
     {
@@ -111,11 +111,11 @@ internal static class TypingKeys
             // Markdown の記号だけは、変換せず打った半角 + 空白で確定する
             CompositionCommit.CommitText(state, env, ComposedText.English(TypedText.Of(input.Text, env).Raw + " "), preserveText: true, rule: "Space: Markdown の記号なので打ったまま");
         }
-        else if (SpaceCommitsAlphanumeric(input.Text, env) || CompositionCommit.EndsWithEnglish(input.Text, env))
+        else if (SpaceCommitsAsEnglish(input.Text, env))
         {
-            CompositionCommit.Commit(state, scene, env, suffix: " ");
+            // 英字と判定した入力は、確定せずに打った文字へ空白を足す (EnglishFirst の Space と同じ)。次の文字は続けて同じ変換ボックスに入る
+            Set(state, scene, input with { Text = input.Text.Append(' ') });
         }
-        else if (SpaceCommitsAutoEnglish(input.Text, env) && TypedText.Of(input.Text, env).Raw is var raw) CompositionCommit.CommitText(state, env, ComposedText.English(raw + " "), rule: "Space: かなにならない子音で終わる英単語");
         else
         {
             ConversionStart.StartConversion(state, input, env, ConversionTrigger.Space);
@@ -283,15 +283,26 @@ internal static class TypingKeys
     }
 
     /// <summary>
-    /// Space を押したときに、変換ではなく確定して空白を入れる場面か (英語で終わる 3 条件)。
-    /// 例: hello (英語と判定) → true、kana → false。Tab で変換を始めるかの判定にも使う。
+    /// Space を押したときに、変換ではなく空白を足す場面か (英字・数字で終わる 3 条件 + 英語の空白の後ろ)。
+    /// 例: hello (英語と判定) → true、2026 (数字だけ) → true、kana → false。Tab で変換を始めるかの判定にも使う。
     /// </summary>
-    private static bool SpaceCommitsAsEnglish(CompositionTextState text, CompositionEnv env) => SpaceCommitsAlphanumeric(text, env) || CompositionCommit.EndsWithEnglish(text, env) || SpaceCommitsAutoEnglish(text, env);
+    private static bool SpaceCommitsAsEnglish(CompositionTextState text, CompositionEnv env) =>
+        SpaceCommitsAlphanumeric(text, env) || CompositionCommit.EndsWithEnglish(text, env) || SpaceCommitsAutoEnglish(text, env) || SpaceAfterEnglishSpace(text, env);
+
+    /// <summary>Space で英字とスペースを入れた後の空白か (続けて Space を押した: google  shell)。直前の区間が英語なら、変換せずにもう 1 つ空白を足す。</summary>
+    private static bool SpaceAfterEnglishSpace(CompositionTextState text, CompositionEnv env)
+    {
+        if (text.Mode != DisplayMode.Auto) return false;
+        var typed = TypedText.Of(text, env);
+        if (typed.Raw.Length < 2 || !typed.Raw.EndsWith(' ')) return false;
+        var last = typed.Segments().Reverse().FirstOrDefault(s => s.Raw is not ("" or " "));
+        return last.IsEnglish;
+    }
 
     private static bool SpaceCommitsMarkdownMarker(CompositionInput input) => input.Text.Mode == DisplayMode.Auto && input.Text.IsMarkdownMarker;
 
     private static bool SpaceCommitsAlphanumeric(CompositionTextState text, CompositionEnv env) =>
-        TypedText.Of(text, env) is var typed && typed.IsAlphanumericAt(final: true) && !(text.Mode == DisplayMode.Auto && typed.IsNumeric && typed.Raw.All(char.IsAsciiDigit) && env.Context().PrecedingEnglish != true);
+        TypedText.Of(text, env).IsAlphanumericAt(final: true);
 
     private static bool SpaceCommitsAutoEnglish(CompositionTextState text, CompositionEnv env) => text.Mode == DisplayMode.Auto && env.Detector.Words.IsEnglishAtWordEnd(TypedText.Of(text, env).Raw, !env.Settings.AutoDetection);
 

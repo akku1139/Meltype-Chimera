@@ -199,7 +199,7 @@ public static class ClauseCandidatesTests
         foreach (var word in new[] { "unix", "epoch" })
         {
             var keyboard = new Keyboard();
-            keyboard.Type(word + " ");
+            keyboard.Type(word + " \n");
             Assert.Equal((word == "unix" ? "Unix" : word) + " ", keyboard.Host.Document, word);
         }
     }
@@ -652,9 +652,9 @@ public static class ClauseCandidatesTests
     [Fact]
     public static void EnglishWord_KatakanaSpellingIsACandidate()
     {
-        // 英語と判定した語の変換の候補に、カタカナ表記を出す。英字が最初の候補のまま (Space では今までどおり英字で確定する)
+        // 英語と判定した語の変換の候補に、カタカナ表記を出す。英字が最初の候補のまま (Space は空白を足すだけ、確定は Enter)
         var space = new Keyboard();
-        space.Type("export ");
+        space.Type("export \n");
         Assert.Equal("export ", space.Host.Document);
 
         var k = new Keyboard { SeparateKeyRoles = true };
@@ -839,9 +839,9 @@ public static class ClauseCandidatesTests
     [Fact]
     public static void EnglishEndingShowsAlternativesWithShiftSpace()
     {
-        // 英単語で終わる入力は、Space では今までどおり確定して空白を入れる。Shift+Space で変換すると区切りの案を出す
+        // 英単語で終わる入力は、Space は確定せず空白を足す。Shift+Space で変換すると区切りの案を出す
         var space = new Keyboard();
-        space.Type("kyouhaMake ");
+        space.Type("kyouhaMake \n");
         Assert.Equal("きょうはMake ", space.Host.Document);
 
         var k = new Keyboard();

@@ -82,7 +82,7 @@ internal sealed class TypedText
     /// <summary>打ち始めの / だけを ・ にして入れているか。</summary>
     public bool IsSlashAtStart => Pending.Length == 0 && Units is [{ Kana: "・", Raw: "/" }];
 
-    /// <summary>数字だけ (と . , : - /) の入力か。数字は半角のまま、読点で終わらなければ Space で確定して空白を入れる (英語と同じ扱い)。</summary>
+    /// <summary>数字だけ (と . , : - /) の入力か。数字は半角のまま、読点で終わらなければ Space で空白を足す (英語と同じ扱い。#51)。</summary>
     public bool IsNumeric =>
         Pending.Length == 0 && Units.Count > 0 && Units.Any(u => u.Raw.Any(char.IsAsciiDigit)) &&
         Units.All(u => u.Raw.All(c => char.IsAsciiDigit(c) || c is '.' or ',' or ':' or '-' or '/'));

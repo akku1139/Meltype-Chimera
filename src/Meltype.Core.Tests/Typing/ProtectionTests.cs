@@ -358,7 +358,8 @@ public static class ProtectionTests
         var session = Create();
         TypeText(session, "@kuraido");
         session.HandleKey(VirtualKeys.F10, null, false, false, false, false);
-        Assert.Equal("@KURAIDO ", TypeOne(session, ' ').Commits.Single().Text);
+        Assert.Empty(TypeOne(session, ' ').Commits);
+        Assert.Equal("@KURAIDO ", TypeOne(session, '\n').Commits.Single().Text);
         // F9 (全角英数) も同様。次の token に指定が漏れない。
         var session2 = Create();
         TypeText(session2, "@kuraido");

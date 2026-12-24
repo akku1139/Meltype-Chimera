@@ -161,7 +161,7 @@ internal static class TextComposer
         _ => text,
     };
 
-    /// <summary>今の表示が英字 (か数字) だけか (Space で「確定して空白」にするかどうか)。</summary>
+    /// <summary>今の表示が英字 (か数字) だけか (Space で空白を足すかどうか)。</summary>
     public static bool IsAlphanumeric(this TypedText text) => text.IsAlphanumericAt(final: false);
 
     /// <summary>今の表示が英字 (か数字) だけか。final なら打ち終わったとみなして判定する (Space・Enter のとき)。</summary>

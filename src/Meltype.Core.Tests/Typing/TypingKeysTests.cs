@@ -285,11 +285,15 @@ public static class TypingKeysTests
     {
         var k = new Keyboard(live: true);
         k.Type("kyouhagoogle ");
-        Assert.Equal("今日はGoogle ", k.Host.Output.Single(), "英単語で終わっていれば、変換ではなく確定して空白");
+        Assert.Equal("今日はGoogle ", k.Showing, "英単語で終わっていれば、変換せずに空白を足す");
+        k.Type("\n");
+        Assert.Equal("今日はGoogle ", k.Host.Output.Single(), "確定は Enter");
         // 報告: ライブ変換を OFF にしても漢字になる。OFF なら見えているかなのまま確定する。
         k = new Keyboard();
         k.Type("kyouhagoogle ");
-        Assert.Equal("きょうはGoogle ", k.Host.Output.Single(), "ライブ変換 OFF なら かなのまま");
+        Assert.Equal("きょうはGoogle ", k.Showing, "ライブ変換 OFF なら かなのまま");
+        k.Type("\n");
+        Assert.Equal("きょうはGoogle ", k.Host.Output.Single());
     }
     [Fact]
     public static void Backspace_DeletesOneKanaAtATime()
@@ -340,7 +344,20 @@ public static class TypingKeysTests
     {
         var k = new Keyboard();
         k.Type("hello world\n");
-        Assert.Equal("hello |world", string.Join("|", k.Host.Output));
+        Assert.Equal("hello world", string.Join("|", k.Host.Output), "Space は空け、確定は Enter");
+    }
+    [Fact]
+    public static void Space_OnDigits_InsertsSpace()
+    {
+        var k = new Keyboard();
+        k.Type("2026 ");
+        Assert.Equal("2026 ", k.Showing, "数字だけでも英字と同じく、Space は変換せずに空白を足す (#51)");
+        k.Type("\n");
+        Assert.Equal("2026 ", k.Host.Output.Single(), "確定は Enter");
+        var converted = new Keyboard();
+        converted.Type("2026");
+        converted.Press(VirtualKeys.Convert);
+        Assert.True(converted.Host.View is { Converting: true } view && view.Candidates.Contains("二〇二六"), "変換は変換キーで始める");
     }
     [Fact]
     public static void Backspace_EditsAndEscapeCancels()

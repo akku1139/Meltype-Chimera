@@ -59,8 +59,8 @@ public static class VersionConversionTests
         Assert.True(convert.Host.View!.Candidates.Contains(convert.VersionCandidate), string.Join(" | ", convert.Host.View.Candidates));
 
         var space = new Keyboard();
-        space.Type("ver ");
-        Assert.Equal("ver ", space.Host.Document, "Space は英字のまま空白を打つ");
+        space.Type("ver \n");
+        Assert.Equal("ver ", space.Host.Document, "Space は英字のまま空白を入れて、Enter で確定する");
     }
 
     // #1868

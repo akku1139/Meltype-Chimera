@@ -272,7 +272,10 @@ public static class SessionFacadeTests
     {
         var session = Create();
         var results = Type(session, "google ");
-        Assert.Equal("Google ", results[^1].Commits.Single().Text);
+        Assert.Empty(results[^1].Commits);
+        Assert.True(results[^1].View?.Converting != true, "Space は変換を始めない");
+        var committed = Type(session, "\n");
+        Assert.Equal("Google ", committed[^1].Commits.Single().Text, "確定は Enter");
     }
 
     [Fact]

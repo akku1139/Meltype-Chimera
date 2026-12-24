@@ -718,17 +718,23 @@ private:
         const bool converting = view.flag("converting");
         const int selectedClause = view.integer("selectedClause", -1);
         fcitx::Text preedit;
+        int cursor = caretByte(text, view.integer("caretBack", 0));
         if (converting && !clauses.empty()) {
-            // 変換中: 文節ごとに下線。選んでいる文節は強調する。
+            // 変換中: 文節ごとに下線を引き、選んでいる文節は下線を外して強調する。隣り合う下線はつながって描かれるので、
+            // 下線を外した所が文節の切れ目になる (fcitx5-mozc・Hazkey と同じ)。
+            // preedit の cursor は選んでいる文節の頭に置く: Wayland の text-input-v2 (KWin) は、cursor が HighLight の範囲の頭に
+            // あるときだけ、その範囲を選択範囲としてアプリに渡す。
+            int start = 0;
             for (size_t i = 0; i < clauses.size(); i++) {
-                fcitx::TextFormatFlags format = fcitx::TextFormatFlag::Underline;
-                if (static_cast<int>(i) == selectedClause) format |= fcitx::TextFormatFlag::HighLight;
-                preedit.append(clauses[i], format);
+                const bool selected = static_cast<int>(i) == selectedClause;
+                preedit.append(clauses[i], selected ? fcitx::TextFormatFlag::HighLight : fcitx::TextFormatFlag::Underline);
+                if (selected) cursor = start;
+                start += static_cast<int>(clauses[i].size());
             }
         } else {
             preedit.append(text, fcitx::TextFormatFlag::Underline);
         }
-        preedit.setCursor(caretByte(preedit.toString(), view.integer("caretBack", 0)));
+        preedit.setCursor(cursor);
         if (ic->capabilityFlags().test(fcitx::CapabilityFlag::Preedit)) panel.setClientPreedit(preedit);
         else panel.setPreedit(preedit);
         ic->propertyFor(&factory_)->preeditVisible = !text.empty();

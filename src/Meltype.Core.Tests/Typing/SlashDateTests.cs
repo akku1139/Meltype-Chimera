@@ -62,7 +62,7 @@ public static class SlashDateTests
     {
         // Space は今までどおり確定して空白
         var space = new Keyboard(now: () => new DateTime(2026, 10, 1));
-        space.Type("1/2 ");
+        space.Type("1/2 \n");
         Assert.Equal("1/2 ", space.Host.Document, "Space では日付にしない");
         // 計算式の結果の候補は、日付の候補より先に残る
         var calc = new Keyboard(now: () => new DateTime(2026, 10, 1)) { CalculatorCandidates = true };

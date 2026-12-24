@@ -41,6 +41,16 @@ internal static class TextChars
         return null;
     }
 
+    /// <summary>
+    /// キャレットの前の言語。日本語の文の中の英単語・数字のすぐ後ろは、日本語の続き (今日はGitHub + でも) とも英語 (今日はGitHub + issue) とも決めない。
+    /// 英単語の後ろに空白があれば、英単語を確定して英語を続けるところ (今日はsample + issue・hello world)。
+    /// </summary>
+    public static bool? LanguageBefore(string? before)
+    {
+        if (before is [.., > ' ' and < '\x7F'] && IsJapaneseText(before[(before.LastIndexOfAny(['\r', '\n']) + 1)..])) return null;
+        return LanguageOf(before);
+    }
+
     /// <summary>キャレットの後ろの文字列の最初の行の、最初の言語の分かる文字で判断する。</summary>
     public static bool? LanguageOfStart(string? text)
     {

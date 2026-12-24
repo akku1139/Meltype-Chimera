@@ -35,7 +35,9 @@ public static class UtilityConversionTests
     /// <summary>変換して、候補の一覧を広げてから text を選んで確定する。</summary>
     private static void Choose(Keyboard k, string typed, string text)
     {
-        k.Type(typed + " ");
+        k.Type(typed);
+        // 数字だけの入力は Space が空白を足す (英字と同じ。#51) ので、変換は変換キーで始める
+        k.Press(VirtualKeys.Convert);
         k.Press(VirtualKeys.Space);
         var index = k.Host.View!.Candidates.ToList().IndexOf(text);
         Assert.True(index >= 0, $"{typed} の候補に {text}: " + string.Join(",", k.Host.View.Candidates));
@@ -170,14 +172,16 @@ public static class UtilityConversionTests
         // 変換エンジンによっては打った数字を漢数字にしないので、Meltype が出す (issue #344)
         var history = new ConversionHistory(null);
         var k = new Keyboard(history: history);
-        k.Type("2026 ");
+        k.Type("2026");
+        k.Press(VirtualKeys.Convert);
         var candidates = k.Host.View!.Candidates;
         Assert.True(candidates.Contains("二〇二六") && candidates.Contains("二千二十六") && candidates.Contains("弐千弐拾六"), string.Join(",", candidates));
         Choose(new Keyboard(history: history), "12345", "一万二千三百四十五");
         Assert.Equal("一万二千三百四十五", history.Get("12345"), "選んだ漢数字は覚える (issue #672)");
         Assert.Equal("〇〇一|(001)|（001）", string.Join("|", KanjiNumberConversion.Candidates("001")), "先頭が 0 の数字は位取りしない");
         var numbered = new Keyboard();
-        numbered.Type("1 ");
+        numbered.Type("1");
+        numbered.Press(VirtualKeys.Convert);
         Assert.True(numbered.Host.View!.Candidates.Contains("(1)") && numbered.Host.View!.Candidates.Contains("（1）"), "箇条書きの番号 (issue #2256)");
         Assert.Equal(0, KanjiNumberConversion.Candidates("12a").Count, "数字だけでなければ出さない");
         var sentence = new Keyboard();
@@ -190,7 +194,8 @@ public static class UtilityConversionTests
     {
         var history = new ConversionHistory(null);
         var k = new Keyboard(history: history);
-        k.Type("5253 ");
+        k.Type("5253");
+        k.Press(VirtualKeys.Convert);
         var candidates = k.Host.View!.Candidates;
         Assert.Equal("5253", candidates[0], "ふつうの数が先");
         Assert.True(candidates.Contains("カバー(株)"), string.Join(",", candidates));

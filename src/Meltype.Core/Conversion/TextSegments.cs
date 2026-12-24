@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using System.Text;
 using Meltype.Detection;
 using Meltype.Dictionary;
+using Meltype.Libraries.Chars;
 using Meltype.Notation;
 
 namespace Meltype.Conversion;
@@ -126,7 +127,12 @@ internal static class TextSegments
         var punctuateAfterEnglish = !context.EndsWithEnglishAndSpace;
         var spans = text.ProtectedSpans();
         if (spans.Count == 0)
+        {
+            // 英字と判定した語の後ろの Space は、確定せずに変換ボックスの文字へ空白を足す (#51)。
+            // 打った文字の中の空白は、空白の前までを確定したときと同じ文脈で区切る (hello world・I want to go・my name is taro)
+            if (text.EffectiveManual == false && text.Mode == DisplayMode.Auto && text.Raw.Contains(' ')) return Spaced(text, units, reasons);
             return env.Detector.SegmentAlternatives(env.LearnedLanguages, units, text.Pending, context.PrecedingEnglish, context.FollowingEnglish, text.EffectiveManual, context.PrecedingEnglishSentence, punctuateAfterEnglish, text.EnglishMentions, count, reasons);
+        }
         var raw = text.Raw;
         var result = new List<CompositionSegment>();
         var start = 0;
@@ -153,6 +159,47 @@ internal static class TextSegments
                 segments = [.. segments.Take(segments.Count - 1), segments[^1] with
                     { Kana = segments[^1].Kana + env.Detector.Romaji.ConvertLenient(pending.ToLowerInvariant(), final: true) }];
             result.AddRange(segments);
+        }
+    }
+
+    /// <summary>
+    /// 打った文字の中に空白があるとき (#51: 英語と判定した語の後ろの Space は確定せず、変換ボックスの文字へ空白を足す)。
+    /// 空白で区切ったかたまりごとに、その前までを確定したときと同じキャレットの前の文脈 (入力欄の前の文字 + そこまでに打った文字) で区切る。
+    /// 空白は言語を切り替えない区間にする (確定したときはアプリへ渡っていた空白と同じ)。
+    /// </summary>
+    private static IReadOnlyList<IReadOnlyList<CompositionSegment>> Spaced(TypedText text, IReadOnlyList<CompositionUnit> units, List<Func<bool, string>> reasons)
+    {
+        var env = text.Env;
+        var context = env.Context();
+        var raw = text.Raw;
+        var result = new List<CompositionSegment>();
+        var start = 0;
+        for (var i = 0; i <= raw.Length; i++)
+        {
+            if (i < raw.Length && raw[i] != ' ') continue;
+            if (i > start) AddChunk(start, i);
+            if (i < raw.Length) result.Add(new CompositionSegment(false, " ", " "));
+            start = i + 1;
+        }
+        return [result];
+
+        void AddChunk(int from, int to)
+        {
+            var chunk = raw[from..to];
+            var before = (context.PrecedingText ?? "") + raw[..from];
+            var following = to == raw.Length ? context.FollowingEnglish : null;
+            // 名前を紹介する英文の名前 (my name is taro) は、辞書にない名前も英字のまま (IsNameInEnglishSentence と同じ)
+            if (env.Detector.Words.IsEnglishNameContext(before) && following != false && !text.EffectiveManual &&
+                chunk.All(char.IsAsciiLetter) && env.LearnedLanguages?.Get(chunk.ToLowerInvariant()) != false)
+            {
+                reasons.Add(_ => "名前を紹介する英文の続きなので英字のまま");
+                result.Add(new CompositionSegment(true, "", chunk));
+                return;
+            }
+            var precedingEnglish = TextChars.LanguageBefore(before);
+            var chunkUnits = text.UnitsInRawRange(units, from, to, out var pending);
+            result.AddRange(env.Detector.Segment(env.LearnedLanguages, chunkUnits, pending, precedingEnglish, following, text.EffectiveManual,
+                env.Detector.Words.IsEnglishSentence(before), !(precedingEnglish == true && before.EndsWith(' ')), text.EnglishMentions, reasons));
         }
     }
 

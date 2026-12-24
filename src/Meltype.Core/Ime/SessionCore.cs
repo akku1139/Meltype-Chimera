@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Meltype Contributors
 
 using Meltype.Composition;
+using Meltype.Conversion;
 using Meltype.Config;
 using Meltype.Conversion.Engines;
 using Meltype.Input;
@@ -44,6 +45,10 @@ internal sealed class SessionCore(ImeSessionState state, ImeEnv env, string? bef
 
     /// <summary>変換ボックスに何か入っているか。</summary>
     public bool IsComposing => CompositionController.IsComposing(State.Composition);
+
+    /// <summary>変換ボックスの打った文字が空白で終わっているか (英字と判定した語の後ろに Space を足した: #51)。</summary>
+    public bool ComposingEndsWithSpace() => Call(CompositionEnvFor(), c =>
+        State.Composition.Scene is CompositionScene.WithInput scene && TypedText.Of(scene.Input.Text, c).Raw.EndsWith(' '));
 
     /// <summary>変換して候補を選んでいるか。</summary>
     public bool IsConverting => CompositionController.IsConverting(State.Composition);
