@@ -100,6 +100,10 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
     private const double EnglishTieBreak = 1e-6;
     // 1 つの候補として見る長さの上限 (ローマ字の文字数)
     private const int MaxSpan = 48;
+    // n + 母音を「ん + 母音」と読む別の読み (#24) に足す重み。本来の読みが語になるときは、そちらを先にする
+    // (sharesarenai の shareされない が されんあい に負けない)。0.7 は、本来の読みが 3 つの付属語 (さ|れ|ない = 2.4) でも
+    // 別の読みの 1 語 (れんあい = 1.0 + 0.7) に負けず (2.4 > 1.7)、しんや (1.0 + 0.7) が英単語 + や (shin|や = 1.8) に勝つ値
+    private const double SplitNReadingCost = 0.7;
 
     // ---- 変換の候補に出す区切りの別案 ----
     // 最も軽い案からこれより重い案は出さない
@@ -725,7 +729,7 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
         {
             // Shift を押して打った子音 (W) は日本語にしない
             if (text[start..].Any(char.IsAsciiLetterUpper)) return list.Edges;
-            if (Words.Romaji.ConvertLenient(text[start..].ToLowerInvariant(), final: true) is var tail && tail.All(KanaChars.IsHiraganaOrLongMark)) list.Add(text.Length, tail);
+            if (Words.Romaji.ConvertLenient(text[start..].ToLowerInvariant(), final: true) is var tail && tail.All(KanaChars.IsHiraganaOrLongMark)) list.Add(text.Length, tail, first: true);
             else list.AddLetter();
             return list.Edges;
         }
@@ -748,7 +752,7 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
                 return list.Edges;
             }
             kana = rest.Kana;
-            list.Add(prepared.RawOffsets[rest.Next], kana);
+            list.Add(prepared.RawOffsets[rest.Next], kana, first: true);
             if (rest.Next == units.Count) AddPending(list, kana, text.Length, unitsEnd, pending);
             u = rest.Next;
         }
@@ -817,23 +821,22 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
     private sealed class JapaneseEdgeList(ReadingLattice lattice, string text, int start, List<(LatticeEdge, double)> edges)
     {
         public List<(LatticeEdge, double)> Edges { get; } = edges;
-        /// <summary>まだ 1 音目を足していないか。</summary>
-        public bool First { get; private set; } = true;
 
-        public void Add(int end, string reading, bool wordOnly = false)
+        /// <param name="first">この読みが start から始まる 1 音目 (まだ 1 音も足していない) か。</param>
+        /// <param name="extraCost">n を ん と読む別の読み (#24) に足す重み。</param>
+        public void Add(int end, string reading, bool first, bool wordOnly = false, double extraCost = 0)
         {
             var (edge, cost) = lattice.JapaneseEdge(start, end, reading);
             // 数字の直後の助数詞は、連濁・半濁音化した読み (3ぷん・1ぽん) もよく使う語と同じ重みにする
             if (double.IsNaN(cost) && start > 0 && char.IsAsciiDigit(text[start - 1]) && CommonReadings.Counters.Contains(reading)) cost = JapaneseWordCost;
-            if (First && !wordOnly)
+            if (first && !wordOnly)
             {
                 // 1 音目は、語にならなくても読める (打っている途中の子音だけなら重み 0)
                 // x で打った小書きの母音 (だめ|xe = ぇ) は伸ばす音なので ー と同じ
                 var unknownCost = reading.Length == 0 ? 0 : reading is "ぁ" or "ぃ" or "ぅ" or "ぇ" or "ぉ" && text[start] == 'x' ? LightKanaCost : UnknownKana(reading);
                 cost = double.IsNaN(cost) ? unknownCost : Math.Min(cost, unknownCost);
-                First = false;
             }
-            if (!double.IsNaN(cost)) Edges.Add((edge, cost + CRowCost * CRowSpellings(text, start, end)));
+            if (!double.IsNaN(cost)) Edges.Add((edge, cost + extraCost + CRowCost * CRowSpellings(text, start, end)));
         }
 
         /// <summary>する の活用を打っている途中 (commit|す) を、入力の最後までの名詞に付く付属語にする。</summary>
@@ -872,22 +875,60 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
         return null;
     }
 
-    /// <summary>単位 u から、読み kana に単位のかなを 1 つずつ足した語。</summary>
+    /// <summary>
+    /// n + 母音の単位 (な・に・ぬ・ね・の・にゃ・にゅ・によ) を、n を「ん」として読んだ別の読み (んあ・んい …)。
+    /// n を 1 回しか打たなくても ん と読めるようにする (#24: zenin → ぜんいん、konya → こんや)。そうでない単位なら null。
+    /// </summary>
+    private static string? SplitNReading(CompositionUnit unit) => unit.Raw switch
+    {
+        "na" when unit.Kana == "な" => "んあ",
+        "ni" when unit.Kana == "に" => "んい",
+        "nu" when unit.Kana == "ぬ" => "んう",
+        "ne" when unit.Kana == "ね" => "んえ",
+        "no" when unit.Kana == "の" => "んお",
+        "nya" when unit.Kana == "にゃ" => "んや",
+        "nyu" when unit.Kana == "にゅ" => "んゆ",
+        "nyo" when unit.Kana == "にょ" => "んよ",
+        _ => null,
+    };
+
+    /// <summary>
+    /// 単位 u から、読み kana に単位のかなを 1 つずつ足した語。n + 母音の単位は、n を ん として読む別の読み (#24) も比べる。
+    /// 別の読みは、辞書の語の頭に当たらないもの (ありえない母音の付け足し: んあ など) を足す前に落とし、候補を増やしすぎない。
+    /// </summary>
     private void AddWords(JapaneseEdgeList list, Prepared prepared, IReadOnlyList<CompositionUnit> units, string text, int u, string kana, int unitsEnd, string pending)
     {
+        List<(string Kana, double Extra)> readings = [(kana, 0)];
         for (var k = u; k < units.Count; k++)
         {
-            // 語の頭でなくなったら、それより長い語は無い (1 音目は語にならなくても読む)
-            if (!list.First && !IsWordPrefix(kana)) break;
             var unit = units[k];
             if (!IsKanaUnit(unit) || unit.Raw.Any(char.IsAsciiLetterUpper)) break;
             var from = prepared.RawOffsets[k];
-            // 語が単位の途中で終わる (日本語の後ろの英語が単位の途中から始まる)
-            for (var end = from + 1; !list.First && end < prepared.RawOffsets[k + 1]; end++)
-                if (Words.Romaji.AnalyzeFragment(text[from..end].ToLowerInvariant()) is { IsValid: true, Partial: "" } head) list.Add(end, kana + head.Kana, wordOnly: true);
-            kana += unit.Kana;
-            list.Add(prepared.RawOffsets[k + 1], kana);
-            if (k + 1 == units.Count) AddPending(list, kana, text.Length, unitsEnd, pending);
+            List<(string Kana, double Extra)> next = [];
+            foreach (var (reading, extra) in readings)
+            {
+                // 語の頭でなくなったら、その読みより長い語は無い (1 音目は語にならなくても読む)
+                if (reading.Length > 0 && !IsWordPrefix(reading)) continue;
+                // 語が単位の途中で終わる (日本語の後ろの英語が単位の途中から始まる)
+                if (reading.Length > 0)
+                    for (var headEnd = from + 1; headEnd < prepared.RawOffsets[k + 1]; headEnd++)
+                        if (Words.Romaji.AnalyzeFragment(text[from..headEnd].ToLowerInvariant()) is { IsValid: true, Partial: "" } head)
+                            list.Add(headEnd, reading + head.Kana, first: false, wordOnly: true, extraCost: extra);
+                var full = reading + unit.Kana;
+                list.Add(prepared.RawOffsets[k + 1], full, first: reading.Length == 0, extraCost: extra);
+                next.Add((full, extra));
+                if (SplitNReading(unit) is { } split && IsWordPrefix(reading + split))
+                {
+                    var alternate = reading + split;
+                    list.Add(prepared.RawOffsets[k + 1], alternate, first: reading.Length == 0, extraCost: extra + SplitNReadingCost);
+                    next.Add((alternate, extra + SplitNReadingCost));
+                }
+            }
+            if (next.Count == 0) break;
+            readings = next;
+            // 入力の最後まで: 打っている途中の語 (AddPending) にも、その読みの重みを渡す
+            if (k + 1 == units.Count)
+                foreach (var (reading, extra) in readings) AddPending(list, reading, text.Length, unitsEnd, pending, extra);
         }
     }
 
@@ -896,7 +937,7 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
         CommonReadings.NameReadings.HasPrefix(kana) || Words.UserJapanesePrefixes.Contains(kana);
 
     // 入力の最後まで: 打っている途中の語と、後ろの入力途中の子音 (pending) と、する の活用を打っている途中 (commit|す・test|す|r。名詞に付く付属語)
-    private void AddPending(JapaneseEdgeList list, string kana, int length, int unitsEnd, string pending)
+    private void AddPending(JapaneseEdgeList list, string kana, int length, int unitsEnd, string pending, double extraCost = 0)
     {
         if (unitsEnd == length)
         {
@@ -906,7 +947,7 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
             return;
         }
         if (pending.Any(char.IsAsciiLetterUpper)) return;
-        if (Words.Romaji.ConvertLenient(pending.ToLowerInvariant(), final: true) is var tail && tail.All(KanaChars.IsHiraganaOrLongMark)) list.Add(length, kana + tail);
+        if (Words.Romaji.ConvertLenient(pending.ToLowerInvariant(), final: true) is var tail && tail.All(KanaChars.IsHiraganaOrLongMark)) list.Add(length, kana + tail, first: false, extraCost: extraCost);
         else if (AnyCompletion(kana, pending, WordJudge.IsSuruForm)) list.AddSuruPrefix(kana);
         // 日本語の語は ん から始まらない (ng は んが… の打ちかけでない)
         if (!kana.StartsWith('ん') && AnyCompletion(kana, pending, next => next.Length >= MinUnfinishedKana && (JapaneseLexicon.CommonHasPrefix(next) || JapaneseLexicon.RareHasPrefix(next)))) list.AddUnfinished(kana);
@@ -1047,7 +1088,21 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
         }
         var end = Math.Min(edge.End, unitsEnd);
         if (edge.Start >= end) return "";
-        if (unitAt[edge.Start] >= 0 && unitAt[end] >= 0) return prepared.KanaRange(unitAt[edge.Start], unitAt[end]);
+        if (unitAt[edge.Start] >= 0 && unitAt[end] >= 0)
+        {
+            var kana = prepared.KanaRange(unitAt[edge.Start], unitAt[end]);
+            if (edge.Kana == kana) return kana;
+            // 単位の読みと違う読み (n を ん として読む別の読み。#24: zenin → ぜんいん) は、候補の読みを使う。
+            // 入力途中の子音 (pending) は表示・変換のときに後ろに足すので、候補の読みから除く (AsciiKana と同じ)
+            if (edge.End <= unitsEnd) return edge.Kana;
+            var pendingText = text[unitsEnd..edge.End].ToLowerInvariant();
+            foreach (var final in new[] { true, false })
+            {
+                var appended = Words.Romaji.ConvertLenient(pendingText, final);
+                if (edge.Kana.EndsWith(appended, StringComparison.OrdinalIgnoreCase)) return edge.Kana[..^appended.Length];
+            }
+            return edge.Kana;
+        }
         if (edge.End <= unitsEnd) return edge.Kana;
         return Words.Romaji.ConvertLenient(text[edge.Start..end].ToLowerInvariant(), final: false).Replace('-', 'ー');
     }
