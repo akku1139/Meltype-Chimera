@@ -117,7 +117,8 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
     /// 区切りの 1 つの候補。Kana は日本語の候補の読み。Letters は英字を含む日本語の候補か。Neutral は記号・数字・空白 (言語を切り替えない)。
     /// AsciiKana は英数字とかなが混ざる読みの語 (iggsogaiyaku の iggそがいやく): 区間の読みを単位の読み (いっgそがいやく) でなく Kana にする。
     /// </summary>
-    private readonly record struct LatticeEdge(int Start, int End, bool English, string Kana, bool Letters, bool Particle, bool Neutral = false, bool Name = false, bool AsciiKana = false);
+    /// <param name="SplitNHead">n を ん と読んで単位の途中で終わる辺か (でんげん|おとせ の でんげん。#24)。次の語は母音 (単位の途中) から始まる。</param>
+    private readonly record struct LatticeEdge(int Start, int End, bool English, string Kana, bool Letters, bool Particle, bool Neutral = false, bool Name = false, bool AsciiKana = false, bool SplitNHead = false);
 
     private sealed record LatticeNode(double Cost, LatticeNode? Previous, LatticeEdge Edge);
 
@@ -511,9 +512,9 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
                 return;
             }
             if (neutral is { } symbol) OfferEdge(node, state, symbol, 0);
-            // 単位の途中から始まる日本語 (bacon|n + i の ni) は、英語の後ろにだけ続ける。日本語の後ろで単位を分けると、
-            // 打った nn (ん) を ん|な と読み直した道が表示どおりの道と同じ重みになり、先に入った ん|な の道が残る (kaizen|nann = かいぜんなん: issue #2526)
-            if (!(p < unitsEnd && unitAt[p] < 0 && !node.Edge.English))
+            // 単位の途中から始まる日本語 (bacon|n + i の ni) は、英語の後ろと、n を ん と読んで単位の途中で終わる辺 (でんげん|おとせ: #24) の後ろにだけ続ける。
+            // 日本語の後ろで単位を分けると、打った nn (ん) を ん|な と読み直した道が表示どおりの道と同じ重みになり、先に入った ん|な の道が残る (kaizen|nann = かいぜんなん: issue #2526)
+            if (!(p < unitsEnd && unitAt[p] < 0 && !node.Edge.English && !node.Edge.SplitNHead))
                 foreach (var (edge, cost) in japanese) OfferEdge(node, state, edge, cost);
             foreach (var (edge, cost) in english) OfferEdge(node, state, edge, cost);
         }
@@ -824,9 +825,11 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
 
         /// <param name="first">この読みが start から始まる 1 音目 (まだ 1 音も足していない) か。</param>
         /// <param name="extraCost">n を ん と読む別の読み (#24) に足す重み。</param>
-        public void Add(int end, string reading, bool first, bool wordOnly = false, double extraCost = 0)
+        /// <param name="splitNHead">n を ん と読んで単位の途中で終わる辺か (でんげん|おとせ)。</param>
+        public void Add(int end, string reading, bool first, bool wordOnly = false, double extraCost = 0, bool splitNHead = false)
         {
             var (edge, cost) = lattice.JapaneseEdge(start, end, reading);
+            edge = edge with { SplitNHead = splitNHead };
             // 数字の直後の助数詞は、連濁・半濁音化した読み (3ぷん・1ぽん) もよく使う語と同じ重みにする
             if (double.IsNaN(cost) && start > 0 && char.IsAsciiDigit(text[start - 1]) && CommonReadings.Counters.Contains(reading)) cost = JapaneseWordCost;
             if (first && !wordOnly)
@@ -917,11 +920,21 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
                 var full = reading + unit.Kana;
                 list.Add(prepared.RawOffsets[k + 1], full, first: reading.Length == 0, extraCost: extra);
                 next.Add((full, extra));
-                if (SplitNReading(unit) is { } split && IsWordPrefix(reading + split))
+                if (SplitNReading(unit) is { } split)
                 {
-                    var alternate = reading + split;
-                    list.Add(prepared.RawOffsets[k + 1], alternate, first: reading.Length == 0, extraCost: extra + SplitNReadingCost);
-                    next.Add((alternate, extra + SplitNReadingCost));
+                    // n の所で語が終わり、母音から次の語が始まる読み (dengenotose の でんげん|おとせ)。
+                    // unit の真ん中で辺を終わらせ、母音から始まる辺 (JapaneseEdges が単位の途中から読み直す) がつなぐ。
+                    // reading が既に語になっている所 (い|ん・きょうは|ん・どっか|ん) では作らない: 語の後ろに ん を足して
+                    // 別の語 (いん・きょうはん・どっかん) にする読みは作らない (打った人が ん を打っていない)
+                    var head = reading + split[..1];
+                    if (reading.Length > 0 && double.IsNaN(JapaneseEdge(0, 0, reading).Cost) && IsWordPrefix(head))
+                        list.Add(from + 1, head, first: false, wordOnly: true, extraCost: extra + SplitNReadingCost, splitNHead: true);
+                    if (IsWordPrefix(reading + split))
+                    {
+                        var alternate = reading + split;
+                        list.Add(prepared.RawOffsets[k + 1], alternate, first: reading.Length == 0, extraCost: extra + SplitNReadingCost);
+                        next.Add((alternate, extra + SplitNReadingCost));
+                    }
                 }
             }
             if (next.Count == 0) break;
