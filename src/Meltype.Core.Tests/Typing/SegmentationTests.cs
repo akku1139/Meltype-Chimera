@@ -1116,4 +1116,25 @@ public static class SegmentationTests
             ("appuru", "あっぷる"), ("kappa", "かっぱ"), ("appare", "あっぱれ"), ("appaku", "あっぱく"), ("kuron", "くろん"),
             ("oppusu", "おっぷす"), ("adon", "あどん"), ("inhura", "いんふら"), ("uiki", "ういき"));
     }
+
+    // #24
+    [Fact]
+    public static void AmbiguousN_BeforeVowel_BecomesNOnlyWhenTheReadingIsAWord()
+    {
+        // n を 1 回しか打たなくても、後ろの母音と分けて ん と読むと辞書の語になるときは、その読みを使う (konya → こんや、shinya → しんや)。
+        // 本来の読みが語になるときは、本来の読みを残す (naka → なか、kani → かに、shinai → しない、zenin → ぜにん)
+        CheckEnterCommits(("konya", "こんや"), ("shinya", "しんや"), ("zenin", "ぜにん"),
+            ("naka", "なか"), ("kani", "かに"), ("shinai", "しない"),
+            // ん に分けた読みは、本来の読みと 1 以内の差なら、本来の読みを採るときも候補に残る
+            ("sharesarenai", "shareされない"));
+    }
+
+    [Fact]
+    public static void AmbiguousN_AlternativeReadingStaysInConversionCandidates()
+    {
+        var k = new Keyboard();
+        k.Type("zenin ");
+        Assert.True(k.Host.View is { Converting: true } view && view.Candidates.Contains("ぜんいん"),
+            "n を 1 回しか打たなくても、ん と読む別の読みを変換の候補に残す (zenin の 全員): " + string.Join(",", k.Host.View?.Candidates ?? []));
+    }
 }

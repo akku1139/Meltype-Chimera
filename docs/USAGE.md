@@ -16,6 +16,8 @@ kyouhagoogledekensaku  →  今日はgoogleで検索
 
 ローマ字で打って、<kbd>Space</kbd> で変換、<kbd>Enter</kbd> で確定します。英単語・数字と判定した語で終わっているときの <kbd>Space</kbd> は確定せずに空白を足し、そのまま続けて打てます (変換するには <kbd>Shift</kbd> + <kbd>Space</kbd> を押します。`kyouhagoogle` のように英単語で終わる文や、`2026` のような数字)。
 
+「ん」の後ろに母音が来るときも、n を 1 回打つだけで「ん」と読む語は変換できます (`konya` は 今夜、`shinya` は 深夜)。本来の読みの語も残るときは、そちらを先にして、`ん` と読む語を変換の候補に出します (`zenin` は 是認 と 全員)。
+
 | したいこと | キー |
 | --- | --- |
 | 変換中に次の候補 / 前の候補 | <kbd>Space</kbd> / <kbd>Shift</kbd> + <kbd>Space</kbd> |
