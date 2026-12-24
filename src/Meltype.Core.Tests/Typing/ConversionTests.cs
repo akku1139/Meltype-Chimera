@@ -466,7 +466,7 @@ public static class ConversionTests
             ("mitoujr", "みとうjr"), ("kyouhamitoujr", "きょうはみとうjr"),
             ("iggsogaiyaku", "iggそがいやく"), ("IgGsogaiyaku", "IgGそがいやく"),
             ("ginrou999", "ぎんろう999"), ("9rou", "9ろう"), ("ginroureberu999", "ぎんろうれべる999"),
-            // ＝ で区切る名前 (ミ＝ゴ) は、＝ を = で打つ読みも Mozc のデータにある (表示では、打った = の幅を表示の規則で決める)
+            // ＝ で区切る名前 (ミ＝ゴ) の、＝ を = で打つ読み (表示では、打った = の幅を表示の規則で決める)
             ("mi=go", "み＝ご"), ("mi=gogakita", "み＝ごがきた"),
         })
         {

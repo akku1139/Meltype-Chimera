@@ -135,9 +135,9 @@ internal static class EngineClauses
     private static bool[] KeptChars(string kana)
     {
         var keep = new bool[kana.Length];
-        for (var i = 0; i < kana.Length; i++) keep[i] = kana[i] is >= '!' and <= '~' && !char.IsAsciiDigit(kana[i]);
-        foreach (var reading in CommonReadings.AsciiKana) Fill(reading, false);
-        foreach (var reading in SymbolKana.Value) Fill(reading, true);
+        var words = CommonReadings.InAsciiKana(kana);
+        for (var i = 0; i < kana.Length; i++) keep[i] = kana[i] is >= '!' and <= '~' && !char.IsAsciiDigit(kana[i]) && !words[i];
+        foreach (var reading in SymbolKana.Value) Fill(reading);
         for (var i = 0; i < kana.Length; i++)
         {
             if (!char.IsAsciiDigit(kana[i])) continue;
@@ -149,10 +149,10 @@ internal static class EngineClauses
         }
         return keep;
 
-        void Fill(string reading, bool value)
+        void Fill(string reading)
         {
             for (var at = kana.IndexOf(reading, StringComparison.Ordinal); at >= 0; at = kana.IndexOf(reading, at + reading.Length, StringComparison.Ordinal))
-                Array.Fill(keep, value, at, reading.Length);
+                Array.Fill(keep, true, at, reading.Length);
         }
     }
 

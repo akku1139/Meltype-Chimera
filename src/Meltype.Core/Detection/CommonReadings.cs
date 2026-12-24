@@ -82,6 +82,18 @@ internal static class CommonReadings
     /// </summary>
     public static ImmutableArray<string> AsciiKana => SharedAsciiKana.Value;
 
+    /// <summary>text の文字ごとの、<see cref="AsciiKana"/> の読み (み=ご) の中の文字か。</summary>
+    public static bool[] InAsciiKana(string text)
+    {
+        var inside = new bool[text.Length];
+        foreach (var reading in AsciiKana)
+        {
+            for (var at = text.IndexOf(reading, StringComparison.Ordinal); at >= 0; at = text.IndexOf(reading, at + reading.Length, StringComparison.Ordinal))
+                Array.Fill(inside, true, at, reading.Length);
+        }
+        return inside;
+    }
+
     private static readonly Lazy<PackedWordSet> SharedRare = new(() => PackedWordSet.FromLines(RareText(), firstField: true));
 
     /// <summary>よく使う語でない語の読み (dictionaries/special/readings-rare.generated.txt の 3 文字以上の ろんぱ・かんれんづける と、語の辞書の分野の辞書の語)。日英の区切りだけで使う。</summary>
