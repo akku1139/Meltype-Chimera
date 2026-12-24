@@ -124,12 +124,16 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
 
         // パネルの入力メソッドの表示は、本体の言語モード (英数・かなのキーで切り替える)
         FCITX_ASSERT(instance->inputMethodLabel(ic) == "あ") << instance->inputMethodLabel(ic);
+        // トレイのアイコンもモードで変わる (ラベルを出さないバーでも分かる)
+        FCITX_ASSERT(instance->inputMethodIcon(ic) == "meltype-chimera-kana") << instance->inputMethodIcon(ic);
         frontend->call<ITestFrontend::keyEvent>(uuid, Key("Eisu_toggle"), false);
         frontend->call<ITestFrontend::keyEvent>(uuid, Key("Eisu_toggle"), true);
         FCITX_ASSERT(instance->inputMethodLabel(ic) == "A") << instance->inputMethodLabel(ic);
+        FCITX_ASSERT(instance->inputMethodIcon(ic) == "meltype-chimera-latin") << instance->inputMethodIcon(ic);
         frontend->call<ITestFrontend::keyEvent>(uuid, Key("Hiragana_Katakana"), false);
         frontend->call<ITestFrontend::keyEvent>(uuid, Key("Hiragana_Katakana"), true);
         FCITX_ASSERT(instance->inputMethodLabel(ic) == "あ") << instance->inputMethodLabel(ic);
+        FCITX_ASSERT(instance->inputMethodIcon(ic) == "meltype-chimera-kana") << instance->inputMethodIcon(ic);
 
         // 入力欄に入ったときの入力モードの表示は、アプリがキャレットの位置を知らせるのを少し待ってから出す
         // (入力メソッドを切り替えたときは fcitx5 が自分で情報を出すことがあるので、フォーカスを入れ直して見る)

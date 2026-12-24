@@ -36,7 +36,7 @@ fi
 src="$1"
 destdir="$2"
 
-for f in libMeltypeNative.so ibus-engine-meltype-chimera meltype-chimera-settings libSkiaSharp.so libHarfBuzzSharp.so ibus-setup-meltype-chimera.desktop meltype-chimera.xml icon.png LICENSE THIRD-PARTY-NOTICES.md mozc/mozc_server mozc/mozc.data mozc/MOZC-UT-NOTICE.txt; do
+for f in libMeltypeNative.so ibus-engine-meltype-chimera meltype-chimera-settings libSkiaSharp.so libHarfBuzzSharp.so ibus-setup-meltype-chimera.desktop meltype-chimera.xml icon.png icons LICENSE THIRD-PARTY-NOTICES.md mozc/mozc_server mozc/mozc.data mozc/MOZC-UT-NOTICE.txt; do
     if [[ ! -e "$src/$f" ]]; then
         echo "必要なファイルがありません: $src/$f (先に linux/build.sh を実行してください)" >&2
         exit 1
@@ -73,6 +73,13 @@ if [[ -f "$src/fcitx5/meltype-chimera.so" ]]; then
     install -m 644 "$src/fcitx5/meltype-chimera-addon.conf" "$destdir$prefix/share/fcitx5/addon/meltype-chimera.conf"
     install -m 644 "$src/fcitx5/meltype-chimera.conf" "$destdir$prefix/share/fcitx5/inputmethod/meltype-chimera.conf"
     install -m 644 "$src/icon.png" "$hicolor_dir/meltype-chimera.png"
+    # モードのアイコン。ラベルを出さないバー (swaybar など) のトレイでもモードが分かるように、subModeIconImpl がこの名前を返す
+    install -d -m 755 "$destdir$prefix/share/icons/hicolor/scalable/apps"
+    install -m 644 "$src/icons/hicolor/scalable/apps/"meltype-chimera-*.svg "$destdir$prefix/share/icons/hicolor/scalable/apps/"
+    for size in 16 22 24 32 48 64 128 256; do
+        install -d -m 755 "$destdir$prefix/share/icons/hicolor/${size}x${size}/apps"
+        install -m 644 "$src/icons/hicolor/${size}x${size}/apps/"meltype-chimera-*.png "$destdir$prefix/share/icons/hicolor/${size}x${size}/apps/"
+    done
 else
     echo "fcitx5 のアドオン ($src/fcitx5/meltype-chimera.so) が無いので、IBus の分だけ置きます。"
 fi

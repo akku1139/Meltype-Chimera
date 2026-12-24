@@ -80,6 +80,8 @@ kyouhagoogledekensaku  →  今日はgoogleで検索
 
 設定「入力モード切り替えキー」に <kbd>CapsLock</kbd>・<kbd>英数</kbd>・<kbd>かな</kbd>・<kbd>変換</kbd>・<kbd>無変換</kbd> を登録すると、そのキーだけで日本語入力 ⇔ 英数を切り替えられます。
 
+fcitx5 のトレイのアイコンは、日本語入力のときはピンクの「あ」、英数のときは青の「A」に変わります。ラベルを出さないバー (swaybar など) でも、これでモードが分かります。
+
 Linux では、登録した CapsLock で切り替えると CapsLock のロックも切り替わります。CapsLock の位置で切り替えたいときは、CapsLock を F13 に割り当て直し (keyd など)、F13 を登録してください。
 
 日本語入力中は、CapsLock を ON にしたままでも日本語に変換します。CapsLock で大文字を打ちたいときは、設定「CapsLock で大文字を入力」を ON にします。
