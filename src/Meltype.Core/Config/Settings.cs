@@ -270,11 +270,11 @@ public sealed class Settings
     public bool UseZenzai { get; set; } = true;
 
     [Category("変換"), DisplayName("Zenzai: llama-server の場所"),
-     Description("空なら同梱のもの。")]
+     Description("空なら PATH の llama-server を使います。")]
     public string ZenzaiServerPath { get; set; } = "";
 
     [Category("変換"), DisplayName("Zenzai: モデル (GGUF) の場所"),
-     Description("空なら同梱のもの。")]
+     Description("空なら Zenzai を使いません。")]
     public string ZenzaiModelPath { get; set; } = "";
 
     [Category("便利変換"), DisplayName("リアルタイム敬語変換"),

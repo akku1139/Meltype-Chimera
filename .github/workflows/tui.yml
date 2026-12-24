@@ -1,4 +1,4 @@
-# 端末版 (tui/) のビルドとテストを行い、本体・Mozc・Zenzai を同梱した ZIP を Artifacts にアップロードする。
+# 端末版 (tui/) のビルドとテストを行い、本体と Mozc を同梱した ZIP を Artifacts にアップロードする。
 # 端末版・共通部分の main への変更、手動実行、release.yml (タグ) からの呼び出し時に実行する。
 # 端末版のコードを変更した Pull Request では、ビルドとテストのみを実行する (ZIP は作成しない)。
 # リリースへの添付は release.yml で行う。
@@ -10,11 +10,9 @@ on:
     paths:
       - 'tui/**'
       - 'native/mozc/**'
-      - 'native/zenzai/**'
       - 'native/build-core-linux.sh'
       - '.github/actions/linux-native/**'
       - '.github/actions/linux-mozc/**'
-      - '.github/actions/linux-zenzai/**'
       - 'src/Meltype.Core.CApi/**'
       - '.github/workflows/tui.yml'
   push:
@@ -22,11 +20,9 @@ on:
     paths:
       - 'tui/**'
       - 'native/mozc/**'
-      - 'native/zenzai/**'
       - 'native/build-core-linux.sh'
       - '.github/actions/linux-native/**'
       - '.github/actions/linux-mozc/**'
-      - '.github/actions/linux-zenzai/**'
       - 'src/Meltype.Core/**'
       - 'src/Meltype.Core.CApi/**'
       - 'dictionaries/**'

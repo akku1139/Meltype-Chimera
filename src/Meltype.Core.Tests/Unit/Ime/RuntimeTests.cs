@@ -17,6 +17,7 @@ public static class RuntimeTests
     [Fact]
     public static void MissingZenzai_ConvertsWithInProcessMozc()
     {
+        // Zenzai のモデルの場所が空 (同梱しないので、設定するまで使わない) なら Mozc だけで変換する
         using var directory = new TempDirectory();
         using var runtime = new MeltypeRuntime(directory.Path);
         Assert.True(runtime.Settings.Current.UseZenzai);
@@ -31,10 +32,12 @@ public static class RuntimeTests
         // Mac・Linux には Windows のジョブオブジェクトが無いので、終了するとき (meltype_shutdown) に解放して llama-server を終わらせる
         if (OperatingSystem.IsWindows() || !File.Exists("/bin/sh")) return;
         using var app = new TempDirectory();
-        var server = app.Write(Path.Combine("zenzai", "llama-server"), "#!/bin/sh\nexec sleep 120\n");
+        var server = app.Write(ZenzaiBundle.ServerFileName, "#!/bin/sh\nexec sleep 120\n");
         File.SetUnixFileMode(server, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        app.Write(Path.Combine("zenzai", "model.gguf"), "");
+        var model = app.Write("model.gguf", "");
         using var directory = new TempDirectory();
+        // 同梱しないので、llama-server とモデルの場所を設定に書く (空なら PATH の llama-server、モデルが空なら Zenzai を使わない)
+        File.WriteAllText(Path.Combine(directory.Path, "config.json"), System.Text.Json.JsonSerializer.Serialize(new { ZenzaiServerPath = server, ZenzaiModelPath = model }));
         using var runtime = new MeltypeRuntime(directory.Path);
         // 変換すると Zenzai (偽の llama-server) を起動する
         runtime.CreateConverter(app.Path).ConvertClauses("きょう", null);

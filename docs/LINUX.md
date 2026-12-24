@@ -106,7 +106,7 @@ IBus と fcitx5、Zenzai (llama.cpp) は optdepends です。使う入力方式 
 
 設定は、アプリの一覧の「Meltype-Chimera」か、IBus のパネル・fcitx5 のトレイのメニューの「Meltype の設定…」で変えられます。
 
-かな漢字変換は、同梱の Mozc で行います。Zenzai (llama.cpp の llama-server と zenz-v3.2-small) で、キャレットの前の文を文脈にして変換します (既定で ON。CPU で計算します)。Zenzai を使うには、自分で llama-server とモデル (zenz-v3.2-small) を用意し、設定の「Zenzai を使う」を ON にして `config.json` の `"ZenzaiServerPath"`・`"ZenzaiModelPath"` に場所を書きます。CPU の負荷が気になるときは、設定の「Zenzai を使う」を OFF にしてください。
+かな漢字変換は、同梱の Mozc で行います。Zenzai (llama.cpp の llama-server と zenz-v3.2-small) で、キャレットの前の文を文脈にして変換します (既定で ON。CPU で計算します)。Zenzai は同梱しないので、使うには自分でモデル (zenz-v3.2-small) を用意して `config.json` の `"ZenzaiModelPath"` に書きます (設定の「Zenzai: モデル (GGUF) の場所」)。llama-server は `llama-cpp` のものを PATH から使います (PATH に無ければ `"ZenzaiServerPath"` に書きます)。モデルの場所が空なら Zenzai を使いません。CPU の負荷が気になるときは、設定の「Zenzai を使う」を OFF にしてください。
 
 設定「カッコを打ったら中にカーソルを移動」が ON のとき、`「」`・`（）`・`()`・`“”`・`''` などの空の括弧・引用符を <kbd>Enter</kbd> で確定すると、改行せず括弧の中へ移ります。
 

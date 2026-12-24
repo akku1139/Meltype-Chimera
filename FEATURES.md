@@ -14,7 +14,7 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 - 上流の運営の仕組み: 貢献者ライセンス契約 (`CLA.md`・`cla.yml`・`bots/github/cla*`)、スポンサー・ポリシーのワークフローとボット、`FUNDING.yml`、Issue テンプレート (`.github/ISSUE_TEMPLATE/`)、`SECURITY.md` (Create new issue が塞がるため)、`CLAUDE.md`。上流のコミュニティ・運営の記述 (`README.md`・`CODE_OF_CONDUCT.md`・`docs/dev/DEVELOPMENT.md`)。
 - CI: codeql・dependency-review (`vulnerability.yml`)。依存関係は上流のマージで同期する。Windows・macOS のランナーのジョブ。
 - Windows 版の配布物の仕組み (`packaging/` のインストーラー・署名・マニフェスト生成)、Windows のコード署名と SignPath の手順 (`docs/SIGNPATH-SETUP.md`)、Windows 版の設計文書 (`docs/dev/TSF_DESIGN.md`)。
-- llama.cpp (Zenzai 用のフォーク版) の同梱・配布。「llama.cpp を同梱しない」という整理で、Zenzai 自体をどうするか (zenz のモデルを同梱するか・既定で ON のままにするか・使う人に何を求めるか) は未解決。設定の `ZenzaiServerPath`・`ZenzaiModelPath` と `MELTYPE_ZENZAI_*` は残っている。
+- llama.cpp (Zenzai 用のフォーク版) と zenz のモデル (zenz-v3.2-small) の同梱・配布。`native/zenzai/` (ビルドスクリプトとモデルの版)・CI の `linux-zenzai`・bot がリリースの zip から `zenzai/` を取り出す処理も消した。Zenzai は設定で場所を書いたときだけ使う: llama-server の場所 (`ZenzaiServerPath`) が空なら PATH の `llama-server` (見つからなければ Zenzai を使わない)、モデルの場所 (`ZenzaiModelPath`) が空なら Zenzai を使わない。`MELTYPE_ZENZAI_*` は開発の道具 (DevTools) が使う。
 - 旧名 (AutoIME・Meltype) からのデータ移行と、旧名 `ibus-engine-meltype` の検出キー (Meltype-Chimera は独立インストール)。
 
 ## 追加した機能
@@ -42,7 +42,7 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 - 上流のマージで削除したプラットフォーム・機能を復活させない (Windows・macOS・Nix・Web・CLA など)。上流のマージで復活したら再度削除する。マージの決まりは AGENTS.md「アップストリームの追従」。
 - 依存関係の更新は上流のマージで同期する。このリポジトリーの Dependency graph が無効で dependency-review が動かないので、`vulnerability.yml` を置かない。
 - fcitx5 アドオン・設定アプリの名前を変えるときは、`linux/fcitx5/meltype.cpp` の `MeltypeConfig`・`meltypeDir()`、`linux/fcitx5/meltype-chimera*.conf`、`linux/ibus-engine-meltype-chimera`、`linux/meltype-chimera.xml`、`linux/ibus-setup-meltype-chimera.desktop` を揃える。
-- Mozc は同梱する (パッチを当てた `mozc_server` と、Meltype の語を足した `mozc.data`)。llama.cpp は同梱しない。Zenzai 自体 (zenz のモデル・既定の設定) は未解決。設定の Zenzai の項目は残す。
+- Mozc は同梱する (パッチを当てた `mozc_server` と、Meltype の語を足した `mozc.data`)。llama.cpp と zenz のモデルは同梱しない。Zenzai はモデルの場所 (`ZenzaiModelPath`) を設定したときだけ使う (llama-server の場所が空なら PATH の `llama-server`。上流の v9 の移行はそのまま: 古い設定で OFF のままなら ON にしない)。
 - まだ上流のまま残っているもの:
   - IBus component (`linux/meltype-chimera.xml`) のホームページと、Core の報告・更新の URL (`ProjectInfo`) が上流の `meltype/Meltype` のまま。
   - Core に Windows 版の設定・コードの残りがある: `Settings` の Windows IME (TSF) のモード、`AppState` の Meltype IME の検出、`InstallSource` の更新確認の入れ方 (Windows・apt・dnf・Flatpak・Nix・Homebrew)、`NowPlaying` (「なう」の候補) の Windows の実装を消したので常に null。

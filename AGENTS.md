@@ -221,6 +221,7 @@ PR では、CI が `src/Meltype.Core.Tests` のテスト、チェック「報告
 
 - PR は [テンプレート](.github/PULL_REQUEST_TEMPLATE.md) どおりに書く。
 - PR のタイトルの先頭に、変更した場所のタグを付ける（`Core/Composition:`・`Core/Ime:`・`linux/fcitx5:`・`linux:`・`ci:`・`bot:` など）。
+- PR のブランチに main の変更を取り込むときは、rebase ではなくそのブランチに main をマージしてコンフリクトを解く (force-push しない)。
 - 誰にとっても迷惑になるので `https://github.com/meltype/Meltype` にプルリクエストを送信しない。
 - AI を使ったことを PR に書く。テンプレートの「AI を使った」にチェックを入れ、使った部分を書く。
 - Issue・PR の本文・コメントと文書は日本語で書く。
