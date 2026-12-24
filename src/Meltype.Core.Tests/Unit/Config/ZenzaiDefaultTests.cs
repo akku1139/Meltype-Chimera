@@ -7,14 +7,15 @@ using Meltype.Conversion.Engines;
 
 namespace Meltype.Tests;
 
-/// <summary>Zenzai を同梱して既定 ON にしたこと (issue #1120・#1130)。</summary>
+/// <summary>Zenzai の既定値と場所の解決 (同梱はしない: llama-server は空なら PATH、モデルは空なら Zenzai を使わない)。</summary>
 public static class ZenzaiDefaultTests
 {
     [Fact]
     public static void ZenzaiDefault_NewSettingsUseZenzai()
     {
         Assert.True(new Settings().UseZenzai, "新しい設定では Zenzai を使う");
-        Assert.Equal("", new Settings().ZenzaiServerPath, "場所は空 (同梱のものを使う)");
+        Assert.Equal("", new Settings().ZenzaiServerPath, "場所は空 (PATH の llama-server を使う)");
+        Assert.Equal("", new Settings().ZenzaiModelPath, "モデルの場所は空 (Zenzai を使わない)");
     }
 
     [Fact]
@@ -34,15 +35,18 @@ public static class ZenzaiDefaultTests
     }
 
     [Fact]
-    public static void ZenzaiBundle_EmptyPathUsesBundledFiles()
+    public static void ZenzaiBundle_EmptyServerUsesPathAndEmptyModelDisables()
     {
         using var directory = new TempDirectory();
-        var root = directory.Path;
-        Directory.CreateDirectory(Path.Combine(root, "zenzai"));
-        Assert.Equal(Path.Combine(root, "zenzai", ZenzaiBundle.ServerFileName), ZenzaiBundle.ServerPath("  ", root), "空白だけなら同梱の llama-server");
-        Assert.True(!File.Exists(ZenzaiBundle.ModelPath("", root)), "同梱のモデルが無ければ、無い場所 (見つからないと答える)");
-        var model = directory.Write(Path.Combine("zenzai", "zenz-test.gguf"), "");
-        Assert.Equal(model, ZenzaiBundle.ModelPath("", root), "名前によらず、同梱の .gguf を使う");
-        Assert.Equal("D:\\my.gguf", ZenzaiBundle.ModelPath(" D:\\my.gguf ", root), "書いた場所を優先する");
+        var server = directory.Write(Path.Combine("bin", ZenzaiBundle.ServerFileName), "");
+        var searchPath = Path.GetDirectoryName(server)! + Path.PathSeparator + directory.File("missing");
+        Assert.Equal(server, ZenzaiBundle.ServerPath("  ", searchPath), "llama-server の場所が空なら PATH の llama-server");
+        Assert.Equal("", ZenzaiBundle.ServerPath("", directory.File("missing")), "PATH に無ければ空 (Zenzai を使わない)");
+        Assert.Equal("/opt/llama-server", ZenzaiBundle.ServerPath(" /opt/llama-server ", searchPath), "書いた場所を優先する");
+        Assert.Equal("", ZenzaiBundle.ModelPath("  "), "モデルの場所が空なら Zenzai を使わない (モデルは同梱しない)");
+        Assert.Equal("D:\\my.gguf", ZenzaiBundle.ModelPath(" D:\\my.gguf "), "書いた場所を優先する");
+        // モデルの場所が空なら ZenzaiHolder は Zenzai を作らない (変換は Mozc で続ける)
+        using var holder = new ZenzaiHolder((_, _) => throw new InvalidOperationException("空なら作らない"));
+        Assert.True(holder.Get(ZenzaiBundle.ServerPath("", searchPath), ZenzaiBundle.ModelPath("")) is null, "モデルの場所が空なら Zenzai を使わない");
     }
 }

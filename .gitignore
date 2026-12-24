@@ -23,10 +23,6 @@ legacy/
 # Mozc のビルド結果・取得ファイル
 native/mozc/bin/
 
-# Zenzai の llama-server とモデル
-native/zenzai/bin/
-native/zenzai/cache/
-llama.log
 
 # ツールが使うデータ・キャッシュ (tools/*.py など)
 tools/data/

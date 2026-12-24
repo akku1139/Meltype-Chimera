@@ -39,7 +39,7 @@ sudo・ssh などがパスワードを尋ねている間 (打った文字を表�
 
 ## 設定
 
-設定画面はありません。Mozc (mozc_server) は配布フォルダーに同梱され、変換は端末内で行います。Zenzai は同梱しないので、使うときは llama-server とモデルを用意して `config.json` の `"ZenzaiServerPath"`・`"ZenzaiModelPath"` に場所を書きます (`"UseZenzai": false` で OFF)。
+設定画面はありません。Mozc (mozc_server) は配布フォルダーに同梱され、変換は端末内で行います。Zenzai は同梱しないので、使うときはモデルを用意して `config.json` の `"ZenzaiModelPath"` に場所を書きます (モデルの場所が空なら Zenzai を使いません。llama-server は PATH にあれば `"ZenzaiServerPath"` は空でよく、PATH に無ければ `"ZenzaiServerPath"` に書きます。`"UseZenzai": false` で OFF)。
 
 設定と学習データは `~/.local/share/Meltype-Chimera` にあり、設定は IBus・fcitx5 の版と同じ `config.json` を直接編集します。先頭に `"$schema"` を書くと、エディターで項目の補完と説明が出ます。IBus・fcitx5 の版と同じ PC で使うと、設定と学習データを共有します。
 
