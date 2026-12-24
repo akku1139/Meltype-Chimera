@@ -17,6 +17,12 @@ public sealed record SettingItem(PropertyInfo Property, string Title, string Des
 /// </summary>
 public static class SettingsCatalog
 {
+    /// <summary>
+    /// 設定アプリの最初のページ (AboutPage) の題と、その分類の名前。左の一覧の題と設定の Category が同じ文字列でないと、
+    /// その分類のページが一覧に無い (Settings の Category を変えるときは、ここを変えて AboutPage.Title を合わせる)。
+    /// </summary>
+    public const string AboutCategory = "Meltype-Chimera";
+
     // Settings のプロパティの属性を reflection で読む。NativeAOT では、設定アプリ (src/Meltype.Settings) が Meltype.Core を TrimmerRootAssembly にして削らない
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Meltype.Core は TrimmerRootAssembly")]
     public static IReadOnlyList<(string Category, IReadOnlyList<SettingItem> Items)> ForThisPlatform()

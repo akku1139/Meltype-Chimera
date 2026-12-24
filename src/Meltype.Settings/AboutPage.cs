@@ -8,12 +8,12 @@ using Meltype.Config;
 namespace Meltype.SettingsApp;
 
 /// <summary>
-/// 設定アプリを開いて最初に出すページ。上に Meltype-Chimera の有効 / 一時停止と動作モード (分類「Meltype」の設定)、
+/// 設定アプリを開いて最初に出すページ。上に Meltype-Chimera の有効 / 一時停止と動作モード (分類「Meltype-Chimera」の設定)、
 /// 下に版 (リリースノートとライセンスの全文は別の窓) と、データフォルダー (設定・辞書・学習データの置き場所) を開くボタン。
 /// </summary>
 internal static class AboutPage
 {
-    public const string Title = "Meltype-Chimera";
+    public const string Title = SettingsCatalog.AboutCategory;
 
     public static Control Build(Window owner, SettingsStore store, Control settings)
     {

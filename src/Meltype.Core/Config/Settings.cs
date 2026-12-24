@@ -203,10 +203,10 @@ public sealed class Settings
     public string? Schema { get; set; } = "./" + SettingsSchema.FileName;
 
     // 設定画面は、分類の中の項目をここに書いた順に並べる。分類の並びは設定アプリ (src/Meltype.Settings) の MainWindow.PageOrder
-    [Category("Meltype"), DisplayName("有効にする")]
+    [Category(SettingsCatalog.AboutCategory), DisplayName("有効にする")]
     public bool Enabled { get; set; } = true;
 
-    [Category("Meltype"), DisplayName("動作モード"), Platforms(Platform.Windows)]
+    [Category(SettingsCatalog.AboutCategory), DisplayName("動作モード"), Platforms(Platform.Windows)]
     [JsonConverter(typeof(InputModeJsonConverter))]
     public InputMode Mode { get; set; } = InputMode.Tsf;
 

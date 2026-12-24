@@ -23,6 +23,7 @@ internal static class Program
         return StartupCommand.Parse(args) switch
         {
             StartupCommand.Open open => Run(args, () => SettingsWindow(open.Screen)),
+            StartupCommand.SelfCheck => SelfCheck(),
             StartupCommand.SetEnabled enabled => ConsoleCommands.SetEnabled(enabled.Change),
             StartupCommand.Help => ConsoleCommands.Help(),
             StartupCommand.Invalid invalid => ConsoleCommands.Invalid(invalid.Given),
@@ -30,12 +31,35 @@ internal static class Program
         };
     }
 
-    private static int Run(string[] args, Func<Window> window)
+    private static int Run(string[] args, Func<Window> window) => BuildApp(window).StartWithClassicDesktopLifetime(args);
+
+    /// <summary>
+    /// 窓を開いて、開いたら閉じる (画面の無い環境でも、設定アプリの画面を組み立てられるかを確かめる。CI の起動の検査が使う)。
+    /// ページの並びと設定の分類が食い違うなどで画面を組み立てられなければ、例外を標準エラー出力に書いて 0 以外で終わる。
+    /// </summary>
+    private static int SelfCheck()
+    {
+        try
+        {
+            return BuildApp(() =>
+            {
+                var window = SettingsWindow(StartScreen.Home);
+                window.Opened += (_, _) => window.Close();
+                return window;
+            }).StartWithClassicDesktopLifetime([]);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+    }
+
+    private static AppBuilder BuildApp(Func<Window> window)
     {
         FamilylessFonts.Exclude();
         return AppBuilder.Configure(() => new App(window)).UsePlatformDetect()
-            .With(new FontManagerOptions { DefaultFamilyName = JapaneseFont() })
-            .StartWithClassicDesktopLifetime(args);
+            .With(new FontManagerOptions { DefaultFamilyName = JapaneseFont() });
     }
 
     private static MainWindow SettingsWindow(StartScreen screen)

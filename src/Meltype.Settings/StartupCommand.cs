@@ -9,10 +9,10 @@ internal enum StartScreen
     Home,
     UserDictionary,
 
-    /// <summary>更新したあとの初めての起動で、Meltype.exe (Windows) と入力している Meltype (Mac・IBus・fcitx5) が出させる。</summary>
+    /// <summary>更新したあとの初めての起動で、入力している Meltype (IBus・fcitx5) が出させる。</summary>
     ReleaseNotes,
 
-    /// <summary>初めて起動したときに、Meltype.exe (Windows) と入力している Meltype (Mac・IBus・fcitx5) が出させる。</summary>
+    /// <summary>初めて起動したときに、入力している Meltype (IBus・fcitx5) が出させる。</summary>
     Welcome,
 }
 
@@ -26,6 +26,9 @@ internal abstract record StartupCommand
 
     /// <summary>「有効にする」を、今の値から change で変える。</summary>
     public sealed record SetEnabled(Func<bool, bool> Change) : StartupCommand;
+
+    /// <summary>窓を開いて、開けたら閉じて終わる (画面の無い環境でも、設定アプリの画面を組み立てられるかを確かめる。CI で使う)。</summary>
+    public sealed record SelfCheck : StartupCommand;
 
     public sealed record Help : StartupCommand;
 
@@ -41,6 +44,7 @@ internal abstract record StartupCommand
         ["--enabled", "true"] => new SetEnabled(_ => true),
         ["--enabled", "false"] => new SetEnabled(_ => false),
         ["--enabled", "toggle"] => new SetEnabled(enabled => !enabled),
+        ["--self-check"] => new SelfCheck(),
         ["--help"] => new Help(),
         _ => new Invalid(string.Join(" ", args)),
     };

@@ -147,6 +147,12 @@ dotnet format whitespace --folder
 dotnet build Meltype.sln -c Release -p:AnalysisLevel=latest-recommended -p:TreatWarningsAsErrors=true
 ```
 
+設定アプリ (`src/Meltype.Settings`) の画面が組み立てられるかは、窓を開いてすぐ閉じる `--self-check` で確かめます (CI の lint.yml の csharp も実行します)。画面の無い環境では Xvfb などで X を用意してから実行します。
+
+```bash
+xvfb-run -a dotnet src/Meltype.Settings/bin/Release/net11.0/linux-x64/MeltypeSettings.dll --self-check
+```
+
 JavaScript・TypeScript を変更した場合は、ルートで `pnpm install` の後にフォーマットと型検査を実行します。
 
 ```bash
