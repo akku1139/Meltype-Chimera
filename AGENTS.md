@@ -41,7 +41,6 @@
 
 - Linux 版の Core は NativeAOT で動作し、テストは JIT で動作する。reflection に依存するコードはテストが通っても配布版で動作しないので、JSON はソース生成の `JsonSerializerContext` (`CoreJsonContext` など) で読み書きする。
 - キーを処理するスレッドでは待機せず、I/O もしない。時間のかかる処理はバックグラウンドのスレッドで実行し、キーの処理では結果を即座に返す。`ImeHost` は 1 つのスレッドから呼ぶ前提で排他制御しない。
-- Meltype IME の DLL (`native/tip/`) は、読み込んだアプリのプロセスで、そのアプリと同じ権限で動く。管理者として動くアプリに読み込まれた場合も同じ。DLL からはプロセス・シェル・ファイルダイアログ・URL を開かず、言語バーと候補ウィンドウには、その権限で動いても外へ抜けられない操作 (入力モードの切り替え・候補の選択など) だけを置く。設定画面などを開く操作は Meltype.exe 側で行う。
 - 設定と学習データは、前の版が書いたファイルも読む。前の版にあった設定の値は今の値に変換し、前の版が誤って学習したものは読み込むときに破棄する。
 - ほかの PR に依存する変更は、依存先の PR のブランチに向けた PR にする。依存先をマージすると、GitHub がそのブランチを削除し、base を main に付け替える。
 - 変換・判定のエッジケース
@@ -87,11 +86,10 @@
 
 OS 間の差分はできるだけ作らない。
 
-`src/Meltype.Core.CApi` (Core を C の関数で公開する層)・`native/tip/`・`mac/`・`linux/`・`android/` はプラットフォーム層で、OS の事実を読む・結果を書く・画面を描画するだけにする。
+`src/Meltype.Core.CApi` (Core を C の関数で公開する層)・`linux/`・`android/`・`tui/` はプラットフォーム層で、OS の事実を読む・結果を書く・画面を描画するだけにする。
 
 - 機能の判定と処理は、1 つの OS でしか使わない機能も `src/Meltype.Core` に書く。プラットフォーム層からは呼ぶだけにする
-- OS の API を呼ぶ機能は、Core でビルドできれば (P/Invoke・COM の関数表を直接呼ぶ。NativeAOT で動作する) Core に置く。機能のフォルダーに OS の名前を付けて並べ (`NowPlaying/WindowsMediaSession.cs`)、`OperatingSystem.IsWindows()` などで選択する。Windows の API には `[SupportedOSPlatform("windows")]` を付ける
-- WinForms・組み込みの COM (`[ComImport]`) を使うものは、プラットフォーム層に置く
+- OS の API を呼ぶ機能は、Core でビルドできれば (P/Invoke。NativeAOT で動作する) Core に置く。機能のフォルダーに OS の名前を付けて並べ (`Ime/LinuxGameWindow.cs`)、`OperatingSystem.IsLinux()` などで選択する
 - 英単語の判定は全 OS で同梱の一覧 (`english-words.txt`) だけ (#1508)
 - 設定・辞書・学習データと変換エンジンは、どの OS も `MeltypeRuntime` で生成する
 - 変換エンジンは全 OS で Mozc と Zenzai だけ (#1740)
@@ -104,9 +102,6 @@ dotnet build Meltype.sln
 # コアのテスト（xUnit）
 dotnet test --project src/Meltype.Core.Tests
 dotnet test --project src/Meltype.Core.Tests --filter-class '*TypingKeysTests' # クラスの名前で絞る (--filter-method でメソッドの名前)
-
-# Windows 専用のテストも含めたすべてのテスト（Windows）
-dotnet test --solution Meltype.sln
 
 # 調査・計測の CLI（src/Meltype.Core.DevTools）
 dotnet run --project src/Meltype.Core.DevTools -- --eval # 品質テスト（正解率と外れた例）
@@ -152,15 +147,12 @@ dotnet format whitespace --folder
 pnpm run format
 pnpm run typecheck
 
-# 静的解析（CI は警告が 1 件でもあれば失敗する。EnableWindowsTargeting で Linux でも Windows 版を検査できる）
-dotnet build Meltype.sln -c Release -p:AnalysisLevel=latest-recommended -p:TreatWarningsAsErrors=true -p:EnableWindowsTargeting=true
+# 静的解析（CI は警告が 1 件でもあれば失敗する）
+dotnet build Meltype.sln -c Release -p:AnalysisLevel=latest-recommended -p:TreatWarningsAsErrors=true
 
 # ソースファイルの先頭のライセンス・著作権の表記
 node tools/check-license-headers.ts
 
-# Meltype IME の impl (native/tip/impl・Rust) を変更したとき。Linux でも Windows のターゲットを検査できる (CI は lint.yml の rust)
-# Rust の版 (rust-toolchain.toml) とビルドの設定 (.cargo/config.toml) は作業ディレクトリから探すので、そのフォルダーで実行する
-cd native/tip/impl && cargo fmt && cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings && cargo test
 ```
 
 ## 判定・変換を修正するとき
@@ -176,8 +168,6 @@ cd native/tip/impl && cargo fmt && cargo clippy --all-targets --target x86_64-pc
 CI は、前提 (署名の鍵などのシークレット) が無くて手順を実行できないときも、手順をスキップせずに失敗にする。
 
 PR では、CI が `src/Meltype.Core.Tests` のテスト、チェック「報告の再現」、チェック「精度の比較」を実行する。「精度の比較」は Core 等を変更した PR とマージキューで、精度の例 (`--accuracy`) を統合結果のベースと比較し、期待のある例が新しく外れたら失敗にする。変更調査や必要な辞書検査の失敗も必須チェックを失敗にする。結果が変わった例は Summary に出力し、全件は Artifacts の `accuracy` の `changes.tsv` にある。
-
-Windows の必須チェック `test` はダミー配布物でのインストール・更新・アンインストールと登録用スクリプトも、PR・マージキューで確かめる。
 
 次のジョブは PR では実行されない。PR の変更がこれらに影響するなら、PR のブランチで `gh workflow run <ワークフロー> --ref <ブランチ>` を手動で実行して検証する。
 
@@ -230,11 +220,11 @@ Windows の必須チェック `test` はダミー配布物でのインストー�
 ## 守ること
 
 - PR は [テンプレート](.github/PULL_REQUEST_TEMPLATE.md) どおりに書く。
-- PR のタイトルの先頭に、変更した場所のタグを付ける（`Core/Composition:`・`native/tip:`・`packaging:`・`bot:` など）。
+- PR のタイトルの先頭に、変更した場所のタグを付ける（`Core/Composition:`・`Core/Ime:`・`linux/fcitx5:`・`linux:`・`ci:`・`bot:` など）。
 - 誰にとっても迷惑になるので `https://github.com/meltype/Meltype` にプルリクエストを送信しない。
 - AI を使ったことを PR に書く。テンプレートの「AI を使った」にチェックを入れ、使った部分を書く。
 - Issue・PR の本文・コメントと文書は日本語で書く。
-- PR に関係する箇所の文書が古ければ、利用者向けでも開発者向けでも更新する。利用者向けの文書（ルートの `README.md`・`SECURITY.md` と `docs/*.md`）は常時メンテ対象で、挙動を変更する PR では影響する箇所を探して同じ PR で更新する。
+- PR に関係する箇所の文書が古ければ、利用者向けでも開発者向けでも更新する。利用者向けの文書（ルートの `README.md` と `docs/*.md`）は常時メンテ対象で、挙動を変更する PR では影響する箇所を探して同じ PR で更新する。
 - 利用者が知る必要がないことを利用者向けの文書に書かない。
 - 機能実装・枠組みの変更・状態や設定の追加は、先に Issue で相談する。メンテナー (GitHub の `OWNER`・`MEMBER`・`COLLABORATOR`) の PR は除く。
 - 1つの論理的変更について1つのコミットにすること
@@ -245,12 +235,11 @@ Windows の必須チェック `test` はダミー配布物でのインストー�
 ## ほかの文書
 
 Chimera が上流から削除・追加・改変した機能とプラットフォーム、注意点は [FEATURES.md](FEATURES.md) に記録する。Chimera 側の機能・プラットフォーム・挙動を変える PR では、同じ PR で FEATURES.md を更新する。
-配布用のパッケージを作成するときは [docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md) を読む。
+配布用のパッケージを作成するときは [docs/dev/RELEASE.md](docs/dev/RELEASE.md) を読む。
 機能を追加するか判断するときは [CONTRIBUTING.md](CONTRIBUTING.md) の「運営の方針」、PR を出すときは「Pull Request を送る場合」を読む。
 画面・画像の色を変更するときは、先に [docs/dev/VISUAL_DESIGN.md](docs/dev/VISUAL_DESIGN.md) を読み、変更した色を同じ PR で更新する。
-`native/tip/` を変更するときは、先に [docs/dev/TSF_DESIGN.md](docs/dev/TSF_DESIGN.md) を読む。
 コード入力 (`src/Meltype.Core/Ime/LineContext.cs`・`src/Meltype.Core/Libraries/CodeText/`・`CodeLines` のコードの行の判定) を変更するときは、先に [docs/dev/CODE_INPUT.md](docs/dev/CODE_INPUT.md) を読み、変更した仕様を同じ PR で更新する。
-テキスト入力の開始・終了で入力モードを変える処理 (ゲームのチャット欄の判定・入力欄ごとのモード・アプリに通した Esc で英数に戻す処理) を変更するときは、先に [docs/dev/TEXT_ENTRY.md](docs/dev/TEXT_ENTRY.md) を読み、変更した仕様を同じ PR で更新する。
+テキスト入力の開始・終了で入力モードを変える処理 (ゲームのチャット欄の判定・アプリに通した Esc で英数に戻す処理) を変更するときは、先に [docs/dev/TEXT_ENTRY.md](docs/dev/TEXT_ENTRY.md) を読み、変更した仕様を同じ PR で更新する。
 
 ## AGENTS.md の書き方
 

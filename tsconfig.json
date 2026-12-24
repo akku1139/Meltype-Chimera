@@ -1,7 +1,5 @@
 {
-  // 開発用のスクリプトとテストと web/ の本番コード。出力しない (Node.js と wrangler が .ts のまま実行する)
-  // web/public/assets/js はブラウザーにそのまま配信するので .js のまま JSDoc で型を書き、checkJs で検査する
-  // Worker (web/src) の Cloudflare の型は @cloudflare/workers-types/index.ts から型だけ import する (グローバルに入れると DOM・Node.js の型と衝突する)
+  // 開発用のスクリプトとテスト。出力しない (Node.js が .ts のまま実行する)
   "compilerOptions": {
     "target": "ES2024",
     "module": "NodeNext",
@@ -12,7 +10,7 @@
     "esModuleInterop": true,
     "isolatedModules": true,
     // "isolatedDeclarations": true,
-    "forceConsistentCasingInFileNames": true, // Windows
+    "forceConsistentCasingInFileNames": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -30,5 +28,5 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["mac/Tests", "android/tools", "bots", "tools", "web"]
+  "include": ["android/tools", "bots", "tools"]
 }

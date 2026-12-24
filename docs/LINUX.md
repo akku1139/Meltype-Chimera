@@ -21,22 +21,13 @@
   <a href="https://github.com/meltype/Meltype/issues/new/choose">不具合の報告・提案</a>
 </p>
 
-<p align="center">
-  <a href="WINDOWS.md"><img src="images/cards/os-windows.svg" alt="Windows" width="30%"></a>
-  <a href="MACOS.md"><img src="images/cards/os-mac.svg" alt="Mac" width="30%"></a>
-  <a href="LINUX.md"><img src="images/cards/os-linux.svg" alt="Linux" width="30%"></a>
-</p>
-
-Linux 版のインストール・設定・困ったときの説明です。IBus と fcitx5 で動きます。キー操作と、どの OS でも共通の機能は [USAGE.md](USAGE.md) にあります。GUI の無いコンソールで使う端末版は [TTY.md](TTY.md) にあります。
+Linux 版のインストール・設定・困ったときの説明です。IBus と fcitx5 で動きます。キー操作と、どの環境でも共通の機能は [USAGE.md](USAGE.md) にあります。GUI の無いコンソールで使う端末版は [TTY.md](TTY.md) にあります。
 
 <a name="動く環境"></a>
 
 ## 動く環境
 
-- Ubuntu 24.04・Debian・Fedora 44・AlmaLinux 9 などの RHEL 9 系 (x86_64 / ARM64)
-- Arch Linux (x86_64)
-- Flathub の fcitx5 (`org.fcitx.Fcitx5`) の Flatpak を使う環境 (SteamOS など。x86_64 / ARM64)
-- glibc 2.34 以降、ICU。IBus は Python 3.9 以降と PyGObject も使います (パッケージから入れると依存関係も入ります)
+- Linux (x86_64 / ARM64)、glibc 2.34 以降、ICU。IBus は Python 3.9 以降と PyGObject も使います (パッケージから入れると依存関係も入ります)
 - 入力の仕組みが IBus (GNOME、Ubuntu の標準) か fcitx5 (KDE など) のもの
 
 fcitx5 のアドオンは、Arch Linux のパッケージはリリースした時点の Arch Linux の fcitx5 で作っています。版が大きく違う fcitx5 では動かないことがあります。
@@ -49,7 +40,7 @@ GUI の無いコンソールでは、端末版 `meltype-tty` を使います。[
 
 Arch Linux は AUR (`meltype-chimera-git`) から入れます。ほかのディストリビューションは zip を展開して使います (下の「ほかのディストリビューション」)。
 
-以前の版の zip にあった `install.sh` / `uninstall.sh`（後の `*-legacy.sh`）は廃止しました。今後の zip にはインストール・アンインストール用スクリプトを同梱しません。以前のスクリプトで入れた人も、先に外す必要はありません。apt / dnf で入れると、旧スクリプトが配置したファイルはパッケージのものに置き換わり、apt / dnf で外すときにまとめて消えます。
+以前の版の zip にあった `install.sh` / `uninstall.sh`（後の `*-legacy.sh`）は廃止しました。今後の zip にはインストール・アンインストール用スクリプトを同梱しません。
 
 <a name="arch-linux"></a>
 
@@ -85,73 +76,27 @@ IBus と fcitx5、Zenzai (llama.cpp) は optdepends です。使う入力方式 
 ### IBus のとき
 
 1. いったんログアウトしてログインし直す
-2. 設定 → キーボード → 入力ソース →「+ 入力ソースを追加」→ 日本語 → Meltype を追加
-3. 画面右上の入力ソースのメニュー (または <kbd>Super</kbd> + <kbd>Space</kbd>) で Meltype を選ぶ
+2. 設定 → キーボード → 入力ソース →「+ 入力ソースを追加」→ 日本語 → Meltype-Chimera を追加
+3. 画面右上の入力ソースのメニュー (または <kbd>Super</kbd> + <kbd>Space</kbd>) で Meltype-Chimera を選ぶ
 
 <a name="fcitx5-のとき"></a>
 
 ### fcitx5 のとき
 
 1. いったんログアウトしてログインし直す (動いている fcitx5 は、起動し直すまで新しい Meltype を読み込みません)
-2. fcitx5 の設定 (`fcitx5-configtool`) →「入力メソッド」で Meltype を追加する
-3. <kbd>Ctrl</kbd> + <kbd>Space</kbd> などで Meltype に切り替える
+2. fcitx5 の設定 (`fcitx5-configtool`) →「入力メソッド」で Meltype-Chimera を追加する
+3. <kbd>Ctrl</kbd> + <kbd>Space</kbd> などで Meltype-Chimera に切り替える
 
 <a name="更新"></a>
 
 ## 更新
 
-「Meltype」の設定の「更新」→「今すぐ更新を確認」で、新しい版が出ているか確かめられます。新しい版は、入れたときのパッケージマネージャーで入れます (「今すぐ更新を確認」も、入れ方に合ったコマンドを出します)。
+「Meltype」の設定の「更新」→「今すぐ更新を確認」で、新しい版が出ているか確かめられます。新しい版は、入れたときの方法で入れます。
 
-| 入れ方 | 更新のコマンド |
+| 入れ方 | 更新の方法 |
 | --- | --- |
-| apt | `sudo apt update && sudo apt upgrade` |
-| dnf | `sudo dnf upgrade` |
-| pacman | `sudo pacman -Syu` |
-| Flatpak | `flatpak update` |
-| NixOS / home-manager | flake.nix のあるフォルダーで `nix flake update meltype` を実行し、NixOS (home-manager) の設定を作り直す |
-
-リポジトリを登録せずにファイルから入れたときは、[Releases](https://github.com/meltype/Meltype/releases/latest) から新しいファイルをダウンロードして、入れたときと同じコマンドで入れます。
-
-<a name="プレリリース版"></a>
-
-### プレリリース版
-
-プレリリース版は、正式版の前に試してもらうための版で、不具合や動作の不安定さが含まれることがあります。プレリリース版のリポジトリ (`https://pkg.meltype.moe/pre/`) に切り替えると、上の更新のコマンドで、プレリリース版と正式版のうち新しいほうに更新されます。公開鍵は正式版のリポジトリと同じです。
-
-```bash
-# Ubuntu / Debian
-sudo sed -i 's#pkg.meltype.moe/apt#pkg.meltype.moe/pre/apt#' /etc/apt/sources.list.d/meltype.sources
-sudo apt update && sudo apt upgrade
-
-# Fedora (RHEL 9 系は sudo dnf config-manager --add-repo https://pkg.meltype.moe/pre/rpm/meltype-pre.repo)
-sudo dnf config-manager addrepo --from-repofile=https://pkg.meltype.moe/pre/rpm/meltype-pre.repo
-sudo dnf upgrade
-
-# Arch Linux
-sudo sed -i 's#^\[meltype\]$#[meltype-pre]#; s#pkg.meltype.moe/arch/#pkg.meltype.moe/pre/arch/#' /etc/pacman.conf
-sudo pacman -Syu
-
-# fcitx5 の Flatpak
-flatpak remote-add --if-not-exists meltype-pre https://pkg.meltype.moe/pre/flatpak/meltype.flatpakrepo
-flatpak install --reinstall meltype-pre org.fcitx.Fcitx5.Addon.Meltype
-```
-
-正式版のリポジトリに戻すときは、次のコマンドを実行します。apt・dnf・pacman は、今のプレリリース版より新しい正式版が出たときに、正式版に更新されます。
-
-```bash
-# Ubuntu / Debian
-sudo sed -i 's#pkg.meltype.moe/pre/apt#pkg.meltype.moe/apt#' /etc/apt/sources.list.d/meltype.sources
-
-# Fedora・RHEL 9 系
-sudo rm /etc/yum.repos.d/meltype-pre.repo
-
-# Arch Linux
-sudo sed -i 's#^\[meltype-pre\]$#[meltype]#; s#pkg.meltype.moe/pre/arch/#pkg.meltype.moe/arch/#' /etc/pacman.conf
-
-# fcitx5 の Flatpak (すぐに正式版に入れ直す)
-flatpak install --reinstall meltype org.fcitx.Fcitx5.Addon.Meltype
-flatpak remote-delete meltype-pre
-```
+| Arch Linux (AUR `meltype-chimera-git`) | AUR ヘルパーで入れ直す (`yay -S meltype-chimera-git`)。git clone したフォルダーなら `git pull` してから `makepkg -si` |
+| zip | [Releases](https://github.com/meltype/Meltype/releases/latest) から新しい zip をダウンロードして、展開し直す |
 
 <a name="使い方"></a>
 
@@ -159,13 +104,13 @@ flatpak remote-delete meltype-pre
 
 <kbd>半角/全角</kbd> で英数と日本語を切り替えます。<kbd>英数</kbd>・<kbd>無変換</kbd> で英数に、<kbd>ひらがな/カタカナ</kbd>・<kbd>変換</kbd> で日本語になります。切り替えたときは、入力位置の近くに「あ」か「A」を少しの間出します。入力欄に入ったときも出すには、設定 `ModeIndicator` を `OnSwitchAndFocus` にします。
 
-設定は、アプリの一覧の「Meltype」か、IBus のパネル・fcitx5 のトレイのメニューの「Meltype の設定…」で変えられます。
+設定は、アプリの一覧の「Meltype-Chimera」か、IBus のパネル・fcitx5 のトレイのメニューの「Meltype の設定…」で変えられます。
 
 かな漢字変換は、同梱の Mozc で行います。Zenzai (llama.cpp の llama-server と zenz-v3.2-small) で、キャレットの前の文を文脈にして変換します (既定で ON。CPU で計算します)。Zenzai を使うには、自分で llama-server とモデル (zenz-v3.2-small) を用意し、設定の「Zenzai を使う」を ON にして `config.json` の `"ZenzaiServerPath"`・`"ZenzaiModelPath"` に場所を書きます。CPU の負荷が気になるときは、設定の「Zenzai を使う」を OFF にしてください。
 
 設定「カッコを打ったら中にカーソルを移動」が ON のとき、`「」`・`（）`・`()`・`“”`・`''` などの空の括弧・引用符を <kbd>Enter</kbd> で確定すると、改行せず括弧の中へ移ります。
 
-ユーザー辞書・学習データも「Meltype」で扱います。Meltype を初めて起動したときは、使い方を出します (「Meltype」の最初のページの「使い方…」でまた開けます)。更新したあとに Meltype が最初に起動したときは、その版のリリースノートを一度だけ出します。あとから見るときは、「Meltype」の最初のページの「リリースノート…」から開けます。自動で出すかは、設定の「更新」→「更新後にリリースノートを表示する」か、リリースノートの画面の「今後表示しない」で変えられます。設定と学習データは `~/.local/share/Meltype` (Flatpak は `~/.var/app/org.fcitx.Fcitx5/data/Meltype`) にあります。
+ユーザー辞書・学習データも「Meltype」で扱います。Meltype を初めて起動したときは、使い方を出します (「Meltype」の最初のページの「使い方…」でまた開けます)。更新したあとに Meltype が最初に起動したときは、その版のリリースノートを一度だけ出します。あとから見るときは、「Meltype」の最初のページの「リリースノート…」から開けます。自動で出すかは、設定の「更新」→「更新後にリリースノートを表示する」か、リリースノートの画面の「今後表示しない」で変えられます。設定と学習データは `~/.local/share/Meltype-Chimera` にあります。
 
 <a name="困ったとき"></a>
 
@@ -186,14 +131,14 @@ pkill -f ibus-engine-meltype-chimera || true
 /opt/meltype-chimera/ibus-engine-meltype-chimera
 ```
 
-「Meltype」が開かないときは、`~/.local/share/Meltype-Chimera/crash.log` (Flatpak は `~/.var/app/org.fcitx.Fcitx5/data/Meltype-Chimera/crash.log`) の内容を送ってください。
+「Meltype」が開かないときは、`~/.local/share/Meltype-Chimera/crash.log` の内容を送ってください。
 
 fcitx5 では、ログアウト・ログイン後も動かなければ、fcitx5 の設定に Meltype が追加されているか、IBus と fcitx5 を同時に使っていないかを確かめてください。
 
-入れた後に入力ソースの一覧に Meltype が出てこないときは、いったんログアウトしてログインし直してください。
+入れた後に入力ソースの一覧に Meltype-Chimera が出てこないときは、いったんログアウトしてログインし直してください。
 
 <a name="アンインストール"></a>
 
 ## アンインストール
 
-Ubuntu / Debian は `sudo apt remove meltype`、Fedora・RHEL 9 系は `sudo dnf remove meltype meltype-fcitx5`、Arch Linux は `sudo pacman -R meltype`、Flatpak は `flatpak uninstall org.fcitx.Fcitx5.Addon.Meltype` で外します。Fedora・RHEL 9 系で fcitx5 のアドオンを入れていなければ `meltype` だけを指定します。設定と学習データ `~/.local/share/Meltype` (Flatpak は `~/.var/app/org.fcitx.Fcitx5/data/Meltype`) は残るので、要らなければ消してください。Flatpak のリポジトリの登録は `flatpak remote-delete meltype` で消します。
+Arch Linux は `sudo pacman -R meltype-chimera-git` (AUR ヘルパーなら `yay -R meltype-chimera-git`) で外します。zip から入れたときは、展開したフォルダーを消します。設定と学習データ `~/.local/share/Meltype-Chimera` は残るので、要らなければ消してください。

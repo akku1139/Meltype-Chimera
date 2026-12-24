@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# Mozc の変換サーバー (mozc_server) に mozc.patch を当てて、Linux 用にビルドする (Windows 版は Build-Mozc.ps1)。
+# Mozc の変換サーバー (mozc_server) に mozc.patch を当てて、Linux 用にビルドする。
 # Meltype の語の辞書の語と Mozc-UT の辞書 (UT_DICTIONARIES に固定したもの) を足した Mozc のデータ (mozc.data) もビルドする。
 # Core は mozc_server を起動したら mozc.data を読ませる。取ってきた Mozc-UT の辞書は、Mozc を置く場所の ut-dictionaries/ に置いて使い回す。
 #   native/mozc/build-mozc.sh [Mozc を置く場所 (既定: ~/mozc)] [Bazel のディスクキャッシュ]
@@ -41,10 +41,8 @@ out="$(cd "$out" && pwd)"
 # Mozc-UT の語 (merge-ut-dictionary.py が書く dictionary_ut.txt) と Meltype の語の辞書の語 (make-meltype-dictionary.py が書く
 # dictionary_meltype.txt) は、Mozc の辞書とは別のファイルに置き、ビルドのたびに作り直す (Mozc の辞書は書き換えない)。
 # mozc_server はどちらも空にしてビルドし、語は mozc.data にだけ入れる (語を変えても mozc_server は変わらない)。
-# BUILD.bazel は "dictionary09.txt", の行を目印に、その次の行に足す。同じ書き換えを Build-Mozc.ps1 も行い、
-# merge-ut-dictionary.py (ensure_registered) が足した行を確かめるので、Mozc の BUILD.bazel の形が変わったら 3 か所を直す。
-# Build-Mozc.ps1 は Mozc の版を変える前に、足した行を消している。このスクリプトは Mozc が無いときに
-# 取るだけで版を変えないので要らないが、版を合わせる処理を足すときは同じ手当てが要る。
+# BUILD.bazel は "dictionary09.txt", の行を目印に、その次の行に足す。merge-ut-dictionary.py (ensure_registered) が
+# 足した行を確かめるので、Mozc の BUILD.bazel の形が変わったらここ・ensure_registered・android/tools/build-mozc.sh の 3 か所を直す。
 # Android の mozc.data を作る android/tools/build-mozc.sh も、dictionary_meltype.txt を同じように BUILD.bazel に足す。
 dictionary_build="$src/data/dictionary_oss/BUILD.bazel"
 for name in dictionary_ut.txt dictionary_meltype.txt; do

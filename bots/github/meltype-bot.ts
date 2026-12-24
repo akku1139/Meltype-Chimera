@@ -161,9 +161,8 @@ const Help = [
   `| \`/context <前の文>\` | 同じコメントの \`/repro\`・\`/ca\` を、入力欄の <前の文> の後ろで打つ (変換エンジンに文脈として渡る)。${MaxContext} 文字まで | だれでも |`,
   "| `/jht <出てほしい文> [/ 読み]` | 考えられるローマ字打ちで変換テスト (読みはオプション) | だれでも |",
   "| `/test <SHA>` | Pull Request のコードでテストを流す | メンテナー |",
-  "| `/pack <SHA>` | Pull Request のコードでテスト版のインストーラー (setup.exe) を作る | メンテナー |",
   "| `/test-jht <SHA> <文> [/ 読み]` | PR のコードで `/jht` | メンテナー |",
-  "| `/release <版>` | 版 (例: `1.2.3`) のタグとリリースの下書きを作り、Windows・Mac・Linux の配布物のビルドを始める。src/Directory.Build.props・Info.plist の版が <版> でないか、docs/release-notes/<版>.md が無ければ止める | メンテナー (admin / maintain) |",
+  "| `/release <版>` | 版 (例: `1.2.3`) のタグとリリースの下書きを作り、Linux・TTY の配布物のビルドを始める。src/Directory.Build.props の版が <版> でないか、docs/release-notes/<版>.md が無ければ止める | メンテナー (admin / maintain) |",
   "| `/pre-release <版>` | `/release` のプレリリース版 (版は `1.2.3-pre.1`・`1.2.3-rc.1` の形) | メンテナー (admin / maintain) |",
   "| `/self-assign` | 自分を Issue の Assignees に入れる (担当になる)。`要トリアージ` の間はメンテナーだけ | だれでも |",
   "| `/help` | この一覧 | だれでも |",
@@ -173,7 +172,7 @@ const Help = [
 
 // /release <版>・/pre-release <版> (issue #665)。メンテナー (admin / maintain) だけ。
 //   1. 版の形を確かめる (release: 1.2.3 / pre-release: 1.2.3-pre.1・1.2.3-rc.1)
-//   2. main の src/Directory.Build.props・Info.plist の版が <版> と合うか確かめる (版を上げ忘れた配布を防ぐ: issue #601)
+//   2. main の src/Directory.Build.props の版が <版> と合うか確かめる (版を上げ忘れた配布を防ぐ: issue #601)
 //   3. タグ v<版> を main の先頭に作る (もうあれば止める)
 //   4. リリースの下書きを作る。本文は main の docs/release-notes/<版>.md (配布物にも同じものを同梱する: issue #1207)。無ければ止める。pre-release は prerelease
 //   5. 配布物のビルド (release.yml) を、そのタグで始める。ビルドが終わると、下書きに配布物を付けて公開する
@@ -216,15 +215,6 @@ async function releaseCommand(issue: number, command: string, version: string) {
   )?.[1];
   if (props !== version)
     mismatches.push(`src/Directory.Build.props: ${props ?? "(版なし)"}`);
-  const plain = version.replace(/-.*$/, "");
-  const plist = await read("mac/Resources/Info.plist");
-  const plistVersion = plist.match(
-    /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/,
-  )?.[1];
-  if (plistVersion !== plain)
-    mismatches.push(
-      `mac/Resources/Info.plist: ${plistVersion ?? "(版なし)"} (期待 ${plain})`,
-    );
   // リリースノートは配布物に同梱し、更新したあとの初めての起動で見せるので、先に main に入れておく
   const notesFile = `docs/release-notes/${version}.md`;
   const notes = await read(notesFile).catch(() => null);
@@ -366,7 +356,7 @@ async function parse() {
     .map(
       (l) =>
         l.match(
-          /^\/(self-assign|repro|ca|jht|test-jht|test|pack|pre-release|release|help|learn|context)(?=\s|$)\s*(.*)$/,
+          /^\/(self-assign|repro|ca|jht|test-jht|test|pre-release|release|help|learn|context)(?=\s|$)\s*(.*)$/,
         ) as [string, string, string] | null,
     )
     .filter(
@@ -437,7 +427,7 @@ async function parse() {
   }
   // matched が空でなく、/learn だけのコメントは上で返しているので commands[0] はある
   const [, command, rest] = commands[0]!;
-  const prOnly = ["test", "pack", "test-jht"];
+  const prOnly = ["test", "test-jht"];
 
   if (command === "release" || command === "pre-release") {
     // 権限の広い処理は parse では行わない (parse はだれのコメントでも動くので、権限は contents: read のまま)。
@@ -511,7 +501,7 @@ async function parse() {
     );
     if (!head) return output({ action: "none" });
     await react("eyes");
-    if (command === "test" || command === "pack") {
+    if (command === "test") {
       return output({
         action: command,
         issue,
@@ -1131,17 +1121,6 @@ async function report() {
       ].join("\n"),
     );
     return;
-  }
-
-  if (action === "pack") {
-    const ok = process.env.BOT_JOB_RESULT === "success";
-    await upsertComment(
-      issue,
-      `pack-${process.env.BOT_COMMENT_ID}`,
-      ok
-        ? `📦 テスト版のインストーラー (setup.exe) を作りました (${process.env.BOT_SHA?.slice(0, 7)})。[実行結果](${runUrl}) の Artifacts の **meltype-package** からダウンロードできます (Windows 用)。`
-        : `❌ インストーラーを作れませんでした。[実行結果](${runUrl})`,
-    );
   }
 }
 

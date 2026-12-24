@@ -4,18 +4,12 @@ obj/
 dist/
 build-check/
 revised-build*/
-tsf-build/
-tsf-update*/
 linux/build/
 tui/build/
-native/tip/impl/target/
 
 # 開発初期の試作 (今のソースには含まれない)
 legacy/
 
-# Mac 版のビルド結果
-mac/.build/
-mac/build/
 
 # エディター関連
 .vs/
