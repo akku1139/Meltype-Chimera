@@ -750,6 +750,36 @@ public static class SessionFacadeTests
     }
 
     [Fact]
+    public static void FocusOut_WithImeOpenFalse_DoesNotFlipJapaneseToAlphanumeric()
+    {
+        // #31: 日本語モードでほかのウィンドウへフォーカスを移すと、fcitx5 の deactivate が
+        // focusLeft:true と一緒に imeOpen:false を送ることがある (フォーカス喪失を IM 切替と誤認した経路)。
+        // フォーカス移動に伴う imeOpen:false で共有セッションを英数へ反転してはいけない。
+        var session = Create();
+        session.Direct = false;
+
+        // ほかのウィンドウへ移る (deactivate: focusLeft:true + imeOpen:false)
+        session.Send(new Ime.ImeEvent.CaretMoved(new Ime.ImeCaret { Moved = true, PassedKey = 0, FocusLeft = true }) { ImeOpen = false });
+        Assert.False(session.Direct, "日本語のまま (フォーカス移動で英数に反転しない)");
+
+        // Alacritty に戻る (activate: focusEntered:true + imeOpen:true)
+        session.Send(new Ime.ImeEvent.CaretMoved(new Ime.ImeCaret { Moved = true, PassedKey = 0, FocusEntered = true }) { ImeOpen = true });
+        Assert.False(session.Direct, "フォーカスを戻しても日本語のまま");
+    }
+
+    [Fact]
+    public static void ImClosedInSameField_WithImeOpenFalse_FlipsToAlphanumeric()
+    {
+        // フォーカスは同じ入力欄に残ったまま、ユーザー/外部が IM を閉じた (fcitx5 のトリガーや fcitx5-remote -c、
+        // InputContextSwitchInputMethod) 場合は、フォーカス遷移ではない imeOpen:false として届き、英数に同期する。
+        var session = Create();
+        session.Direct = false;
+
+        session.Send(new Ime.ImeEvent.CaretMoved(new Ime.ImeCaret { Moved = true, PassedKey = 0 }) { ImeOpen = false });
+        Assert.True(session.Direct, "同じ入力欄で IM を閉じたら英数に同期する");
+    }
+
+    [Fact]
     public static void CodeInput_CommentSlashesWithSigilWordsEnabled()
     {
         var session = Create();

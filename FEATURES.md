@@ -21,10 +21,10 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 
 - Meltype-Chimera として別の名前: パッケージ名 (`meltype-chimera`・AUR `meltype-chimera-git`)、IBus エンジン `ibus-engine-meltype-chimera`、fcitx5 アドオン `meltype-chimera`、設定アプリ `meltype-chimera-settings`、デスクトップ entry の表示名、Core のデータフォルダー (`Meltype-Chimera`)。上流の Meltype と同時にインストールして共存できる。
 - fcitx5: 上流の Meltype アドオンと同じ fcitx5 に両方読まれても落ちないようにした (#48)。InputContext のプロパティを `meltypeChimeraState` に、アドオンの C++ シンボルを hidden に。
-- fcitx5: IM の activate・deactivate で実際の開閉 (`imeOpen`) を本体に送る。フォーカス移動による deactivate (`InputContextFocusOut`、または IC がフォーカスを失った `InputMethodDeactivatedEvent`) では `imeOpen:false` を送らず本体のモードを維持し、同じ入力欄で IM を切り替えた・トリガーで閉じた場合 (`hasFocus()` が真) だけ送る (Alacritty でフォーカスを戻すと IME が off になる問題のフォローアップ、#31)。
+- fcitx5: IM の activate・deactivate で実際の開閉 (`imeOpen`) を本体に送る。`deactivate` では `InputContextSwitchInputMethod` だけを同じ入力欄での IM 切替・トリガー閉じとして `imeOpen:false` を送り、ほかのウィンドウへのフォーカス移動 (`InputContextFocusOut`・`InputMethodDeactivated`) では送らない。全 IC が `instance="fcitx5"` の共有セッションを使うため、フォーカス喪失で `imeOpen:false` を送ると日本語/英数が反転し、Alacritty に戻ったとき off になる (#31)。
 - fcitx5: IM のアイコンを hicolor アイコンテーマ (`meltype-chimera`) 経由で表示する。
 - Zenzai: llama.cpp の special token ID を `--override-kv` で上書きし、GGUF を変更せずに上流の llama.cpp を使う。
-- Core: フォーカスが入った出来事 (`ImeEvent.WithCaret` の `FocusEntered`) の `imeOpen` で、入力モードを英数に反転させない (#1/#31)。
+- Core: フォーカスが入った・外れた出来事 (`ImeEvent.WithCaret` の `FocusEntered`・`FocusLeft`) に付く `imeOpen` で、入力モードを日本語/英数に反転させない。同じ入力欄で明示的に IM を開閉した、フォーカス遷移を伴わない `imeOpen` だけを同期する (#1/#31)。
 - fcitx5: トレイ (StatusNotifierItem) のアイコンを言語モードで変える (日本語はピンクの「あ」、英数は青の「A」)。ラベルを出さないバー (swaybar など) でもモードが分かる。アイコンは `linux/make-icons.py` がロゴと同じ配色と同梱フォント (Zen Maru Gothic Bold) の字形から作り、hicolor に `meltype-chimera-kana`・`meltype-chimera-latin` で置く。
 - 設定の「打鍵数・ログ」のキーボード図を JIS 固定から、US 104 配列でも表示する。「打鍵数・ログ」設定の「キーボード図の配列」プルダウン (JIS/US) でユーザーが選び、`KeyCountPage` がその値で JIS/US の `Rows` を切り替える。物理キーボードの配列は OS/xkb に任せて Meltype は自動検出せず、打鍵数の集計 (keycount.json) にも配列は保存しない。
 
