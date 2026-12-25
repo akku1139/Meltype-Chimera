@@ -160,6 +160,19 @@ public static class ConvertingKeysTests
         Assert.Equal("日本語をかく", k.Host.Output.Single());
     }
     [Fact]
+    public static void Arrows_DuringConversion_WrapAtTheEdges()
+    {
+        // Mozc と同じく、変換中に最初の文節で ←、最後の文節で → を押すと反対側の文節へ移動する (端で止まらない)。
+        var k = new Keyboard();
+        k.Type("nihongowokaku ");
+        Assert.Equal("日本語を|書く", string.Join("|", k.Host.View!.Clauses!), "Space で文節に区切って変換");
+        Assert.Equal(0, k.Host.View.SelectedClause);
+        k.Press(VirtualKeys.Left);
+        Assert.Equal(1, k.Host.View.SelectedClause, "最初の文節で ← は最後の文節へラップする");
+        k.Press(VirtualKeys.Right);
+        Assert.Equal(0, k.Host.View.SelectedClause, "最後の文節で → は最初の文節へラップする");
+    }
+    [Fact]
     public static void ConversionStartsAtTheFirstOrLastClause()
     {
         foreach (var last in new[] { false, true })
@@ -337,7 +350,6 @@ public static class ConvertingKeysTests
         var englishFirst = new Keyboard(converter: converter) { PartialCommit = true, EnglishFirstInput = true };
         englishFirst.Type("tanniwotoru");
         englishFirst.Press(VirtualKeys.Convert);
-        englishFirst.Press(VirtualKeys.Left);
         englishFirst.TypeKeys((VirtualKeys.Return, true));
         Assert.Equal("単位を", englishFirst.Host.Document);
         Assert.Equal("とる", englishFirst.Showing);

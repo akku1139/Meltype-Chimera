@@ -162,7 +162,8 @@ public static class ClauseResizeTests
         k.Host.PrecedingText = "これは";
         k.Type("nihongowokaku ");
         Assert.Equal("日本語を|書く", string.Join("|", k.Host.View!.Clauses!));
-        k.Press(VirtualKeys.Left);
+        // nihongowokaku は Space で最初から文節に分かれていて (Whole 候補ではなく) 先頭を選択済み。
+        // この ← は従来は端で no-op だったが wrap で最後へ移動するようになった。文節を縮める Shift+← だけを送る。
         k.Key(VirtualKeys.LShift);
         k.Press(VirtualKeys.Left);
         k.Key(VirtualKeys.LShift, up: true);

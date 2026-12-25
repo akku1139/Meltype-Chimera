@@ -489,8 +489,8 @@ public static class ZenzaiConverterTests
         {
             SessionFacadeTests.Type(session, "kishagakita");
             Assert.True(SpinWait.SpinUntil(() => mozc.Cached(new ConversionRequest("きしゃがきた", null)) is not null, 5000), "先に Mozc が答える");
-            SessionFacadeTests.Type(session, " ");
-            var first = session.HandleKey(VirtualKeys.Left, null, false, false, false, false).View;
+            // Space で変換した直後は先頭の文節を選んでいる。← は従来 no-op だったが wrap で最後へ移動するため、ここでは送らない。
+            var first = SessionFacadeTests.Type(session, " ")[^1].View;
             Assert.Equal(0, first?.SelectedClause, "Zenzai と異なる先頭の文節を選ぶ");
             // Zenzai の答え (汽車が) と違う候補まで選び直す
             session.HandleKey(VirtualKeys.Down, null, false, false, false, false);
