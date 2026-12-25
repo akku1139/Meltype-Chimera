@@ -101,7 +101,7 @@ iパス	CLASS NOUN	READING あいぱす
 競輪選手	CLASS NOUN	READING けいりんせんしゅ
 競輪選手資格検定	CLASS NOUN	READING けいりんせんしゅしかくけんてい
 建設機械施工管理技士	CLASS NOUN	READING けんせつきかいせこうかんりぎし
-建設機械施工技術検定試験	CLASS NOUN	READING けんせつきかいせこうかんりぎじゅつけんていしけん
+建設機械施工管理技術検定試験	CLASS NOUN	READING けんせつきかいせこうかんりぎじゅつけんていしけん
 建築基準適合判定資格者	CLASS NOUN	READING けんちくきじゅんてきごうはんていしかくしゃ
 建築基準適合判定資格者国家試験	CLASS NOUN	READING けんちくきじゅんてきごうはんていしかくしゃこっかしけん
 建築士	CLASS NOUN	READING けんちくし

@@ -582,9 +582,13 @@ above as far as the program is concerned.
 記事の変更履歴から投稿者を確認できます。元のデータ及び当該ファイル、当該ファイルに含まれる辞書データのライセンスはMeltype Contributorsが追加した部分を含め、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)です。
 
 参照した記事
+
 - [https://ja.wikipedia.org/w/index.php?title=国家試験&oldid=110920612#国家試験の一覧](https://ja.wikipedia.org/w/index.php?title=国家試験&oldid=110920612#国家試験の一覧) 2026年12月25日時点
+
 ライセンス
+
 - [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
 これらは、当該ファイルの冒頭にも、簡略化して示されています。
 
 ### そのほかの辞書
