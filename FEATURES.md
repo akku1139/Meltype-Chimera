@@ -21,7 +21,7 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 
 - Meltype-Chimera として別の名前: パッケージ名 (`meltype-chimera`・AUR `meltype-chimera-git`)、IBus エンジン `ibus-engine-meltype-chimera`、fcitx5 アドオン `meltype-chimera`、設定アプリ `meltype-chimera-settings`、デスクトップ entry の表示名、Core のデータフォルダー (`Meltype-Chimera`)。上流の Meltype と同時にインストールして共存できる。
 - fcitx5: 上流の Meltype アドオンと同じ fcitx5 に両方読まれても落ちないようにした (#48)。InputContext のプロパティを `meltypeChimeraState` に、アドオンの C++ シンボルを hidden に。
-- fcitx5: IM の activate・deactivate で実際の開閉 (`imeOpen`) を本体に送る。
+- fcitx5: IM の activate・deactivate で実際の開閉 (`imeOpen`) を本体に送る。フォーカス移動による deactivate (`InputContextFocusOut`、または IC がフォーカスを失った `InputMethodDeactivatedEvent`) では `imeOpen:false` を送らず本体のモードを維持し、同じ入力欄で IM を切り替えた・トリガーで閉じた場合 (`hasFocus()` が真) だけ送る (Alacritty でフォーカスを戻すと IME が off になる問題のフォローアップ、#31)。
 - fcitx5: IM のアイコンを hicolor アイコンテーマ (`meltype-chimera`) 経由で表示する。
 - Zenzai: llama.cpp の special token ID を `--override-kv` で上書きし、GGUF を変更せずに上流の llama.cpp を使う。
 - Core: フォーカスが入った出来事 (`ImeEvent.WithCaret` の `FocusEntered`) の `imeOpen` で、入力モードを英数に反転させない (#1/#31)。
