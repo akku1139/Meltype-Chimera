@@ -402,7 +402,7 @@ public sealed class Settings
     public CompositionOpacity CompositionOpacity { get; set; } = CompositionOpacity.Opaque;
 
     [Category("表示"), DisplayName("打ったキーを表示")]
-    public TypedKeysStyle TypedKeys { get; set; } = TypedKeysStyle.Kana;
+    public TypedKeysStyle TypedKeys { get; set; } = TypedKeysStyle.Keys;
 
     [Category("動作する場面"), DisplayName("入力言語が日本語のときだけ"), Platforms(Platform.Windows)]
     public bool JapaneseKeyboardOnly { get; set; }
