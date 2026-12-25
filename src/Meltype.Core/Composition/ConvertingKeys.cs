@@ -65,11 +65,23 @@ internal static class ConvertingKeys
         });
     }
 
-    /// <summary>文全体の文節は文節に分けてから、step だけ隣の文節を選ぶ (端では止まる)。</summary>
+    /// <summary>
+    /// 文全体の文節は文節に分けてから、step だけ隣の文節を選ぶ。文節に分かれている状態で端から ←/→ したときは、
+    /// Mozc と同じく反対側の端へラップする。文全体の候補 (Whole) から文節選択に入る最初の ←/→ は、変換前の矢印
+    /// (<see cref="EnterClauseSelection"/>) と同じ入口の挙動なので、preedit の左右として従来どおり clamp する。
+    /// </summary>
     private static Conversion SelectClause(Conversion conversion, int step)
     {
+        var enteringWhole = conversion.Clauses is [Clause.Whole];
         var split = ConversionStart.SplitWholeSentence(conversion);
-        return split.WithSelected(Math.Clamp(split.Selected + step, 0, split.Clauses.Count - 1));
+        var count = split.Clauses.Count;
+        // SplitWholeSentence は Whole を文節に分けるとき Selected を先頭 (0) にリセットする。Whole への最初の矢印は
+        // 文節選択への入口なので、ここではラップせず旧来の端エントリ (← は先頭のまま、→ は次の文節へ) を保つ。
+        if (enteringWhole) return split.WithSelected(Math.Clamp(split.Selected + step, 0, count - 1));
+        // 文節を選んでいる状態で左端で ←、右端で → を押したときは、反対側の端の文節へ移動する。
+        var selected = (split.Selected + step) % count;
+        if (selected < 0) selected += count;
+        return split.WithSelected(selected);
     }
 
     /// <summary>設定「変換中の F6〜F10 は選んだ文節だけに効かせる」。書き換えた文節 (敬語) は、候補で元の文字に戻すか書き換えたまま確定するだけで、形を変えない。</summary>

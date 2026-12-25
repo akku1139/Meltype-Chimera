@@ -122,6 +122,9 @@ public static class ControlShortcutsTests
         var clauses = k.Host.View!.Clauses!;
         k.Host.PhysicalShift = true;
         k.Key(VirtualKeys.LShift);
+        // ATOK では Shift+→/← が文節の移動。端で wrap すると最後へ飛ぶため、ここでは Shift+→ で次へ移ってから
+        // Shift+← で範囲内を戻り、選択を先頭に戻して ↓ の部分確定を検証する (端の wrap は専用テストで扱う)。
+        k.Press(VirtualKeys.Right);
         k.Press(VirtualKeys.Left);
         k.Key(VirtualKeys.LShift, up: true);
         k.Host.PhysicalShift = false;
