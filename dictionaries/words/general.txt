@@ -8,11 +8,11 @@
 価格	CLASS NOUN	READING かがく MISSPELLED
 耐量子	CLASS NOUN	READING たいりょうし
 # Discord の変換レポートで不足していた語
-音ゲー	CLASS NOUN	READING おんげー
+音ゲー	CLASS NOUN	READING おとげー
 すこん部	CLASS NOUN	READING すこんぶ
 ガチ	CLASS NOUN	READING かち MISSPELLED
 めるちゃん	CLASS NOUN	READING めるちゃん
-淫夢	CLASS NOUN	READING いんゆめ
+淫夢	CLASS NOUN	READING いんむ
 誕おめ	CLASS NOUN	READING たんおめ
 # 協力してくださった方々 (README) の名前。かな・カタカナのままで出る名前 (しぐれ・あげちゃ・ウパー …) は入れない (issue #156)
 くらいど！	CLASS NOUN	READING くらいど
