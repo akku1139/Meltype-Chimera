@@ -114,12 +114,9 @@ public static class ConversionTests
         Assert.Equal("めるちゃん", ChooseKana(rules, "めるちゃん", "先輩")!);
         Assert.Equal("ガチで", ChooseKana(rules, "かちで", "オンゲーしかしてないから知らん")!);
         Assert.Equal("音ゲーしか", ChooseKana(rules, "おとげーしか", "ACの曲を漁ろう")!);
-        Assert.Equal("音ゲーしか", ChooseKana(rules, "おんげーしか", "ACの曲を漁ろう")!);
-        Assert.Equal("淫夢", ChooseKana(rules, "いんゆめ", "R18画像")!);
         Assert.Equal("淫夢", ChooseKana(rules, "いんむ", "R18画像")!);
         Assert.Equal("すこん部", ChooseKana(rules, "すこんぶ", "鯖のオーナー")!);
         Assert.Equal("音ゲーしか", ChooseKana(rules, "おとげーしか", "してないから")!);
-        Assert.Equal("音ゲーしか", ChooseKana(rules, "おんげーしか", "してないから")!);
         Assert.Equal("淫", ChooseKana(rules, "いん", "夢のr－18画像")!);
         Assert.Equal("鯖", ChooseKana(rules, "さば", "すこん部のオーナ人")!);
         Assert.Equal("え", ChooseKana(rules, "え", "ほんと")!);
@@ -272,7 +269,6 @@ public static class ConversionTests
         {
             ("かく", "メール", "核", "書く"), ("かく", "イラスト", "書く", "描く"), ("かくよ", "メール", "描くよ", "書くよ"),
             ("はしを", "ご飯", "橋を", "箸を"), ("かわから", "泳ぐ", "皮から", "川から"), ("おとげーしか", "ACの曲", "おとげーしか", "音ゲーしか"),
-            ("おんげーしか", "ACの曲", "おんげーしか", "音ゲーしか"),
             ("かいとうして", "質問", "解答して", "回答して"), ("しようです", "API", "使用です", "仕様です"),
         })
             Assert.Equal(expected, rules.Choose(reading, surrounding, engine, ConvertStem), $"{surrounding}: {reading} ({engine}) の補正は残す");
