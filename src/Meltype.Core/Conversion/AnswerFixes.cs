@@ -19,8 +19,7 @@ internal static class AnswerFixes
     ///   2. ユーザーが前に選び直した変換 (学習)
     ///   3. 変換エンジンの結果 (入力欄のキャレットの前の文字を文脈として渡している)
     /// </summary>
-    /// <param name="before">kana の前の文字 (変換エンジンに渡した文脈)。小書きのかなをつなげて変換し直すときに渡す。</param>
-    public static IReadOnlyList<FixedAnswer> Fix(IReadOnlyList<ConversionClause> parts, string kana, string before, AnswerContext context)
+    public static IReadOnlyList<FixedAnswer> Fix(IReadOnlyList<ConversionClause> parts, string kana, AnswerContext context)
     {
         // 読み全体が補助辞書・絵文字の辞書の語 (かんがえるかお → 🤔) なら、文節に分けずに 1 つの文節にして候補を出す。
         if (parts.Count > 1 && context.IsListedReading(kana))
@@ -28,7 +27,7 @@ internal static class AnswerFixes
             // 注記は候補全体の出典を示すので、すべての文節が Zenzai の答えのときに引き継ぐ。
             parts = [new ConversionClause(kana, string.Concat(parts.Select(p => p.Text)), Zenzai: parts.All(p => p.Zenzai))];
         }
-        parts = JoinSmallKana(parts, before, context);
+        parts = FixSmallKana(parts);
         var clauses = parts.Select(p =>
         {
             var text = TextChars.NormalizeHalfWidth(p.Text, p.Reading);
@@ -104,28 +103,28 @@ internal static class AnswerFixes
     }
 
     /// <summary>
-    /// 小書きのかな (ぃ ぇ ゃ …) で始まる文節は前の文節とつなげる。小書きのかなから始まる語は無いので、
-    /// 変換エンジンの知らない語を区切り間違えたもの (こうぃ → 光|ぃ)。つなげた読みは、その文節だけで変換し直す
-    /// (こうぃ → コウィ。wi で打っていれば こゐ も候補に出る)。
+    /// 小書きのかな (ぃ ぇ ゃ …) で始まる文節を前の文節につなぎ、かなでない文字の後ろに小書きのかなが残る文節は、読みをカタカナにする
+    /// (こうぃ → 光|ぃ → コウィ。wi で打っていれば こゐ も候補に出る)。
+    /// 小書きのかなから始まる語も、漢字・英字の後ろに小書きのかなが付く語も無いので、どちらも変換エンジンが知らない語を変換し損ねたもの。
+    /// 文節をつないだものだけでなく文節の並び全体を見るのは、Mozc が こう|ぃ に区切る読みを、Zenzai は 光ぃ と 1 文節で答えるため。
+    /// 変換エンジンには頼み直さない (同じ読みを同じ辞書で変換するので、区切りは変わらない)。
     /// </summary>
-    private static IReadOnlyList<ConversionClause> JoinSmallKana(IReadOnlyList<ConversionClause> parts, string before, AnswerContext context)
+    private static IReadOnlyList<ConversionClause> FixSmallKana(IReadOnlyList<ConversionClause> parts)
     {
-        if (!parts.Skip(1).Any(p => p.Reading.Length > 0 && KanaChars.IsSmallKana(p.Reading[0]))) return parts;
         var joined = new List<ConversionClause>();
         foreach (var part in parts)
         {
             if (joined.Count > 0 && part.Reading.Length > 0 && KanaChars.IsSmallKana(part.Reading[0]))
-            {
-                var reading = joined[^1].Reading + part.Reading;
-                // 変換しても漢字の後ろに小書きのかなが残る (光ぃ) なら、カタカナ (コウィ) にする。
-                var text = context.Convert(reading, before + string.Concat(joined.Take(joined.Count - 1).Select(c => c.Text)));
-                if (Enumerable.Range(1, Math.Max(0, text.Length - 1)).Any(i => KanaChars.IsSmallKana(text[i]) && !KanaChars.IsKana(text[i - 1]))) text = KanaChars.ToKatakana(reading);
-                joined[^1] = new ConversionClause(reading, text);
-            }
+                joined[^1] = new ConversionClause(joined[^1].Reading + part.Reading, joined[^1].Text + part.Text);
             else joined.Add(part);
         }
-        return joined;
+        // カタカナにした文節は変換エンジンの答えを捨てるので、候補も Zenzai の注記も引き継がない
+        return [.. joined.Select(c => HasStrandedSmallKana(c.Text) ? new ConversionClause(c.Reading, KanaChars.ToKatakana(c.Reading)) : c)];
     }
+
+    /// <summary>文字の 2 文字目以降に、かなでない文字 (漢字・英字) の後ろの小書きのかな (光ぃ の ぃ) があるか。</summary>
+    private static bool HasStrandedSmallKana(string text) =>
+        Enumerable.Range(1, Math.Max(0, text.Length - 1)).Any(i => KanaChars.IsSmallKana(text[i]) && !KanaChars.IsKana(text[i - 1]));
 
     // 助詞だけの文節の読み (ワークアラウンド (Mozc の誤変換) で、かなに戻す読み)
     private static readonly FrozenSet<string> MozcParticles = ["は", "が", "を", "に", "で", "と", "も", "へ", "の", "や", "か", "から", "まで", "より"];
@@ -164,12 +163,13 @@ internal sealed record FixedAnswer(string Reading, string Engine, IReadOnlyList<
 /// <summary>
 /// <see cref="AnswerFixes.Fix"/> が読む文脈。Surrounding は文脈の手がかりに渡す前の文字 (キャレットの前と変換ボックスの英語)、Following はキャレットの後ろ、
 /// PrecedingText はキャレットの前の文字、TypedLetterOrDigit は打ったものに英数字があるか。
+/// 変換エンジンに頼む関数は渡さない。答えの直しが読み全体でない読みを Zenzai に頼むと、1 打鍵に 1 件しか処理されない Zenzai の依頼
+/// (<see cref="Engines.LatestRequestWorker{TRequest}"/>) を、読み全体の依頼から奪う。
 /// </summary>
 /// <param name="ContextRule">文脈の手がかり辞書 (読み, 前後の文字, 今の文字) → 選ぶ文字。無ければ null。</param>
 /// <param name="Learned">前に選び直した変換 (読み → 文字)。</param>
 /// <param name="IsListedReading">補助辞書・絵文字の辞書に読み全体がある語か。</param>
-/// <param name="Convert">読み全体を、前の文字を文脈にして変換した文字。</param>
 internal sealed record AnswerContext(
     string Surrounding, string Following, string PrecedingText, bool TypedLetterOrDigit,
     Func<string, string, string, string?> ContextRule, Func<string, string?> Learned,
-    Func<string, bool> IsListedReading, Func<string, string, string> Convert);
+    Func<string, bool> IsListedReading);
