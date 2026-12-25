@@ -18,6 +18,7 @@ internal enum Platform
     Windows = 1,
     Mac = 2,
     Linux = 4,
+    Android = 8,
 }
 
 /// <summary>
@@ -206,6 +207,9 @@ public sealed class Settings
     [Category("Meltype"), DisplayName("有効にする")]
     public bool Enabled { get; set; } = true;
 
+    [Browsable(false), Platforms(Platform.Android), Description("Android でコピーしたものをクリップボード履歴に記録する。")]
+    public bool ClipboardHistoryEnabled { get; set; }
+
     [Category("Meltype"), DisplayName("動作モード"), Platforms(Platform.Windows)]
     [JsonConverter(typeof(InputModeJsonConverter))]
     public InputMode Mode { get; set; } = InputMode.Tsf;
@@ -224,9 +228,6 @@ public sealed class Settings
     [Category("英語 / 日本語の判定"), DisplayName("英字を主に入力 (変換キー / ↓ で日本語に)"),
      Description("Microsoft IME の「主に英語を入力する」と同じです。")]
     public bool EnglishFirstInput { get; set; }
-
-    [Category("英語 / 日本語の判定"), DisplayName("英数状態でもローマ字を検知"), Platforms(Platform.Windows | Platform.Linux)]
-    public bool DirectModeAutoDetect { get; set; }
 
     [Category("英語 / 日本語の判定"), DisplayName("/ $ @ で始まる語はそのまま入力"),
      Description("例: /command・$skill・@ファイル名")]
@@ -510,6 +511,8 @@ public sealed class Settings
     [
         nameof(ZenzaiServerPath), nameof(ZenzaiModelPath),
         nameof(FileLog), nameof(LogTypedText), nameof(AllowInjectedInput),
+        // 履歴の許可は、この端末で選んだものを使う。
+        nameof(ClipboardHistoryEnabled),
     ];
 
     /// <summary>旧文字列を共通のキー一覧へ追加し、既存の登録と重なるものは一つにまとめる。</summary>
