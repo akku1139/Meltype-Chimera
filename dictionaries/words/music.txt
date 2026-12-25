@@ -2,8 +2,6 @@
 # Copyright (C) 2026 Meltype Contributors
 # 作り手・歌い手の名前と曲名。合成音声のキャラクター名・ソフトウェア名と、Wikipedia から収録したボカロP・ボカロ曲は voice-synthesis.txt。
 # 形式: 語の辞書 (表記<Tab>CLASS 品詞<Tab>SPELLING 綴り<Tab>READING 読み …)
-# Issue #1155 (ボカロP の Orangestar の別名)
-蜜柑星	CLASS NOUN	READING みかんせい
 # きゅうくらりん (曲名) を 旧クラリン にしない (issue #1278)
 きゅうくらりん	CLASS PROPER_NOUN	READING きゅうくらりん
 # ななひら が 七平 になっていた (辞書追加リクエストのメモ)
