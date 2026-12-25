@@ -563,12 +563,18 @@ public:
 
     // フォーカスが外れた・入力メソッドを切り替えた。Shift を離したことは届かないことがあるので忘れる (#1033)
     void deactivate(const fcitx::InputMethodEntry &, fcitx::InputContextEvent &event) override {
-        event.inputContext()->propertyFor(&factory_)->shiftHeld = false;
-        event.inputContext()->propertyFor(&factory_)->enterTimer.reset();
-        const bool focusOut = event.type() == fcitx::EventType::InputContextFocusOut;
-        // フォーカスアウト (ほかの入力欄への移動) では本体のモードを残す (入力欄ごとの学習モードを壊さない)。
+        auto *ic = event.inputContext();
+        ic->propertyFor(&factory_)->shiftHeld = false;
+        ic->propertyFor(&factory_)->enterTimer.reset();
+        // ほかのウィンドウ・入力欄へのフォーカス移動は InputContextFocusOut で来る。Wayland/X11 の IM モジュールや
+        // IM 共有 (Share Input State) のタイミングでは、フォーカスを失ったときに InputMethodDeactivatedEvent が
+        // 届くこともあり、その IC は hasFocus()==false になる。同じ入力欄で IM を切り替えた・トリガーで閉じた場合は
+        // IC がフォーカスを保つ (hasFocus()==true)。イベント種別と IC のフォーカス状態の両方で、フォーカス移動と
+        // IM の開閉を区別する (#31 follow-up: Alacritty でフォーカスを戻すと IME が off になる)。
+        const bool focusOut = event.type() == fcitx::EventType::InputContextFocusOut || !ic->hasFocus();
+        // フォーカスアウト (ほかの入力欄・ウィンドウへの移動) では本体のモードを残す (入力欄ごとの学習モードを壊さない)。
         // IM の切り替え・トリガーによる deactivate (フォーカスは変わらない) のときだけ、実際の開閉 (imeOpen=false) を本体に知らせる。
-        leave(event.inputContext(), focusOut, !focusOut);
+        leave(ic, focusOut, !focusOut);
     }
 
     const fcitx::Configuration *getConfig() const override { return &config_; }
