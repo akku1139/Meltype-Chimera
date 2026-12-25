@@ -298,8 +298,18 @@ internal static class TextComposer
         return PendingText(text, length - last.Raw.Length, length, final);
     }
 
-    /// <summary>変換用の区間分け。末尾の入力途中の子音は確定扱い (n → ん) にして日本語区間の読みに含める。</summary>
-    public static IReadOnlyList<CompositionSegment> ConversionSegments(this TypedText text) => ConversionReadings(text, text.Segments());
+    /// <summary>
+    /// 子音だけ打った入力 (#8) の、辞書の語になる読み (重みの軽い順)。自動の表示のときだけ使い、英文の文脈と
+    /// 知っている英単語 (sky・nhk) は子音の並びとして読まない (英字のまま)。形を選んだ入力 (F6〜F10) は使わない。
+    /// </summary>
+    public static IReadOnlyList<string> ConsonantReadings(this TypedText text) =>
+        text.Mode != DisplayMode.Auto || text.Env.Context().PrecedingEnglish == true || text.Env.Context().FollowingEnglish == true ||
+        text.Env.Detector.Words.IsLatticeEnglishWord(text.Env.LearnedLanguages, text.Raw) ? [] : text.Env.Detector.ConsonantReadings(text.Raw);
+
+    /// <summary>変換用の区間分け。末尾の入力途中の子音は確定扱い (n → ん) にして日本語区間の読みに含める。
+    /// 子音だけ打った入力 (#8) なら、辞書の語になる読み (かんじ) の 1 区間。</summary>
+    public static IReadOnlyList<CompositionSegment> ConversionSegments(this TypedText text) =>
+        text.ConsonantReadings() is [var reading, ..] ? [new CompositionSegment(false, reading, text.Raw)] : ConversionReadings(text, text.Segments());
 
     /// <summary>
     /// 変換用の区間分けと、その英日の区切りの別案 (軽い順に count 案まで。先頭は <see cref="ConversionSegments"/>)。
@@ -308,9 +318,12 @@ internal static class TextComposer
     public static IReadOnlyList<IReadOnlyList<CompositionSegment>> ConversionSegmentAlternatives(this TypedText text, int count)
     {
         var alternatives = new List<IReadOnlyList<CompositionSegment>>();
+        // 子音だけ打った入力 (#8) は、辞書の語になる読み (かんじ・かじ …) を別案として並べる (変換の候補になる)
+        foreach (var reading in text.ConsonantReadings())
+            alternatives.Add([new CompositionSegment(false, reading, text.Raw)]);
         foreach (var segments in text.SegmentAlternatives(count).Select(a => ConversionReadings(text, a)))
             if (!alternatives.Any(a => a.SequenceEqual(segments))) alternatives.Add(segments);
-        return alternatives;
+        return [.. alternatives.Take(Math.Max(count, 1))];
     }
 
     /// <summary>日本語の区間の読みを、確定するときの文節の並び (<see cref="SegmentClauses"/>) の読みと入力途中の子音にする。</summary>

@@ -703,6 +703,9 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
         return count;
     }
 
+    /// <summary>かな kana が辞書の語のときの重み (<see cref="JapaneseEdge"/> と同じ)。語でなければ NaN (子音だけの入力の読みが使う)。</summary>
+    internal double WordCost(string kana) => JapaneseEdge(0, 0, kana).Cost;
+
     private (LatticeEdge Edge, double Cost) JapaneseEdge(int start, int end, string kana)
     {
         var particle = IsNounParticle(kana);
@@ -945,7 +948,7 @@ internal sealed class ReadingLattice(WordJudge words, LinkWeights weights)
         }
     }
 
-    private bool IsWordPrefix(string kana) =>
+    internal bool IsWordPrefix(string kana) =>
         JapaneseLexicon.CommonHasPrefix(kana) || JapaneseLexicon.RareHasPrefix(kana) || CommonReadings.Katakana.HasPrefix(kana) || CommonReadings.Brands.HasPrefix(kana) ||
         CommonReadings.NameReadings.HasPrefix(kana) || Words.UserJapanesePrefixes.Contains(kana);
 

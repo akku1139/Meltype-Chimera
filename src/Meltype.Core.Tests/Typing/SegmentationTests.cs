@@ -1153,4 +1153,42 @@ public static class SegmentationTests
         Assert.True(k.Host.View is { Converting: true } view && view.Candidates.Contains("ぜんいん"),
             "n を 1 回しか打たなくても、ん と読む別の読みを変換の候補に残す (zenin の 全員): " + string.Join(",", k.Host.View?.Candidates ?? []));
     }
+
+    // #8
+    [Fact]
+    public static void ConsonantOnly_ConvertsByDictionaryReading()
+    {
+        // 子音だけ打った入力は、辞書の語の頭に当たる読み (k → か…、n → ん) で読む。Space で変換を始める
+        var knj = new Keyboard();
+        knj.Type("knj ");
+        Assert.True(knj.Host.View is { Converting: true } knjView && knjView.Candidates.Contains("かんじ"),
+            "knj は かんじ の変換の候補 (: " + string.Join(",", knj.Host.View?.Candidates ?? []) + ")");
+        knj.Type("\n");
+        Assert.Equal("かんじ", knj.Host.Document);
+
+        var kj = new Keyboard();
+        kj.Type("kj ");
+        Assert.True(kj.Host.View is { Converting: true } kjView && kjView.Candidates.Contains("かじ"),
+            "kj は かじ の変換の候補: " + string.Join(",", kj.Host.View?.Candidates ?? []));
+
+        // 辞書の語になる読みが無ければ、英字のまま (Space は空白を足す)
+        var zx = new Keyboard();
+        zx.Type("zx ");
+        Assert.Equal("zx ", zx.Showing, "読める読みが無い子音の並びは英字のまま");
+
+        // 知っている英単語 (sky) は子音の並びとして読まない
+        var sky = new Keyboard();
+        sky.Type("sky ");
+        Assert.Equal("sky ", sky.Showing, "英単語は子音だけで読まない");
+
+        // Enter での確定は、Space で変換しない限り打った英字のまま
+        var enter = new Keyboard();
+        enter.Type("knj\n");
+        Assert.Equal("knj", enter.Host.Document);
+
+        // 母音が混ざる入力は子音だけで読まない (今までどおりローマ字として読む: kanj → かんj)
+        var kana = new Keyboard();
+        kana.Type("kanj");
+        Assert.Equal("かんj", kana.Showing, "母音を含む入力は普通のローマ字として読む");
+    }
 }
