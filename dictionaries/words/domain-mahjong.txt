@@ -5,7 +5,8 @@
 # 雀魂の人名・作品の語は domain-works2-mahjongsoul.txt。
 # 形式: 語の辞書 (表記<Tab>CLASS 品詞<Tab>READING 読み …)
 # りゃん の語。Mozc は知っているが、読みが判定の語彙に無いと ryan が人名の Ryan になる (ryanhann → Ryan版)。
-# RARE の読みの重さでは Ryan + 日本語の語に負けるので、RARE を付けない
+# RARE の読みの重さでは Ryan + 日本語の語に負けるので、RARE を付けない。
+# そのため、人名の Ryan の直後に助詞なしで はん・わん・ぴん・そー で始まる語を打つと りゃん になることがある (ryanhannninn → リャン犯人。ryanhahannninn → Ryanは犯人)
 二翻	CLASS NOUN	READING りゃんはん
 二萬	CLASS NOUN	READING りゃんわん
 二筒	CLASS NOUN	READING りゃんぴん
