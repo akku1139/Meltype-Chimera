@@ -221,6 +221,12 @@ public sealed partial class KeyCounter
         lock (_lock) return [.. _data.Keys.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.Ordinal)];
     }
 
+    /// <summary>保存されているキーごとの打鍵数の全件。上位以外の特定キーの有無を見たいときに使う。</summary>
+    public IReadOnlyDictionary<string, long> AllKeys()
+    {
+        lock (_lock) return new Dictionary<string, long>(_data.Keys);
+    }
+
     /// <summary>日の新しい順。</summary>
     public List<KeyValuePair<string, long>> RecentDays()
     {
