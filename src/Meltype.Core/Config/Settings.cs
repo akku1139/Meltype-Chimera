@@ -98,6 +98,13 @@ public enum TypedKeysStyle
     [Description("漢字変換前 (きょうはgoogle)")] Kana,
 }
 
+/// <summary>打鍵数ページのキーボード図の配列。物理キーボードは OS/xkb に任せ Meltype は自動検出しないため、図の表示用にユーザーが選ぶ (#29)。</summary>
+public enum KeyboardDiagramLayout
+{
+    [Description("JIS (日本語 106/109)")] Jis,
+    [Description("US (英語 104)")] Us,
+}
+
 /// <summary>日本語入力のときの Space (何も打っていないとき) と Shift + Space で入れるスペース。</summary>
 public enum SpaceWidth
 {
@@ -404,6 +411,10 @@ public sealed class Settings
     [Category("表示"), DisplayName("打ったキーを表示")]
     public TypedKeysStyle TypedKeys { get; set; } = TypedKeysStyle.Keys;
 
+    [Category("打鍵数・ログ"), DisplayName("キーボード図の配列"),
+     Description("打鍵数・ログのキーボード図を JIS / US どちらの配列で描くか。物理キーボードの配列は OS の xkb 設定に合わせてください。")]
+    public KeyboardDiagramLayout KeyboardDiagram { get; set; } = KeyboardDiagramLayout.Jis;
+
     [Category("動作する場面"), DisplayName("入力言語が日本語のときだけ"), Platforms(Platform.Windows)]
     public bool JapaneseKeyboardOnly { get; set; }
 
@@ -695,6 +706,7 @@ public sealed class Settings
         if (!Enum.IsDefined(RomajiLayout)) RomajiLayout = RomajiLayout.Qwerty;
         if (!Enum.IsDefined(RomajiTable)) RomajiTable = RomajiTable.Standard;
         if (!Enum.IsDefined(KeyCount)) KeyCount = KeyCountMode.Off;
+        if (!Enum.IsDefined(KeyboardDiagram)) KeyboardDiagram = KeyboardDiagramLayout.Jis;
         AppRules ??= [];
         // 手で書いた config.json の、選べない記号の形は Meltype が決める形にする
         Symbols = (Symbols ?? []).Where(p => SymbolRow.IsValid(p.Key, p.Value)).ToDictionary();

@@ -10,6 +10,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Meltype.Config;
 using Meltype.Input;
 
 namespace Meltype.SettingsApp;
@@ -23,7 +24,7 @@ internal static class KeyCountPage
 {
     public const string Title = "打鍵数・ログ";
 
-    public static Control Build(Window owner, Control settings)
+    public static Control Build(Window owner, SettingsStore store, Control settings)
     {
         var counter = KeyCounter.Open(Config.AppPaths.DataDirectory);
         var view = new StackPanel { Spacing = 12 };
@@ -35,7 +36,7 @@ internal static class KeyCountPage
         {
             (shownTotal, shownDay) = (counter.Total, DateTime.Today);
             view.Children.Clear();
-            view.Children.AddRange(Charts(counter));
+            view.Children.AddRange(Charts(counter, store));
         }
 
         // 取り込み・リセットは、keycount.json に書けたときだけ終わったと出す (書けなければ何も変えていない)
@@ -100,15 +101,18 @@ internal static class KeyCountPage
             message);
     }
 
-    private static IEnumerable<Control> Charts(KeyCounter counter)
+    private static IEnumerable<Control> Charts(KeyCounter counter, SettingsStore store)
     {
         var today = DateTime.Today;
         var days = Enumerable.Range(0, 14).Select(i => counter.OnDay(today.AddDays(i - 13))).ToArray();
         var keys = counter.TopKeys();
+        // キーボード図の配列は「打鍵数・ログ」設定のプルダウン (config.json) でユーザーが選ぶ。物理配列は OS/xkb 任せで自動検出しない (#29)。
+        var jis = store.Current.KeyboardDiagram == KeyboardDiagramLayout.Jis;
+        var rows = jis ? Rows : UsRows;
         var dayCounts = counter.RecentDays().ToDictionary(p => p.Key, p => p.Value);
         var analysis = counter.Analyze(today);
         yield return Pages.Card(Today(counter.Total, days));
-        yield return Pages.Card(Section("キーボード", "よく打つキーほどピンクに近い色"), Keyboard(keys), Hands(analysis));
+        yield return Pages.Card(Section("キーボード", "よく打つキーほどピンクに近い色"), Keyboard(keys, rows, jis), Hands(analysis));
         yield return Pages.Card(Section("よく打つキー", "上位 10 キー"), Ranking(keys));
         yield return Pages.Card(Section("1 日のリズム", "時間帯ごとの打鍵数"), Rhythm(analysis));
         yield return Pages.Card(Section("日ごとの記録", "1 マス 1 日"), Calendar(dayCounts, today));
@@ -249,19 +253,45 @@ internal static class KeyCountPage
             (VirtualKeys.RControl, "Ctrl", 1.5), (0, "", 0.25), (VirtualKeys.Left, "←", 1), (VirtualKeys.Down, "↓", 1), (VirtualKeys.Right, "→", 1)],
     ];
 
+    // キーボードの図: US 104 配列。JIS の Rows と同じ (仮想キーコード, 表示, 幅) の並びで、JIS にしか無い
+    // 半角/全角・変換・無変換・かな・¥/_ のキーを除き、記号の位置と Shift/Enter/Space の幅を US 配列に合わせたもの。
+    // 数は JIS と同じく KeyCounter.KeyName(vk) で引く。英数字と修飾キーは JIS/US で VK・名前・位置が共通。
+    // 記号キーの一部 (@ ; : ^ \ など) は VK が JIS 刻印ベースで交差するため、US 刻印と集計名が完全には一致しない
+    // (例: US の ' キーは VK 0xDE で KeyName が "^")。物理配列を xkb に任せ Meltype に JIS/US 設定を持たない方針では、
+    // 主要キーのヒートマップと US の見た目を優先し、記号の名前解決は別途課題。
+    private static readonly (int Vk, string Label, double Width)[][] UsRows =
+    [
+        [(0x1B, "Esc", 1), (0, "", 0.5), (0x70, "F1", 1), (0x71, "F2", 1), (0x72, "F3", 1), (0x73, "F4", 1), (0, "", 0.25),
+            (0x74, "F5", 1), (0x75, "F6", 1), (0x76, "F7", 1), (0x77, "F8", 1), (0, "", 0.25),
+            (0x78, "F9", 1), (0x79, "F10", 1), (0x7A, "F11", 1), (0x7B, "F12", 1)],
+        [(0xC0, "`", 1), (0x31, "1", 1), (0x32, "2", 1), (0x33, "3", 1), (0x34, "4", 1), (0x35, "5", 1), (0x36, "6", 1), (0x37, "7", 1),
+            (0x38, "8", 1), (0x39, "9", 1), (0x30, "0", 1), (VirtualKeys.OemMinus, "-", 1), (0xBB, "=", 1), (VirtualKeys.Back, "BS", 2),
+            (0, "", 0.25), (0x2E, "Del", 1)],
+        [(VirtualKeys.Tab, "Tab", 1.5), (0x51, "Q", 1), (0x57, "W", 1), (0x45, "E", 1), (0x52, "R", 1), (0x54, "T", 1), (0x59, "Y", 1), (0x55, "U", 1),
+            (0x49, "I", 1), (0x4F, "O", 1), (0x50, "P", 1), (VirtualKeys.Oem4, "[", 1), (VirtualKeys.Oem6, "]", 1), (0xDC, "\\", 1.5)],
+        [(0x14, "Caps", 1.75), (0x41, "A", 1), (0x53, "S", 1), (0x44, "D", 1), (0x46, "F", 1), (0x47, "G", 1), (0x48, "H", 1), (0x4A, "J", 1),
+            (0x4B, "K", 1), (0x4C, "L", 1), (0xBA, ";", 1), (0xDE, "'", 1), (VirtualKeys.Return, "Enter", 2.25)],
+        [(VirtualKeys.LShift, "Shift", 2.25), (0x5A, "Z", 1), (0x58, "X", 1), (0x43, "C", 1), (0x56, "V", 1), (0x42, "B", 1), (0x4E, "N", 1), (0x4D, "M", 1),
+            (VirtualKeys.OemComma, ",", 1), (VirtualKeys.OemPeriod, ".", 1), (VirtualKeys.Oem2, "/", 1), (VirtualKeys.RShift, "Shift", 2.75),
+            (0, "", 1.25), (VirtualKeys.Up, "↑", 1)],
+        [(VirtualKeys.LControl, "Ctrl", 1.25), (VirtualKeys.LWin, "Win", 1.25), (VirtualKeys.LMenu, "Alt", 1.25),
+            (VirtualKeys.Space, "", 7.5), (VirtualKeys.RMenu, "Alt", 1.25), (VirtualKeys.RWin, "Win", 1.25), (VirtualKeys.RControl, "Ctrl", 1.25),
+            (0, "", 0.25), (VirtualKeys.Left, "←", 1), (VirtualKeys.Down, "↓", 1), (VirtualKeys.Right, "→", 1)],
+    ];
+
     /// <summary>
     /// 2 つのキーをまとめて数える名前に付ける注記。左右のある修飾キーと、¥ と _ のキー (KeyName が同じ名前にする) は、
-    /// 図では 2 つのキーが同じ色になるので、ツールチップでそう書く。
+    /// 図では 2 つのキーが同じ色になるので、ツールチップでそう書く。JIS 配列だけ ¥ と _ が別キーで "\\" 名を共有する。
     /// </summary>
-    private static string Merged(int vk) => KeyCounter.KeyName(vk) switch
+    private static string Merged(int vk, bool jis) => KeyCounter.KeyName(vk) switch
     {
         "Shift" or "Ctrl" or "Alt" or "Win" => " (左右の合計)",
-        "\\" => " (¥ と _ の合計)",
+        "\\" when jis => " (¥ と _ の合計)",
         _ => "",
     };
 
     /// <summary>キーボードの図 (よく打つキーほど濃い)。狭い窓では全体を縮める。</summary>
-    private static Viewbox Keyboard(List<KeyValuePair<string, long>> top)
+    private static Viewbox Keyboard(List<KeyValuePair<string, long>> top, (int Vk, string Label, double Width)[][] rows, bool jis)
     {
         const double unit = 38;
         const double height = unit * 0.92;
@@ -271,23 +301,24 @@ internal static class KeyCountPage
         var max = keys.Count == 0 ? 0 : keys.Values.Max();
         var canvas = new Canvas();
         var y = 0.0;
-        for (var row = 0; row < Rows.Length; row++)
+        for (var row = 0; row < rows.Length; row++)
         {
             // ファンクションキーの段は低くし、下を少し空ける
             var rowHeight = row == 0 ? height * 0.72 : height;
             var x = 0.0;
-            foreach (var (vk, label, w) in Rows[row])
+            foreach (var (vk, label, w) in rows[row])
             {
                 var (left, top_, width, keyHeight) = (x + gap / 2, y + gap / 2, unit * w - gap, rowHeight - gap);
                 x += unit * w;
                 if (vk == 0) continue;
-                // Enter は 2 段にまたがる (上の段の幅 1.5・下の段の幅 1.25 で、右をそろえる)。下の段は上へのばして、上の段との隙間を埋め、名前を書く
-                if (vk == VirtualKeys.Return && row == 3) (top_, keyHeight) = (top_ - gap - rowHeight * 0.5, keyHeight + gap + rowHeight * 0.5);
+                // JIS の Enter は 2 段にまたがる (上の段の幅 1.5・下の段の幅 1.25 で、右をそろえる)。下の段は上へのばして、上の段との隙間を埋め、名前を書く。
+                // US の Enter はホーム行の横長 1 キーなので、このまたぎ調整は JIS だけ。
+                if (jis && vk == VirtualKeys.Return && row == 3) (top_, keyHeight) = (top_ - gap - rowHeight * 0.5, keyHeight + gap + rowHeight * 0.5);
                 var name = KeyCounter.KeyName(vk);
                 var count = keys.GetValueOrDefault(name);
                 var shade = Shade(count, max);
                 // 入らなければ小さい文字にする (半/全・無変換など)
-                var key = Block(shade, width, keyHeight, unit * 0.14, $"{name}{Merged(vk)}  {N(count)} 打 ({100.0 * count / total:0.0}%)",
+                var key = Block(shade, width, keyHeight, unit * 0.14, $"{name}{Merged(vk, jis)}  {N(count)} 打 ({100.0 * count / total:0.0}%)",
                     label.Length == 0 ? null : OnShade(label, shade, label.Length <= 2 ? 13 : 10));
                 Canvas.SetLeft(key, left);
                 Canvas.SetTop(key, top_);
