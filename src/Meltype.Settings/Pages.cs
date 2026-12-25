@@ -24,7 +24,7 @@ internal static class Pages
     [
         new(UserDictionaryPage.Title, () => UserDictionaryPage.Build(owner)),
         new(LearningPage.Title, () => LearningPage.Build(owner, settings(LearningPage.Title))),
-        new(KeyCountPage.Title, () => KeyCountPage.Build(owner, settings(KeyCountPage.Title)), ShowsSettings: true),
+        new(KeyCountPage.Title, () => KeyCountPage.Build(owner, store, settings(KeyCountPage.Title)), ShowsSettings: true),
         new("バックアップ", () => BackupPage.Build(owner)),
         // 動作モードは Meltype.exe (Meltype IME を登録したとき) でも変わるので、config.json が書き換わったら作り直す
         new(AboutPage.Title, () => AboutPage.Build(owner, store, settings(AboutPage.Title)), ShowsSettings: true),

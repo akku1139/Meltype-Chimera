@@ -26,7 +26,7 @@ Chimera 側の機能・プラットフォーム・挙動を変える PR では�
 - Zenzai: llama.cpp の special token ID を `--override-kv` で上書きし、GGUF を変更せずに上流の llama.cpp を使う。
 - Core: フォーカスが入った出来事 (`ImeEvent.WithCaret` の `FocusEntered`) の `imeOpen` で、入力モードを英数に反転させない (#1/#31)。
 - fcitx5: トレイ (StatusNotifierItem) のアイコンを言語モードで変える (日本語はピンクの「あ」、英数は青の「A」)。ラベルを出さないバー (swaybar など) でもモードが分かる。アイコンは `linux/make-icons.py` がロゴと同じ配色と同梱フォント (Zen Maru Gothic Bold) の字形から作り、hicolor に `meltype-chimera-kana`・`meltype-chimera-latin` で置く。
-- 設定の「打鍵数・ログ」のキーボード図を JIS 固定から、US 104 配列でも表示する。集計済みの JIS 専用 IME キー (変換・無変換・カタカナ/ひらがな・半角/全角) の有無で JIS/US を自動判定し、US 配列の `Rows` を使う。物理配列は OS/xkb に任せて Meltype に JIS/US の設定は持たない。physical コードを送らない IBus でも集計名ベースなので追加対応は不要。
+- 設定の「打鍵数・ログ」のキーボード図を JIS 固定から、US 104 配列でも表示する。「打鍵数・ログ」設定の「キーボード図の配列」プルダウン (JIS/US) でユーザーが選び、`KeyCountPage` がその値で JIS/US の `Rows` を切り替える。物理キーボードの配列は OS/xkb に任せて Meltype は自動検出せず、打鍵数の集計 (keycount.json) にも配列は保存しない。
 
 ## 改変した機能 (上流との挙動の違い)
 

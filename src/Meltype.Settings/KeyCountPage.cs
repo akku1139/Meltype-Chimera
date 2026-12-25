@@ -10,6 +10,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Meltype.Config;
 using Meltype.Input;
 
 namespace Meltype.SettingsApp;
@@ -23,7 +24,7 @@ internal static class KeyCountPage
 {
     public const string Title = "打鍵数・ログ";
 
-    public static Control Build(Window owner, Control settings)
+    public static Control Build(Window owner, SettingsStore store, Control settings)
     {
         var counter = KeyCounter.Open(Config.AppPaths.DataDirectory);
         var view = new StackPanel { Spacing = 12 };
@@ -35,7 +36,7 @@ internal static class KeyCountPage
         {
             (shownTotal, shownDay) = (counter.Total, DateTime.Today);
             view.Children.Clear();
-            view.Children.AddRange(Charts(counter));
+            view.Children.AddRange(Charts(counter, store));
         }
 
         // 取り込み・リセットは、keycount.json に書けたときだけ終わったと出す (書けなければ何も変えていない)
@@ -100,13 +101,13 @@ internal static class KeyCountPage
             message);
     }
 
-    private static IEnumerable<Control> Charts(KeyCounter counter)
+    private static IEnumerable<Control> Charts(KeyCounter counter, SettingsStore store)
     {
         var today = DateTime.Today;
         var days = Enumerable.Range(0, 14).Select(i => counter.OnDay(today.AddDays(i - 13))).ToArray();
         var keys = counter.TopKeys();
-        var allKeys = counter.AllKeys();
-        var jis = allKeys.Keys.Any(name => JisOnlyKeyNames.Contains(name));
+        // キーボード図の配列は「打鍵数・ログ」設定のプルダウン (config.json) でユーザーが選ぶ。物理配列は OS/xkb 任せで自動検出しない (#29)。
+        var jis = store.Current.KeyboardDiagram == KeyboardDiagramLayout.Jis;
         var rows = jis ? Rows : UsRows;
         var dayCounts = counter.RecentDays().ToDictionary(p => p.Key, p => p.Value);
         var analysis = counter.Analyze(today);
@@ -288,12 +289,6 @@ internal static class KeyCountPage
         "\\" when jis => " (¥ と _ の合計)",
         _ => "",
     };
-
-    // JIS 106/109 にだけある IME 専用キーの集計名 (KeyCounter.KeyName)。US 104 にはこの物理キーも VK も無く、
-    // US 配列のキー組み合わせでも生成されない。これらが1つでも数えられていれば JIS キーボードと分かる。
-    // 無ければ US 配列と推定する (IME 専用キーを使わない JIS ユーザーも US 図になりうるが、それらのキーの打鍵は
-    // ほぼ0で、英数字・Space/Enter/Shift など主要キーは JIS/US で位置が共通なので、図の不整合は小さい)。
-    private static readonly string[] JisOnlyKeyNames = ["変換", "無変換", "カタカナ/ひらがな", "半角/全角"];
 
     /// <summary>キーボードの図 (よく打つキーほど濃い)。狭い窓では全体を縮める。</summary>
     private static Viewbox Keyboard(List<KeyValuePair<string, long>> top, (int Vk, string Label, double Width)[][] rows, bool jis)
