@@ -91,10 +91,15 @@ internal sealed class SessionCore(ImeSessionState state, ImeEnv env, string? bef
     public static void ApplyFacts(ImeSessionState state, ImeEvent e, Settings settings)
     {
         // OS の IME の開閉が変わった (アプリ・Windows が変えた・ほかのフロントの操作): 本体のモードを合わせる。
-        // ただしフォーカス移動の知らせに付いてくる imeOpen は「その入力欄で Meltype が有効」の意味で、
-        // ユーザーが切り替えたのではない。fcitx5 は activate のたびに focusEntered:true と一緒に imeOpen:true を
-        // 送るので、ここで同期すると英数にした入力欄から別の入力欄へ移るたびに日本語へ反転する (#1/#31)。
-        if (e.ImeOpen is { } open && e is not ImeEvent.WithCaret { Caret.FocusEntered: true } && CompositionController.IsDirect(state.Composition) == open)
+        // ただしフォーカスの出入り (focusEntered / focusLeft) に付いてくる imeOpen は、その入力欄で Meltype が
+        // 有効/無効になった知らせであって、ユーザーが同じ入力欄で開閉を切り替えたのではない。fcitx5 は activate で
+        // focusEntered:true + imeOpen:true を、ほかのウィンドウへの移動で deactivate すると focusLeft:true と
+        // (Wayland/X11 の IM モジュールや IM 共有の順序で IM 切替とずれたときは) imeOpen:false を送る。
+        // これらで同期すると、入力欄を移るたびに共有セッションのモードが日本語/英数へ反転し、戻ったときに
+        // IME が off のままになる (#1/#31)。同じ入力欄で IM を明示的に開閉した、フォーカス遷移を伴わない
+        // imeOpen だけを同期する。
+        var focusTransition = e is ImeEvent.WithCaret { Caret.FocusEntered: true } or ImeEvent.WithCaret { Caret.FocusLeft: true };
+        if (e.ImeOpen is { } open && !focusTransition && CompositionController.IsDirect(state.Composition) == open)
             CompositionController.SetDirect(state.Composition, !open);
         if (e is ImeEvent.WithCaret { Caret: var caret })
         {

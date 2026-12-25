@@ -79,7 +79,7 @@ T2 は、`block` ではノーマルとコマンドライン (`/` の検索など
 
 ### Linux
 
-fcitx5 では、ほかのウィンドウへのフォーカス移動で IM が deactivate するときに、`InputContextFocusOut` ではなく `InputMethodDeactivatedEvent` が届くことがある。Meltype の fcitx5 アドオンは `deactivate` でイベント種別 (`InputContextFocusOut`) に加えて IC の `hasFocus()` も見て、IC がフォーカスを失っていればフォーカス移動として扱い、本体の入力モードを変える `imeOpen:false` を送らない (Alacritty でフォーカスを戻したとき IME が off になる問題のフォローアップ)。同じ入力欄で IM を切り替えた・トリガーで閉じた場合は IC がフォーカスを保つので、従来どおり `imeOpen:false` を送って開閉を同期する。
+fcitx5 では、ほかのウィンドウへのフォーカス移動で IM が deactivate するときに、`InputContextFocusOut` (0x4) ではなく `InputMethodDeactivatedEvent` (0xC) が届き、その時点で IC が `hasFocus()==true` のままの場合もある。fcitx5-mozc の `MozcState::FocusOut` が `InputContextSwitchInputMethod` (0xA) を SUBMIT、それ以外を REVERT と扱うのと同じく、Meltype の fcitx5 アドオンは `deactivate` で `event.type() == InputContextSwitchInputMethod` だけを同じ入力欄での明示的な IM 開閉とし、それ以外 (`InputContextFocusOut`・`InputMethodDeactivated`) をフォーカス移動として扱う。フォーカス移動では `imeOpen:false` を送らない。どの IC も `instance="fcitx5"` の共有セッションを使うため、フォーカス喪失の deactivate で `imeOpen:false` を送ると本体の日本語/英数が反転し、Alacritty に戻ったとき IME が off のままになる (#31)。同じ入力欄で IM を切り替えた・トリガーで閉じた (`InputContextSwitchInputMethod`) 場合は `imeOpen:false` を送って開閉を同期する。本体側でも、フォーカスが入った・外れた出来事 (`ImeEvent.WithCaret` の `FocusEntered`・`FocusLeft`) に付く `imeOpen` は `SessionCore.ApplyFacts` が同期しない。
 
 Minecraft 26.4-pre-2 (SDL3 の Wayland) を GNOME Shell 50.6・IBus 1.5.34 で実測した (2026-12)。IBus のエンジンが受け取ったもの:
 

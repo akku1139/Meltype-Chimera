@@ -566,15 +566,12 @@ public:
         auto *ic = event.inputContext();
         ic->propertyFor(&factory_)->shiftHeld = false;
         ic->propertyFor(&factory_)->enterTimer.reset();
-        // ほかのウィンドウ・入力欄へのフォーカス移動は InputContextFocusOut で来る。Wayland/X11 の IM モジュールや
-        // IM 共有 (Share Input State) のタイミングでは、フォーカスを失ったときに InputMethodDeactivatedEvent が
-        // 届くこともあり、その IC は hasFocus()==false になる。同じ入力欄で IM を切り替えた・トリガーで閉じた場合は
-        // IC がフォーカスを保つ (hasFocus()==true)。イベント種別と IC のフォーカス状態の両方で、フォーカス移動と
-        // IM の開閉を区別する (#31 follow-up: Alacritty でフォーカスを戻すと IME が off になる)。
-        const bool focusOut = event.type() == fcitx::EventType::InputContextFocusOut || !ic->hasFocus();
-        // フォーカスアウト (ほかの入力欄・ウィンドウへの移動) では本体のモードを残す (入力欄ごとの学習モードを壊さない)。
-        // IM の切り替え・トリガーによる deactivate (フォーカスは変わらない) のときだけ、実際の開閉 (imeOpen=false) を本体に知らせる。
-        leave(ic, focusOut, !focusOut);
+        // IM の切り替え・トリガーによる deactivate は InputContextSwitchInputMethod (reason 付き)。
+        // ウィンドウ移動などのフォーカス喪失では InputContextFocusOut や InputMethodDeactivated が来る。
+        // fcitx5-mozc の MozcState::FocusOut が SwitchInputMethod を SUBMIT、それ以外を REVERT と扱うのと同じく、
+        // SwitchInputMethod だけを同じ入力欄での明示的な IM 開閉とし、それ以外はフォーカス移動として扱う (#31)。
+        const bool imSwitch = event.type() == fcitx::EventType::InputContextSwitchInputMethod;
+        leave(ic, /*focusOut=*/!imSwitch, /*reportImeOpen=*/imSwitch);
     }
 
     const fcitx::Configuration *getConfig() const override { return &config_; }
@@ -626,8 +623,9 @@ private:
         }
         const bool committedByClient = focusOut && state->preeditVisible && ic->capabilityFlags().test(fcitx::CapabilityFlag::Preedit);
         std::string fields = std::string(",\"caret\":{\"moved\":true,\"passedKey\":0,\"focusLeft\":") + boolean(focusOut) + "}";
-        // フォーカスアウト (ほかの入力欄への移動) では本体のモードを残す (入力欄ごとの学習モードを壊さない)。
-        // IM の切り替え・トリガーによる deactivate (フォーカスは変わらない) のときだけ、実際の開閉 (imeOpen=false) を本体に知らせる。
+        // フォーカス移動 (focusOut=true) では imeOpen を送らない。どの IC も instance="fcitx5" の共有セッションを使うため、
+        // フォーカス喪失の deactivate で imeOpen:false を送ると本体の日本語/英数が反転し、戻ったとき off になる。
+        // 同じ入力欄で IM を切り替えた・トリガーで閉じた (focusOut=false, reportImeOpen=true) ときだけ imeOpen:false を送る。
         if (reportImeOpen) fields += ",\"imeOpen\":false";
         send(ic, committedByClient ? "CommittedByApp" : "CommitRequested", fields, output);
     }
