@@ -18,6 +18,7 @@ internal enum Platform
     Windows = 1,
     Mac = 2,
     Linux = 4,
+    Android = 8,
 }
 
 /// <summary>
@@ -35,18 +36,6 @@ public enum RomajiTable
 {
     [Description("標準")] Standard,
     [Description("AZIK")] Azik,
-}
-
-/// <summary>変換ボックスの文字の大きさ。</summary>
-public enum CompositionSize
-{
-    /// <summary>入力欄の文字の高さ (キャレットの高さ) に合わせる。分からなければ「中」。</summary>
-    [Description("自動 (入力欄に合わせる)")] Auto,
-    [Description("小")] Small,
-    [Description("中")] Medium,
-    [Description("大")] Large,
-    [Description("特大")] ExtraLarge,
-    [Description("最大")] Huge,
 }
 
 /// <summary>変換ボックスを出す位置。</summary>
@@ -212,6 +201,9 @@ public sealed class Settings
     // 設定画面は、分類の中の項目をここに書いた順に並べる。分類の並びは設定アプリ (src/Meltype.Settings) の MainWindow.PageOrder
     [Category(SettingsCatalog.AboutCategory), DisplayName("有効にする")]
     public bool Enabled { get; set; } = true;
+
+    [Browsable(false), Platforms(Platform.Android), Description("Android でコピーしたものをクリップボード履歴に記録する。")]
+    public bool ClipboardHistoryEnabled { get; set; }
 
     [Category(SettingsCatalog.AboutCategory), DisplayName("動作モード"), Platforms(Platform.Windows)]
     [JsonConverter(typeof(InputModeJsonConverter))]
@@ -395,9 +387,6 @@ public sealed class Settings
     [Category("表示"), DisplayName("変換ボックスの位置"), Platforms(Platform.Windows)]
     public CompositionPlacement CompositionPlacement { get; set; } = CompositionPlacement.Overlay;
 
-    [Category("表示"), DisplayName("変換ボックスの文字の大きさ"), Platforms(Platform.Windows)]
-    public CompositionSize CompositionSize { get; set; } = CompositionSize.Auto;
-
     [Category("表示"), DisplayName("変換ボックスのフォント"), Platforms(Platform.Windows)]
     public string CompositionFont { get; set; } = "";
 
@@ -518,6 +507,8 @@ public sealed class Settings
     [
         nameof(ZenzaiServerPath), nameof(ZenzaiModelPath),
         nameof(FileLog), nameof(LogTypedText), nameof(AllowInjectedInput),
+        // 履歴の許可は、この端末で選んだものを使う。
+        nameof(ClipboardHistoryEnabled),
     ];
 
     /// <summary>旧文字列を共通のキー一覧へ追加し、既存の登録と重なるものは一つにまとめる。</summary>

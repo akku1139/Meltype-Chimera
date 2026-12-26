@@ -283,11 +283,11 @@ internal static class TypingKeys
     }
 
     /// <summary>
-    /// Space を押したときに、変換ではなく空白を足す場面か (英字・数字で終わる 3 条件 + 英語の空白の後ろ)。
+    /// Space を押したときに、変換ではなく空白を足す場面か (英語・数字で終わる 3 条件 + 英語の空白の後ろ)。
     /// 例: hello (英語と判定) → true、2026 (数字だけ) → true、kana → false。Tab で変換を始めるかの判定にも使う。
     /// </summary>
     private static bool SpaceCommitsAsEnglish(CompositionTextState text, CompositionEnv env) =>
-        SpaceCommitsAlphanumeric(text, env) || CompositionCommit.EndsWithEnglish(text, env) || SpaceCommitsAutoEnglish(text, env) || SpaceAfterEnglishSpace(text, env);
+        SpaceCommitsAlphanumeric(text, env) || SpaceCommitsEnglishOrDigits(text, env) || SpaceCommitsAutoEnglish(text, env) || SpaceAfterEnglishSpace(text, env);
 
     /// <summary>Space で英字とスペースを入れた後の空白か (続けて Space を押した: google  shell)。直前の区間が英語なら、変換せずにもう 1 つ空白を足す。</summary>
     private static bool SpaceAfterEnglishSpace(CompositionTextState text, CompositionEnv env)
@@ -304,12 +304,28 @@ internal static class TypingKeys
     private static bool SpaceCommitsAlphanumeric(CompositionTextState text, CompositionEnv env) =>
         TypedText.Of(text, env).IsAlphanumericAt(final: true);
 
+    /// <summary>
+    /// 英語の区間か、その後ろの半角のままの数字 (Base64・Web2.0) で終わるか。数字・記号は日本語の区間に入るが、数字で終わるものは変換する日本語が無い (#3187)。
+    /// 記号で終わるものは、記号の候補 (MP3. の 。) や前の日本語の変換 (きょう(Go!) → 今日(Go!)) があるので変換する。
+    /// </summary>
+    private static bool SpaceCommitsEnglishOrDigits(CompositionTextState text, CompositionEnv env)
+    {
+        if (text.Mode != DisplayMode.Auto) return false;
+        var typed = TypedText.Of(text, env);
+        return typed.Segments() switch
+        {
+            [.., { IsEnglish: true }] => true,
+            [.., { IsEnglish: true }, { Kana: [.., >= '0' and <= '9'] } last] => typed.Display(final: true).TakeLast(last.Kana.Length).All(char.IsAscii),
+            _ => false,
+        };
+    }
+
     private static bool SpaceCommitsAutoEnglish(CompositionTextState text, CompositionEnv env) => text.Mode == DisplayMode.Auto && env.Detector.Words.IsEnglishAtWordEnd(TypedText.Of(text, env).Raw, !env.Settings.AutoDetection);
 
     /// <summary>
     /// Space の分岐で変換を始める (StartConversion に行く) 場面か。Tab で始めるときも同じ場面に限る (issue #219)。
     /// </summary>
-    private static bool TabStartsConversion(CompositionTextState text, CompositionEnv env)
+    internal static bool TabStartsConversion(CompositionTextState text, CompositionEnv env)
     {
         // 保護区間が語の途中にあり、その後にかなが続く入力も Tab 変換しない。
         // IsProtectedInput は末尾が保護区間かだけを見るため、ここでは全区間を調べる。

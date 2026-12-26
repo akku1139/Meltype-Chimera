@@ -73,8 +73,8 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
         typeKeys(frontend, uuid, "nihongo\n");
         // 英単語は英字のまま、Space は空白を足すだけ (確定しない)、Enter で確定
         frontend->call<ITestFrontend::pushCommitExpectation>("hello ");
-        typeKeys(frontend, uuid, "hello \n");
-        // 日本語の中の英単語 (固有名詞は大文字にする)
+        typeKeys(frontend, uuid, "hello ");
+        // 日本語の中の英単語
         frontend->call<ITestFrontend::pushCommitExpectation>("きょうはGoogleでけんさく");
         typeKeys(frontend, uuid, "kyouhagoogledekensaku\n");
         // Enter で、変換せずにかなのまま確定
