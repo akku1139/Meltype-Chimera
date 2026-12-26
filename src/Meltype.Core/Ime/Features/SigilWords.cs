@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
+using System.Text;
 using Meltype.Composition;
 using Meltype.Config;
 using Meltype.Conversion;
@@ -20,7 +21,7 @@ internal sealed class SigilWords : StatelessMiddleware<SessionCore>
         var lineKind = CodeLines.KindForKey(state, before, settings);
         var slashAtStart = SlashAtStart(state, key.Ch, key.Modifier, before, lineKind, settings);
         if (!slashAtStart && PassesSigilWord(core, key.Ch, key.Modifier, before, lineKind, settings))
-            return core.IsComposing ? core.CommitForPassThrough() : core.PassThrough();
+            return core.IsComposing && key.Ch is { } ch ? core.CommitAndPassThrough(new Rune(ch)) : core.PassThrough();
         return slashAtStart ? core.ComposeKey(key, slashAtStart: true) : next(turn);
     }
 
@@ -40,7 +41,7 @@ internal sealed class SigilWords : StatelessMiddleware<SessionCore>
     /// <summary>
     /// 先頭か空白の直後の記号と、続く名前の文字か。自分で確定したパスの後ろは、アプリへ直接入力中の補完名の続きではない。
     /// 変換ボックスに空白を入れて続けている (英字と判定した語の後ろの Space: #51) ときも、空白で区切った次の語なので通す
-    /// (変換ボックスの中身は、確定してからアプリへ渡す: <see cref="SessionCore.CommitForPassThrough"/>)。
+    /// (変換ボックスの中身は、確定してからアプリへ渡す: <see cref="SessionCore.CommitAndPassThrough"/>)。
     /// </summary>
     private static bool PassesSigilWord(SessionCore core, char? ch, bool modifier, string? before, LineKind? lineKind, Settings settings)
     {

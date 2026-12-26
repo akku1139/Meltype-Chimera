@@ -1027,14 +1027,15 @@ public static class NotationTypingTests
         Assert.Equal("１つ", TextChars.NormalizeHalfWidth("１つ", "ひとつ"), "読みに半角数字が無ければそのまま");
     }
     [Fact]
-    public static void EnglishEndingWithDigits_SpaceCommitsWithSpace()
+    public static void EnglishEndingWithDigits_SpaceAddsSpace()
     {
-        // #3187: 英語の後ろが半角のまま数字で終わるなら、変換する日本語が無いので、確定して空白を入れる
+        // #3187: 英語の後ろが半角のまま数字で終わるなら、変換する日本語が無いので、空白を足す
+        // (Chimera は英字と判定した Space で確定せず、変換コンテキストを保ったまま空白を足す: #51)
         foreach (var typed in new[] { "T3", "MP3", "mp4", "Web2", "IPv4", "Base64", "GPT-4", "Web2.0", "Python3.12", "v1.2", "MP3/MP4", "T3 Code", "Web2.0 Code" })
         {
             var k = new Keyboard();
             k.Type(typed + " ");
-            Assert.Equal(typed + " ", k.Host.Document, typed);
+            Assert.Equal(typed + " ", k.Showing, typed);
         }
 
         // かな・記号で終わるか、英語と数字の間に日本語の記号があるなら変換する
