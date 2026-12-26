@@ -21,3 +21,7 @@ metadata	CLASS NOUN	SPELLING metadata	READING めたでーた
 マージ	CLASS SURU_NOUN	READING まーじ
 トグる	CLASS VERB_GODAN_R	READING とぐる
 ドット絵	CLASS NOUN	READING どっとえ
+# 英字で書く用語
+worktree	CLASS NOUN	SPELLING worktree
+worktrees	CLASS NOUN	SPELLING worktrees
+dotfiles	CLASS NOUN	SPELLING dotfiles
