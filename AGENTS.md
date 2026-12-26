@@ -218,6 +218,7 @@ PR の実装で満たせない変換の期待は `*.skip.tsv` に置く。ほか
 
 `meltype/Meltype:main` を `akku1139/Meltype-Chimera:main` にマージするときの決まり。
 
+- 上流のマージと、それに伴う Chimera の前提の修正は、main に直接 push せず、作業ブランチにコミットして `akku1139/Meltype-Chimera` に Pull Request を立てる。
 - マージでやるのはコンフリクトの解決だけ。アップストリームと前提が違うテストは、マージでは直さず、マージが終わってから Chimera の前提に合わせて直す。
 - 削除したプラットフォーム (Windows TSF・`Meltype.Windows*`・macOS・Nix など) は、マージで復活させない。削除したファイルに依存する上流のコードは、Chimera のプラットフォーム方針に合わせて外す。
 - アップストリームの開発は速いので、削除・変更された旧 API をテストを通すために復活させない。テストを新しい API に合わせる。
