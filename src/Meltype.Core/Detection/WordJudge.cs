@@ -12,9 +12,8 @@ namespace Meltype.Detection;
 internal sealed class WordJudge
 {
     private readonly EnglishDetector _english;
-    private readonly JapaneseKanaWords _japaneseKana;
 
-    public WordJudge(RomajiDetector romaji, EnglishDetector english, ProperNouns proper, JapaneseKanaWords japaneseKana, IEnumerable<string> userJapaneseWords)
+    public WordJudge(RomajiDetector romaji, EnglishDetector english, ProperNouns proper, IEnumerable<string> userJapaneseWords)
     {
         var userJapanese = new HashSet<string>(StringComparer.Ordinal);
         var userJapanesePrefixes = new HashSet<string>(StringComparer.Ordinal);
@@ -27,7 +26,6 @@ internal sealed class WordJudge
         Romaji = romaji;
         _english = english;
         ProperNouns = proper;
-        _japaneseKana = japaneseKana;
         UserJapanese = userJapanese;
         UserJapanesePrefixes = userJapanesePrefixes;
     }
@@ -36,7 +34,7 @@ internal sealed class WordJudge
 
     public ProperNouns ProperNouns { get; }
 
-    /// <summary>ユーザーの辞書フォルダーの japanese.txt の語の読み。ラティスの日本語のノードにする (同梱の treat-as-japanese.txt の語はノードにしない)。</summary>
+    /// <summary>ユーザーの辞書フォルダーの japanese.txt の語の読み。ラティスの日本語のノードにする。</summary>
     internal IReadOnlySet<string> UserJapanese { get; }
 
     /// <summary><see cref="UserJapanese"/> の読みの頭 (さくらざか の さ・さく…)。ラティスが日本語の語を探し続けるかの判定に使う。</summary>
@@ -72,73 +70,6 @@ internal sealed class WordJudge
 
     /// <summary>日本語の文の中でも英字のまま書くことの多い技術用語か (github, push, share)。</summary>
     public static bool IsTechnicalEnglishWord(ReadOnlySpan<char> lower) => TechnicalEnglishWords.Value.GetAlternateLookup<ReadOnlySpan<char>>().Contains(lower);
-
-    /// <summary>
-    /// Space を押した時点で、かなにならない子音が残る英単語か (my, by, meeting)。日本語として変換しても子音が残るだけなので、
-    /// 英語として空白を足す (#51)。
-    /// </summary>
-    public bool IsEnglishAtWordEnd(string raw, bool manual)
-    {
-        if (manual || raw.Length < 2 || !raw.All(char.IsAsciiLetter)) return false;
-        var lower = raw.ToLowerInvariant();
-        if (Romaji.Analyze(lower, final: true) is not { IsValid: true, Partial.Length: > 0 }) return false;
-        return _english.Words.ContainsWord(lower) || IsCommonEnglishWord(lower);
-    }
-
-    /// <summary>日本語の後ろでも英文の始まりとみなす感動詞 (日本語のローマ字としては使わない綴りのもの)。</summary>
-    private static readonly FrozenSet<string> Interjections = ["oh", "wow", "yeah", "ooh", "oops", "whoa", "woah", "yay", "hmm", "hey"];
-
-    /// <summary>
-    /// 英文の途中か: 最後の行の日本語の文字より後ろが、空白で区切った英単語 2 語以上で、空白で終わる ("I want ", "Thanks, see ")。
-    /// 日本語の文の中の英単語 ("今日は GitHub ") は 1 語なので当たらない。行の始めの 1 語は <see cref="StartsSentence"/> で決める。
-    /// </summary>
-    public bool IsEnglishSentence(string? text)
-    {
-        if (string.IsNullOrEmpty(text) || text[^1] != ' ') return false;
-        var start = text.Length;
-        while (start > 0 && text[start - 1] < 0x80 && text[start - 1] is not ('\n' or '\r')) start--;
-        var words = text[start..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var lineStart = start == 0 || text[start - 1] is '\n' or '\r';
-        if (lineStart && words is [var first] && StartsSentence(first.TrimEnd(',', '!', '.'))) return true;
-        // 感動詞 (oh・wow・yeah …) は日本語の後ろでも英文の始まり (爆弾にはなれない oh + no! の no を の にしない)
-        if (words is [var interjection] && Interjections.Contains(interjection.TrimEnd(',', '!', '.').ToLowerInvariant())) return true;
-        // 行の始めの、' で縮めた英語 (I'll・We're・don't) も 1 語で英文の始まり ("I'll " の後の go)。ローマ字には ' が入らない
-        if (lineStart && words is [var contraction] && IsContraction(contraction)) return true;
-        return words.Length >= 2 && words.All(w => w.Any(char.IsAsciiLetter) && w.All(c => char.IsAsciiLetterOrDigit(c) || c is ',' or '.' or '\'' or '-' or '!' or '?' or ':' or ';'));
-    }
-
-    private static bool IsContraction(string word)
-    {
-        var apos = word.IndexOfAny(['\'', '’']);
-        if (apos <= 0 || word.Length - apos - 1 is not (1 or 2)) return false;
-        for (var i = 0; i < apos; i++)
-            if (!char.IsAsciiLetter(word[i])) return false;
-        for (var i = apos + 1; i < word.Length; i++)
-            if (!char.IsAsciiLetter(word[i])) return false;
-        return true;
-    }
-
-    /// <summary>
-    /// 行の始めの 1 語で英文が始まるか: 小文字か大文字 1 文字で始まる英単語 (Nice・make・hey)。英単語のすぐ後ろの短い語 (to・sure) を、
-    /// 付属語 (と・すれ) にせず英文の続きとして判定する。
-    /// 固有名詞 (GitHub no page・Google to Apple)・略語 (PR)・日本語由来の語 (Sushi) は、日本語の文の中に書いて付属語を続けることが多いので除く。
-    /// </summary>
-    private bool StartsSentence(string word)
-    {
-        if (word.Length == 0 || !char.IsAsciiLetter(word[0]) || word.AsSpan(1).ContainsAnyExceptInRange('a', 'z')) return false;
-        var lower = word.ToLowerInvariant();
-        return (IsDictionaryWord(lower) || IsCommonEnglishWord(lower)) && !ProperNouns.Contains(lower) && !IsJapaneseOriginWord(lower);
-    }
-
-    /// <summary>英語で名前を紹介する文脈 ("my name is "・"called ") の終わりか。</summary>
-    internal bool IsEnglishNameContext(string? text)
-    {
-        if (!IsEnglishSentence(text)) return false;
-        var words = text!.TrimEnd().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var last = words[^1].ToLowerInvariant();
-        return last is "called" or "named" || words.Length >= 2 && last == "is" &&
-            words[^2].ToLowerInvariant() is "name" or "surname" or "nickname";
-    }
 
     /// <summary>同梱のよく使う英単語の一覧 (english-words.generated.txt) にある語か。</summary>
     internal static bool IsCommonEnglishWord(ReadOnlySpan<char> lower) => BuiltInWordChecker.Shared.IsWord(lower);
@@ -186,7 +117,7 @@ internal sealed class WordJudge
     private static readonly FrozenSet<string> HyphenPrefixes = ["e", "x", "re", "co", "ex", "non", "anti", "semi", "multi", "pre", "sub", "post", "mid", "self", "well"];
 
     // 接頭辞の規則では拾えない、- の入ったよく使う英単語 (後ろが 2 文字以下など)
-    private static readonly FrozenSet<string> HyphenatedWords = ["bio-break", "co-op", "re-do", "x-ray", "t-shirt", "wi-fi", "hi-fi", "lo-fi", "sci-fi", "e-book", "e-sports", "k-pop", "j-pop", "j-rock", "j-core", "p-hub", "talk-admin", "r-18", "sub-6", "gpt-6.7", "a-z", "u-turn", "check-in", "log-in", "sign-in", "add-on", "plug-in", "built-in", "follow-up", "set-up", "pop-up", "drop-down", "blu-ray", "binge-watch", "ad-blocker"];
+    private static readonly FrozenSet<string> HyphenatedWords = ["bio-break", "co-op", "re-do", "x-ray", "t-shirt", "wi-fi", "hi-fi", "lo-fi", "sci-fi", "e-book", "e-sports", "k-pop", "j-pop", "j-rock", "j-core", "p-hub", "talk-admin", "r-18", "sub-6", "gpt-6.7", "a-z", "u-turn", "check-in", "log-in", "sign-in", "add-on", "plug-in", "built-in", "opt-in", "add-in", "drop-in", "mix-in", "all-in", "hands-on", "one-to-one", "follow-up", "set-up", "pop-up", "drop-down", "blu-ray", "binge-watch", "ad-blocker"];
     // 日本語のローマ字の途中を英語の接頭辞と誤認しないよう、日本語に続けて拾うのは明示した英数字表記だけ。
     internal static readonly FrozenSet<string> NumericHyphenatedWords = ["r-18", "sub-6", "gpt-6.7"];
 
@@ -201,7 +132,7 @@ internal sealed class WordJudge
         if (!HyphenPrefixes.Contains(lower[..dash]) || rest.Length < 3 || !rest.All(char.IsAsciiLetterLower) || !IsLatticeEnglishWord(learning, rest)) return false;
         // - の後ろがローマ字として最後まで読める語は、- が長音の日本語 (re-toga = れーとが) と区別できないので、
         // よく使う英単語の一覧 (toga) にあるだけでは英語にしない。同梱の英単語の辞書・固有名詞・覚えた語 (re-make) なら英語
-        return Romaji.AnalyzeFragment(rest) is not { IsValid: true, Partial: "" } || IsListedEnglishWord(learning, rest);
+        return !Romaji.IsCompleteFragment(rest) || IsListedEnglishWord(learning, rest);
     }
 
     /// <summary>大文字 1 文字の後ろが小文字だけで、ローマ字で読むと日本人の姓・名の読み (dictionaries/special/names.generated.txt) になるか (Takahashi・Sato)。</summary>
@@ -231,7 +162,7 @@ internal sealed class WordJudge
     }
 
     /// <summary>
-    /// 小文字で打った、treat-as-japanese.txt の語と同じ綴りの固有名詞か (wakatte は わかって、Wakatte.TV は固有名詞)。
+    /// 小文字で打った、ユーザーの japanese.txt の語と同じ綴りの固有名詞か。
     /// 英単語の辞書には固有名詞の小文字も入っているので、固有名詞で見分ける。
     /// </summary>
     internal bool IsLowercaseJapaneseProperNoun(LanguageMemory? learning, ReadOnlySpan<char> span)
@@ -239,7 +170,7 @@ internal sealed class WordJudge
         for (var i = 0; i < span.Length; i++)
             if (!char.IsAsciiLetterLower(span[i])) return false;
         return learning?.Get(span) is null && ProperNouns.Contains(span) &&
-            _japaneseKana.Contains(Romaji.ConvertLenient(span.ToString(), final: true));
+            UserJapanese.Contains(Romaji.ConvertLenient(span.ToString(), final: true));
     }
 
     /// <summary>

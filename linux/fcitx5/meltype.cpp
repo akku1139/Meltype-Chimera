@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -408,6 +409,13 @@ public:
     // 押している左右の Alt の仮想キーコード (0 なら無し) と、押している間にほかのキーを押したか (ImeCapture.AltKeys)
     int altDown = 0;
     bool altInterrupted = false;
+    // 本体に押下を送って、まだ離していないキー。evdev のキーコード → (押下の仮想キーコード, 押下をアプリに通したか)。
+    // 解放は押下と同じ仮想キーコードで送る (Shift を先に離すと、解放の keysym は押下と違う)
+    struct HeldKey {
+        int vk;
+        bool passed;
+    };
+    std::map<int, HeldKey> held;
     // 入力モードの表示 (A / あ) を、本体が決めた時間のあとに消すタイマー
     std::unique_ptr<fcitx::EventSourceTime> modeTimer;
     // 入力欄に入ったときの入力モードを出すまでのタイマー
@@ -448,6 +456,15 @@ public:
             }
         }
         instance_->inputContextManager().registerProperty("meltypeChimeraState", &factory_);
+        // フォーカスを移しても周辺文字列は残り、カーソル位置だけが更新されることがある。
+        // パスワード欄を離れるときに古い文字列を無効にし、次の setText から読み取る。
+        passwordChange_ = instance_->watchEvent(fcitx::EventType::InputContextCapabilityAboutToChange, fcitx::EventWatcherPhase::PreInputMethod,
+            [this](fcitx::Event &event) {
+                auto &change = static_cast<fcitx::CapabilityAboutToChangeEvent &>(event);
+                auto *ic = change.inputContext();
+                if (isPassword(ic, change.oldFlags()) && !isPassword(ic, change.newFlags()) && instance_->inputMethodEngine(ic) == this)
+                    ic->surroundingText().invalidate();
+            });
         settingsAction_.setShortText("Meltype の設定…");
         settingsAction_.connect<fcitx::SimpleAction::Activated>(
             [](fcitx::InputContext *) { fcitx::startProcess({meltypeDir() + "/meltype-chimera-settings"}); });
@@ -489,16 +506,26 @@ public:
             altKey(ic, state, alt, key.states(), event);
             return;
         }
-        if (event.isRelease()) return;
+        // code() は XKB のキーコード (evdev のキーコード + 8)。ソフトが送ったキーは 0 で、押下と解放を対にできないので、解放は送らずにアプリに通す
+        const int code = event.rawKey().code() > 8 ? event.rawKey().code() - 8 : 0;
+        const std::string physical = code ? ",\"physical\":{\"type\":\"Evdev\",\"code\":" + std::to_string(code) + "}" : "";
+        if (event.isRelease()) {
+            const auto held = state->held.find(code);
+            if (held == state->held.end()) return;
+            const auto [pressedVk, passed] = held->second;
+            state->held.erase(held);
+            Json output;
+            send(ic, "KeyReleased", std::string(",\"key\":{\"vk\":") + std::to_string(pressedVk) + ",\"interrupted\":false" + physical + "}", output);
+            // 本体の返事を待たずに決める: 押下をアプリに通したキーの解放だけを通す
+            if (!passed) event.filterAndAccept();
+            return;
+        }
         if (state->altDown) state->altInterrupted = true;
         auto [vk, character] = virtualKey(key.sym());
         if (vk == 0 && character == 0) return;
         const auto states = key.states();
         // Shift を離したことが伝わらず shiftHeld が残っていても、Space 以外には付けない (Tab や矢印が Shift 付きにならないように)
         const bool shift = states.test(fcitx::KeyState::Shift) || (vk == 0x20 && state->shiftHeld);
-        // code() は XKB のキーコード (evdev のキーコード + 8)。ソフトが送ったキーは 0
-        const int code = event.rawKey().code();
-        const std::string physical = code > 8 ? ",\"physical\":{\"type\":\"Evdev\",\"code\":" + std::to_string(code - 8) + "}" : "";
         const std::string fields = std::string(",\"key\":{\"vk\":") + std::to_string(vk) + ",\"ch\":" + std::to_string(character) + physical +
             ",\"shift\":" + boolean(shift) + ",\"ctrl\":" + boolean(states.test(fcitx::KeyState::Ctrl)) +
             ",\"alt\":" + boolean(states.test(fcitx::KeyState::Alt)) + ",\"command\":" + boolean(states.test(fcitx::KeyState::Super)) +
@@ -507,7 +534,12 @@ public:
             ",\"repeat\":" + boolean(event.rawKey().states().test(fcitx::KeyState::Repeat)) + "}";
         Json output;
         // 本体が使わなかったキーは受け取らず、fcitx5 とアプリに任せる
-        if (send(ic, "KeyPressed", fields, output) && output.get("result")->flag("consumed")) event.filterAndAccept();
+        const bool consumed = send(ic, "KeyPressed", fields, output) && output.get("result")->flag("consumed");
+        if (consumed) event.filterAndAccept();
+        if (!code) return;
+        // 自動の繰り返しのどれかをアプリに通したら、アプリはキーを押している状態なので、解放も通す
+        if (const auto held = state->held.find(code); held != state->held.end()) held->second.passed |= !consumed;
+        else state->held[code] = {vk, !consumed};
     }
 
     // 左右の Alt。単独押しかは本体が決める。押下は止め、解放は本体が consumed にしたら止める。
@@ -564,8 +596,16 @@ public:
     // フォーカスが外れた・入力メソッドを切り替えた。Shift を離したことは届かないことがあるので忘れる (#1033)
     void deactivate(const fcitx::InputMethodEntry &, fcitx::InputContextEvent &event) override {
         auto *ic = event.inputContext();
-        ic->propertyFor(&factory_)->shiftHeld = false;
-        ic->propertyFor(&factory_)->enterTimer.reset();
+        auto *state = ic->propertyFor(&factory_);
+        // 押していたキーを離したことは、このあとほかの入力欄・入力メソッドに届く。本体には、割り込まれて離したと伝える
+        // (Reset は Enter のたびに来るクライアントがあり、離したことがこのあと届くので、押しているキーを忘れない)
+        Json output;
+        for (const auto &[code, key] : state->held)
+            send(ic, "KeyReleased", std::string(",\"key\":{\"vk\":") + std::to_string(key.vk) + ",\"interrupted\":true,\"physical\":{\"type\":\"Evdev\",\"code\":" +
+                std::to_string(code) + "}}", output);
+        state->held.clear();
+        state->shiftHeld = false;
+        state->enterTimer.reset();
         // IM の切り替え・トリガーによる deactivate は InputContextSwitchInputMethod (reason 付き)。
         // ウィンドウ移動などのフォーカス喪失では InputContextFocusOut や InputMethodDeactivated が来る。
         // fcitx5-mozc の MozcState::FocusOut が SwitchInputMethod を SUBMIT、それ以外を REVERT と扱うのと同じく、
@@ -591,6 +631,8 @@ private:
     void refreshConversion() {
         auto *ic = instance_->mostRecentInputContext();
         if (!ic || !ic->hasFocus() || instance_->inputMethodEngine(ic) != this) return;
+        // 確定したあとに遅れて届いた結果では、作り直す表示が無い。送ると、出したばかりの入力モードの表示 (あ / A) まで消える
+        if (!ic->propertyFor(&factory_)->preeditVisible) return;
         Json output;
         send(ic, "ConversionFinished", "", output);
     }
@@ -607,6 +649,7 @@ private:
     fcitx::FactoryFor<MeltypeState> factory_;
     MeltypeConfig config_;
     fcitx::SimpleAction settingsAction_;
+    std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>> passwordChange_;
 
     // 未確定の内容を確定する。キャレットはこの入力欄の外か、クリックした所に移る
     // フォーカスが外れたとき、入力欄に出した変換中の文字 (client preedit) は、クライアント (ClientUnfocusCommit) か fcitx5 が
@@ -653,10 +696,19 @@ private:
         return true;
     }
 
+    static bool isPassword(fcitx::InputContext *ic, fcitx::CapabilityFlags flags) {
+        // ワークアラウンド: KDE Plasma のロック画面のパスワード欄は、qtdeclarative の TextInput が echoMode: Password で ImhHiddenText を外すので
+        // (qt/qtdeclarative@b74e821906)、Password でなく Sensitive で届く。Sensitive は Chromium のシークレットなど学習しないだけの欄にも付くので、アプリ名で絞る。
+        // ロック画面のキーが fcitx5 に届くのは QT_IM_MODULE=fcitx のとき (program() は kscreenlocker_greet) だけで、KWin の入力メソッドで動かすとロック中のキーは届かない
+        return flags.test(fcitx::CapabilityFlag::Password) ||
+            (flags.test(fcitx::CapabilityFlag::Sensitive) && ic->program() == "kscreenlocker_greet");
+    }
+
     // 入力欄の事実 (ImeField)
     std::string field(fcitx::InputContext *ic) {
         const auto &flags = ic->capabilityFlags();
-        const bool surrounding = flags.test(fcitx::CapabilityFlag::SurroundingText) && ic->surroundingText().isValid();
+        const bool password = isPassword(ic, flags);
+        const bool surrounding = !password && flags.test(fcitx::CapabilityFlag::SurroundingText) && ic->surroundingText().isValid();
         std::string before = "null", after = "null", selection = "null";
         if (surrounding) {
             // 選んでいる文字の前と後ろ
@@ -674,11 +726,7 @@ private:
                                           std::pair{fcitx::CapabilityFlag::Sensitive, "Private"}}) {
             if (flags.test(flag)) traits += std::string(traits.empty() ? "" : ",") + "\"" + name + "\"";
         }
-        // ワークアラウンド: KDE Plasma のロック画面のパスワード欄は、qtdeclarative の TextInput が echoMode: Password で ImhHiddenText を外すので
-        // (qt/qtdeclarative@b74e821906)、Password でなく Sensitive で届く。Sensitive は Chromium のシークレットなど学習しないだけの欄にも付くので、アプリ名で絞る。
-        // ロック画面のキーが fcitx5 に届くのは QT_IM_MODULE=fcitx のとき (program() は kscreenlocker_greet) だけで、KWin の入力メソッドで動かすとロック中のキーは届かない
-        if (!flags.test(fcitx::CapabilityFlag::Password) && flags.test(fcitx::CapabilityFlag::Sensitive) && ic->program() == "kscreenlocker_greet")
-            traits += ",\"Password\"";
+        if (password && !flags.test(fcitx::CapabilityFlag::Password)) traits += ",\"Password\"";
         return "{\"before\":" + before + ",\"after\":" + after + ",\"selection\":" + selection +
             ",\"composing\":" + boolean(ic->propertyFor(&factory_)->preeditVisible) + ",\"traits\":[" + traits + "]" +
             (ic->program().empty() ? "" : ",\"app\":" + quote(ic->program())) + "}";

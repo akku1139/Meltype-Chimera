@@ -8,7 +8,7 @@ using Meltype.Config;
 using Meltype.Detection;
 using Meltype.Dictionary;
 using Meltype.Conversion;
-using Meltype.Conversion.Engines;
+using Meltype.Conversion.Utility;
 
 namespace Meltype.Composition;
 
@@ -70,7 +70,7 @@ public sealed record SessionResult(bool Consumed, IReadOnlyList<TextEdit> Commit
             AppendNullable(builder, candidateFont);
         }
         builder.Append(",\"candidates\":");
-        var predictions = ListsPredictions(view) == true;
+        var predictions = view.Predictions is { Count: > 0 };
         var items = predictions ? view.Predictions! : view.Candidates;
         if (items.Count == 0)
         {
@@ -103,10 +103,6 @@ public sealed record SessionResult(bool Consumed, IReadOnlyList<TextEdit> Commit
 
     /// <summary>フロントに渡した表示 (<see cref="ForFront"/>) の一覧に番号を出すか。</summary>
     public static bool Numbered(CompositionView view) => view.Numbered;
-
-    /// <summary>フロントに渡した表示 (<see cref="ForFront"/>) の一覧が、予測変換の候補か。一覧が無ければ null。</summary>
-    public static bool? ListsPredictions(CompositionView view) =>
-        view.Predictions is { Count: > 0 } ? true : view.Candidates.Count > 0 ? false : null;
 
     /// <summary>
     /// フロントに渡す表示。どのフロントも、ここに入っているものをそのまま出す:
@@ -181,11 +177,8 @@ public sealed record SessionResult(bool Consumed, IReadOnlyList<TextEdit> Commit
 /// </summary>
 internal sealed record SessionParts(CompositionDetector Detector, ConversionService Conversion, CompositionServices Services)
 {
-    /// <summary>漢字かな交じりの文の読み (再変換)。分からなければ null を返す。</summary>
-    public Func<string, string?> ReadingOf { get; init; } = _ => null;
-
-    /// <summary>今再生している曲 (OS の機能)。読めなければ null を返す。</summary>
-    public Func<(string Title, string Artist)?> NowPlaying { get; init; } = () => null;
+    /// <summary>ユーティリティ変換の候補に使う外の値。クリップボードと Meltype IME の版は、ImeHost がフロントの IImeEnvironment から入れる。</summary>
+    public UtilitySources Utility { get; init; } = new();
 
     /// <summary>キーを処理した時刻 (テストでは打った間隔を決める) と、変換エンジンの答えを待つ時間 (CompositionEnv.Time) を測る時計。</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;

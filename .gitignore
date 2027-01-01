@@ -4,12 +4,18 @@ obj/
 dist/
 build-check/
 revised-build*/
+tsf-build/
+tsf-update*/
 linux/build/
 tui/build/
+native/tip/impl/target/
 
 # 開発初期の試作 (今のソースには含まれない)
 legacy/
 
+# Mac 版のビルド結果
+mac/.build/
+mac/build/
 
 # エディター関連
 .vs/
@@ -23,6 +29,13 @@ legacy/
 # Mozc のビルド結果・取得ファイル
 native/mozc/bin/
 
+# 生成した変換辞書
+native/dictionary/*
+
+# Zenzai の llama-server とモデル
+native/zenzai/bin/
+native/zenzai/cache/
+llama.log
 
 # ツールが使うデータ・キャッシュ (tools/*.py など)
 tools/data/
@@ -37,3 +50,7 @@ __pycache__/
 
 # Node.js の依存 (型検査)
 node_modules/
+
+# nix build の出力
+result
+result-*

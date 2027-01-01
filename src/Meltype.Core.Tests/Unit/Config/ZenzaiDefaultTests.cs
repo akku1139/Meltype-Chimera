@@ -46,7 +46,7 @@ public static class ZenzaiDefaultTests
         Assert.Equal("", ZenzaiBundle.ModelPath("  "), "モデルの場所が空なら Zenzai を使わない (モデルは同梱しない)");
         Assert.Equal("D:\\my.gguf", ZenzaiBundle.ModelPath(" D:\\my.gguf "), "書いた場所を優先する");
         // モデルの場所が空なら ZenzaiHolder は Zenzai を作らない (変換は Mozc で続ける)
-        using var holder = new ZenzaiHolder((_, _) => throw new InvalidOperationException("空なら作らない"));
+        using var holder = new ZenzaiHolder((_, _, _) => throw new InvalidOperationException("空なら作らない"));
         Assert.True(holder.Get(ZenzaiBundle.ServerPath("", searchPath), ZenzaiBundle.ModelPath("")) is null, "モデルの場所が空なら Zenzai を使わない");
     }
 }

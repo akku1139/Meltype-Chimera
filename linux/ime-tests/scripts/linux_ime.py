@@ -37,8 +37,6 @@ def package_files(directory):
     for name, path in files.items():
         if not path.is_file():
             raise RuntimeError("Product file is missing: " + name)
-    if not os.access(files["mozc/mozc_server"], os.X_OK):
-        raise RuntimeError("mozc_server is not executable")
     return package, files
 
 

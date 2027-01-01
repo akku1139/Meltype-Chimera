@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Text;
+using System.Collections.Immutable;
 using Meltype.Conversion;
 using Meltype.Input;
 using Meltype.Notation;
@@ -28,13 +29,13 @@ internal static class CompositionController
         return CompositionOutput.Result(env, consumed);
     }
 
-    /// <summary>キーをアプリに通す。変換ボックスの状態は変えない。</summary>
-    public static SessionResult Pass(CompositionEnv env) => CompositionOutput.Result(env, consumed: false);
-
-    /// <summary>入力の内容を変えない出来事 (フォーカス・キャレットの知らせなど) の結果。表示は今のまま。</summary>
-    public static SessionResult Current(CompositionState state, CompositionEnv env)
+    /// <summary>かなの配列で打ったかな。最後の未確定の読みの 1 文字 (無ければ null) を rewrite で書き換える (か + ゛ → が・な + か → なか)。</summary>
+    public static SessionResult TypeKana(CompositionState state, CompositionEnv env, Func<char?, string> rewrite)
     {
-        return CompositionOutput.Result(env, consumed: true) with { Consumed = false };
+        env = env.WaitingForInput();
+        CompositionKeys.TypeKana(state, env, rewrite);
+        CompositionPresentation.UpdateView(state, env);
+        return CompositionOutput.Result(env, consumed: true);
     }
 
     /// <summary>
@@ -46,11 +47,28 @@ internal static class CompositionController
         return CompositionRefresh.Refresh(state, env) ? CompositionOutput.Result(env, consumed: true) : null;
     }
 
-    /// <summary>変換中の文節の候補を番号で選ぶ。確定の操作なら、選んだ文節までを同じ出来事で確定する。</summary>
-    public static SessionResult SelectCandidate(CompositionState state, CompositionEnv env, int index, bool commitThroughClause = false)
+    /// <summary>
+    /// 候補の一覧の index 番目への操作 (クリック・選択の移動)。一覧は場面で決まる (入力中は予測の候補とその後ろに並べた入力中の文節の候補、変換中は選んでいる文節の候補) ので、場面で読む。
+    /// 入力中は、選択を動かすだけ (<see cref="CandidateAction.Highlight"/>) なら何もせず、選んだら確定する。
+    /// </summary>
+    public static SessionResult Candidate(CompositionState state, CompositionEnv env, int index, CandidateAction action) =>
+        state.Scene switch
+        {
+            CompositionScene.Idle => CompositionOutput.Result(env, consumed: true),
+            CompositionScene.Typing typing => action switch
+            {
+                CandidateAction.Highlight => CompositionOutput.Result(env, consumed: true),
+                CandidateAction.Choose or CandidateAction.ChooseAndCommit => CommitTypingListItem(state, env, typing.Input, index),
+                _ => throw new InvalidOperationException(),
+            },
+            CompositionScene.Converting converting => SelectCandidate(state, env, converting, index, action is CandidateAction.ChooseAndCommit),
+            _ => throw new InvalidOperationException(),
+        };
+
+    /// <summary>変換中の文節の候補を番号で選ぶ。commitThroughClause なら、選んだ文節までを同じ出来事で確定する。</summary>
+    private static SessionResult SelectCandidate(CompositionState state, CompositionEnv env, CompositionScene.Converting converting, int index, bool commitThroughClause)
     {
-        if (state.Scene is CompositionScene.Converting converting &&
-            converting.Conversion.SelectedClause.Candidates is var candidates && index >= 0 && index < candidates.Count)
+        if (converting.Conversion.SelectedClause.Candidates is var candidates && index >= 0 && index < candidates.Count)
         {
             var chosen = CompositionLifecycle.Update(state, converting, CandidateChoice.Choose(converting.Input, converting.Conversion, env, candidates[index]));
             if (commitThroughClause) CompositionCommit.ThroughSelectedClause(state, chosen, env.WaitingForInput());
@@ -59,17 +77,18 @@ internal static class CompositionController
         return CompositionOutput.Result(env, consumed: true);
     }
 
-    /// <summary>予測変換の候補を番号で選んで確定する (Meltype IME の候補の一覧をクリックしたとき)。</summary>
-    public static SessionResult CommitPredictionAt(CompositionState state, CompositionEnv env, int index)
+    /// <summary>入力中の一覧の index 番目を確定する。shown は表示したときの入力 (予測の候補と入力中の文節の候補を持つ)。</summary>
+    private static SessionResult CommitTypingListItem(CompositionState state, CompositionEnv env, CompositionInput shown, int index)
     {
-        // 予測の候補 (表示したときの入力が持っている) の後ろは、入力中の文節の候補。表示していない予測の候補は確定しない
-        if (state.Scene is CompositionScene.Typing { Input: var shown } && shown.Predictions?.Items.Count is var listed && index >= (listed ?? 0))
+        // 予測の候補の後ろは、入力中の文節の候補。表示していない予測の候補は確定しない
+        var listed = shown.Predictions?.Items.Count ?? 0;
+        if (index >= listed)
             return shown.ShownTypingCandidates is { } clauseCandidates
-                ? SelectTypingCandidate(state, env, shown, clauseCandidates, index - (listed ?? 0))
-                : Current(state, env);
-        if (state.Scene is CompositionScene.Typing { Input: var typing } && CompositionPredictions.WithCurrentPredictions(typing, env, state.Direct).Predictions?.Items is { } predictions && index >= 0 && index < predictions.Count)
+                ? SelectTypingCandidate(state, env, shown, clauseCandidates, index - listed)
+                : CompositionOutput.Result(env, consumed: true);
+        if (CompositionPredictions.WithCurrentPredictions(shown, env, state.Direct).Predictions?.Items is { } predictions && index >= 0 && index < predictions.Count)
         {
-            var input = CompositionLifecycle.UpdateInput(state, typing, typing with { Text = typing.Text.MergeTail() }).Input;
+            var input = CompositionLifecycle.UpdateInput(state, shown, shown with { Text = shown.Text.MergeTail() }).Input;
             CompositionCommit.CommitPrediction(state, input, env, predictions[index]);
             CompositionPresentation.UpdateView(state, env);
         }
@@ -82,10 +101,10 @@ internal static class CompositionController
     /// </summary>
     private static SessionResult SelectTypingCandidate(CompositionState state, CompositionEnv env, CompositionInput input, Conversion typing, int index)
     {
-        if (index >= typing.SelectedClause.Candidates.Count) return Current(state, env);
         // Space と同じように読みを固定して変換に入る
-        CompositionLifecycle.Convert(state, input with { Text = input.Text.Settle() }, typing);
-        return SelectCandidate(state, env, index, commitThroughClause: true);
+        if (index >= typing.SelectedClause.Candidates.Count ||
+            CompositionLifecycle.Convert(state, input with { Text = input.Text.Settle() }, typing) is not { } converting) return CompositionOutput.Result(env, consumed: true);
+        return SelectCandidate(state, env, converting, index, commitThroughClause: true);
     }
 
     /// <summary>無効化・フォーカス喪失などで、未確定の内容をそのまま確定する。</summary>
@@ -147,6 +166,10 @@ internal static class CompositionController
     internal static void CancelPending(CompositionState state) => CompositionLifecycle.CancelPending(state);
 
     /// <summary>入力中に Ctrl と一緒に押すと、変換ボックスで使うキー。入力していなければ空。ほかの Ctrl のキーは、確定してアプリへ送る。</summary>
-    internal static IReadOnlyList<int> ComposingControlKeys(CompositionState state, CompositionEnv env) =>
-        state.Scene is CompositionScene.WithInput scene ? [.. env.Keymap.ControlKeys(scene is CompositionScene.Converting).Distinct().Order()] : [];
+    internal static ImmutableArray<int> ComposingControlKeys(CompositionState state, Keymap keymap) => state.Scene switch
+    {
+        CompositionScene.Converting => keymap.ConvertingControlKeys,
+        CompositionScene.Typing => keymap.TypingControlKeys,
+        _ => [],
+    };
 }

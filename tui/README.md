@@ -13,7 +13,7 @@
 
 ## ビルドする
 
-.NET 11 SDK・clang・zlib の開発用ファイルを用意し、リポジトリのルートから実行します。依存関係の準備は [Linux 版のビルド](../linux/README.md#ビルドする) も参照してください。
+.NET 11 SDK・clang・zlib の開発用ファイルと、変換辞書 `meltype.dic` (`native/dictionary/meltype.dic` に置くか環境変数 `MELTYPE_DIC` で指定。[native/mozc/README.md](../native/mozc/README.md)) を用意し、リポジトリのルートから実行します。依存関係の準備は [Linux 版のビルド](../linux/README.md#ビルドする) も参照してください。
 
 ```bash
 native/mozc/build-mozc.sh

@@ -10,18 +10,22 @@ using Meltype.Libraries.CodeText;
 namespace Meltype.Ime.Features;
 
 /// <summary>先頭か空白の直後の /command・$skill・@ファイル名 は、変換せずにそのままアプリへ渡す (#193)。</summary>
-internal sealed class SigilWords : StatelessMiddleware<SessionCore>
+internal sealed class SigilWords : StatelessMiddleware<Turn>
 {
-    public override TurnOutput Handle(Turn<SessionCore> turn, Next<SessionCore> next)
+    public override TurnOutput Handle(Turn turn, Next<Turn> next)
     {
         if (!turn.Active || turn.Key is not { } key) return next(turn);
         var core = turn.Core;
         var (state, before) = (core.State, core.FieldBefore);
         var settings = core.Settings;
         var lineKind = CodeLines.KindForKey(state, before, settings);
-        var slashAtStart = SlashAtStart(state, key.Ch, key.Modifier, before, lineKind, settings);
-        if (!slashAtStart && PassesSigilWord(core, key.Ch, key.Modifier, before, lineKind, settings))
-            return core.IsComposing && key.Ch is { } ch ? core.CommitAndPassThrough(new Rune(ch)) : core.PassThrough();
+        // コードの入力欄 (ターミナルの AI の入力行も) の @ は、メンションでなくファイル名・注釈 (@src/app.ts・@param) なので、設定によらず対象にする
+        var atSigil = settings.EnglishMentions || lineKind is not null;
+        var slashAtStart = SlashAtStart(state, key.Char, key.Modifier, before, lineKind, atSigil, settings);
+        // 変換ボックスに空白を入れて続けている (英字と判定した語の後ろの Space: #51) ときも、空白で区切った次の語なので通す。
+        // 変換ボックスの中身は、確定してからアプリへ渡す (CommitAndPassThrough)
+        if (!slashAtStart && PassesSigilWord(core, key.Char, key.Modifier, before, lineKind, atSigil, settings))
+            return core.IsComposing && key.Char is { } ch ? core.CommitAndPassThrough(new Rune(ch)) : core.PassThrough();
         return slashAtStart ? core.ComposeKey(key, slashAtStart: true) : next(turn);
     }
 
@@ -30,23 +34,22 @@ internal sealed class SigilWords : StatelessMiddleware<SessionCore>
     /// 文章の入力欄の / は、変換ボックスに ・ として入れる。Space で / にすると、続く名前はそのまま渡す。
     /// コードの中とターミナルの AI の入力行では /command を使うので、打ち始めの / を ・ にしない。
     /// </summary>
-    private static bool SlashAtStart(ImeSessionState state, char? ch, bool modifier, string? before, LineKind? lineKind, Settings settings)
+    private static bool SlashAtStart(ImeSessionState state, char? ch, bool modifier, string? before, LineKind? lineKind, bool atSigil, Settings settings)
     {
         var comment = lineKind == LineKind.Comment;
         var passesSlash = state.Code is not { JapaneseLine: true } && lineKind is LineKind.Code or LineKind.Prompt;
-        return !modifier && !CompositionController.IsComposing(state.Composition) && ch is '/' && !passesSlash && !SigilWord.InNameAfter(before, comment, settings.EnglishMentions) && settings.SigilWordsDirect &&
-            SigilWord.PassesAfter(before, '/', comment, settings.EnglishMentions);
+        return !modifier && !CompositionController.IsComposing(state.Composition) && ch is '/' && !passesSlash && !SigilWord.InNameAfter(before, comment, atSigil) && settings.SigilWordsDirect &&
+            SigilWord.PassesAfter(before, '/', comment, atSigil);
     }
 
     /// <summary>
     /// 先頭か空白の直後の記号と、続く名前の文字か。自分で確定したパスの後ろは、アプリへ直接入力中の補完名の続きではない。
-    /// 変換ボックスに空白を入れて続けている (英字と判定した語の後ろの Space: #51) ときも、空白で区切った次の語なので通す
-    /// (変換ボックスの中身は、確定してからアプリへ渡す: <see cref="SessionCore.CommitAndPassThrough"/>)。
+    /// 変換ボックスに空白を入れて続けている (英字と判定した語の後ろの Space: #51) ときも、空白で区切った次の語なので通す。
     /// </summary>
-    private static bool PassesSigilWord(SessionCore core, char? ch, bool modifier, string? before, LineKind? lineKind, Settings settings)
+    private static bool PassesSigilWord(SessionCore core, char? ch, bool modifier, string? before, LineKind? lineKind, bool atSigil, Settings settings)
     {
         if (modifier || ch is not { } c || !settings.SigilWordsDirect || before is null) return false;
         if (core.IsComposing && !core.ComposingEndsWithSpace()) return false;
-        return SigilWord.PassesAfter(before, c, lineKind == LineKind.Comment, settings.EnglishMentions) && !CompositionContext.AfterCommittedPath(core.State.Composition, before);
+        return SigilWord.PassesAfter(before, c, lineKind == LineKind.Comment, atSigil) && !CompositionContext.AfterCommittedPath(core.State.Composition, before);
     }
 }

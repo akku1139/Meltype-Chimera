@@ -34,31 +34,36 @@ internal static class TypingKeys
     }
 
     /// <summary>入力中の行の動作をする。キーを使わなかったら false。</summary>
-    private static bool Run(CompositionState state, CompositionScene.WithInput scene, CompositionEnv env, TypingAction action) => action.Match(new TypingAction.Cases<bool>
+    private static bool Run(CompositionState state, CompositionScene.WithInput scene, CompositionEnv env, TypingAction action) => action switch
     {
-        Form = form => FormKeys.Handle(state, scene, env, form.Action),
-        ConvertOrCommitEnglish = _ => SpaceKey(state, scene, env, separateRoles: false),
-        Convert = _ => SpaceKey(state, scene, env, separateRoles: true),
-        ConvertAsJapanese = _ =>
-        {
-            Convert(state, scene, env, scene.Input.Text, ConversionTrigger.Space, preferJapanese: true);
-            return true;
-        },
-        ConvertAsRomaji = _ => ConvertKey(state, scene, env),
-        Commit = _ => ReturnKey(state, scene, env),
-        CommitTyped = _ =>
-        {
-            CompositionCommit.Commit(state, scene, env);
-            return true;
-        },
-        Assist = assist => TabKey(state, scene, env, assist),
-        Cancel = _ => EscapeKey(state, scene, env, stepBack: false),
-        StepBack = _ => EscapeKey(state, scene, env, stepBack: true),
-        DeleteBackward = _ => DeleteBackward(state, scene, env),
-        DeleteForward = _ => DeleteForward(state, scene, env),
-        Cursor = cursor => ArrowKey(state, scene, env, cursor),
-        Nothing = _ => true,
-    });
+        TypingAction.Form form => FormKeys.Handle(state, scene, env, form.Action),
+        TypingAction.ConvertOrCommitEnglish => SpaceKey(state, scene, env, separateRoles: false),
+        TypingAction.Convert => SpaceKey(state, scene, env, separateRoles: true),
+        TypingAction.ConvertAsJapanese => ConvertAndKeep(state, scene, env, scene.Input.Text, ConversionTrigger.Space, preferJapanese: true),
+        TypingAction.ConvertAsRomaji => ConvertKey(state, scene, env),
+        TypingAction.Commit => ReturnKey(state, scene, env),
+        TypingAction.CommitTyped => CommitAndKeep(state, scene, env),
+        TypingAction.Assist assist => TabKey(state, scene, env, assist),
+        TypingAction.Cancel => EscapeKey(state, scene, env, stepBack: false),
+        TypingAction.StepBack => EscapeKey(state, scene, env, stepBack: true),
+        TypingAction.DeleteBackward => DeleteBackward(state, scene, env),
+        TypingAction.DeleteForward => DeleteForward(state, scene, env),
+        TypingAction.Cursor cursor => ArrowKey(state, scene, env, cursor),
+        TypingAction.Nothing => true,
+        _ => throw new InvalidOperationException(),
+    };
+
+    private static bool ConvertAndKeep(CompositionState state, CompositionScene.WithInput scene, CompositionEnv env, CompositionTextState text, ConversionTrigger trigger, bool preferJapanese)
+    {
+        Convert(state, scene, env, text, trigger, preferJapanese);
+        return true;
+    }
+
+    private static bool CommitAndKeep(CompositionState state, CompositionScene.WithInput scene, CompositionEnv env)
+    {
+        CompositionCommit.Commit(state, scene, env);
+        return true;
+    }
 
     /// <summary>場面の入力を next にした場面。</summary>
     private static CompositionScene.WithInput Set(CompositionState state, CompositionScene.WithInput scene, CompositionInput next) =>
@@ -85,7 +90,7 @@ internal static class TypingKeys
             Set(state, scene, input with { Text = input.Text.Append(' ') });
             return true;
         }
-        // 設定「入力中のキーの役割を分ける」: 英字と判定した語でも、Space で空白を足さずに候補を開く。
+        // 設定「入力中のキーの役割を分ける」: 英字のまま確定して空白を入れない。
         // 英字で見えている語も、英字を最初の候補に残し、ローマ字として読めれば日本語の候補も選べる (issue #199)
         if (separateRoles && !CompositionLifecycle.IsProtectedInput(scene)) Convert(state, scene, env, input.Text, ConversionTrigger.Space);
         // 保護区間 (メンション・URL・パス) の末尾は、自動変換せず原文のまま + 半角空白で確定する。
@@ -95,30 +100,26 @@ internal static class TypingKeys
     }
 
     /// <summary>
-    /// Space: 英字・数字と判定した入力では、確定せずに変換コンテキスト (打った文字) を保ったまま半角の空白を足す (#51)。
+    /// Space: 英語と判定した語で終わっているなら、変換せずに打った文字へ半角の空白を足す (#51)。
     /// 続けて打つとそのまま続きを打て、確定は Enter・変換は変換キーや Shift+Space。
     /// 数字だけ (1、2026) も同じく空白を足す。変換して ① 一 Ⅰ などの候補を出すには変換キーや Shift+Space を押す。
     /// </summary>
     private static void SpaceCommitsOrConverts(CompositionState state, CompositionScene.WithInput scene, CompositionEnv env)
     {
         var input = scene.Input;
-        if (StartsConversionDespiteEnglish(input.Text, env))
+        if (!SpaceCommits(input.Text, env))
         {
             ConversionStart.StartConversion(state, input, env, ConversionTrigger.Space);
         }
-        else if (SpaceCommitsMarkdownMarker(input))
+        else if (SpaceCommitsMarkdownMarker(input.Text))
         {
             // Markdown の記号だけは、変換せず打った半角 + 空白で確定する
             CompositionCommit.CommitText(state, env, ComposedText.English(TypedText.Of(input.Text, env).Raw + " "), preserveText: true, rule: "Space: Markdown の記号なので打ったまま");
         }
-        else if (SpaceCommitsAsEnglish(input.Text, env))
-        {
-            // 英字と判定した入力は、確定せずに打った文字へ空白を足す (EnglishFirst の Space と同じ)。次の文字は続けて同じ変換ボックスに入る
-            Set(state, scene, input with { Text = input.Text.Append(' ') });
-        }
         else
         {
-            ConversionStart.StartConversion(state, input, env, ConversionTrigger.Space);
+            // 英字と判定した入力は、確定せずに打った文字へ空白を足す (EnglishFirst の Space と同じ)。次の文字は続けて同じ変換ボックスに入る (#51)
+            Set(state, scene, input with { Text = input.Text.Append(' ') });
         }
     }
 
@@ -283,11 +284,11 @@ internal static class TypingKeys
     }
 
     /// <summary>
-    /// Space を押したときに、変換ではなく空白を足す場面か (英語・数字で終わる 3 条件 + 英語の空白の後ろ)。
-    /// 例: hello (英語と判定) → true、2026 (数字だけ) → true、kana → false。Tab で変換を始めるかの判定にも使う。
+    /// Space を押したときに、変換ではなく確定して空白を入れる場面か (英語・数字か、かなにならない子音で終わる)。
+    /// 例: hello (英語と判定) → true、kana → false。Tab で変換を始めるかの判定にも使う。
     /// </summary>
     private static bool SpaceCommitsAsEnglish(CompositionTextState text, CompositionEnv env) =>
-        SpaceCommitsAlphanumeric(text, env) || SpaceCommitsEnglishOrDigits(text, env) || SpaceCommitsAutoEnglish(text, env) || SpaceAfterEnglishSpace(text, env);
+        SpaceCommitsAlphanumeric(text, env) || SpaceCommitsEnglishOrDigits(text, env) || SpaceAfterEnglishSpace(text, env);
 
     /// <summary>Space で英字とスペースを入れた後の空白か (続けて Space を押した: google  shell)。直前の区間が英語なら、変換せずにもう 1 つ空白を足す。</summary>
     private static bool SpaceAfterEnglishSpace(CompositionTextState text, CompositionEnv env)
@@ -299,7 +300,19 @@ internal static class TypingKeys
         return last.IsEnglish;
     }
 
-    private static bool SpaceCommitsMarkdownMarker(CompositionInput input) => input.Text.Mode == DisplayMode.Auto && input.Text.IsMarkdownMarker;
+    private static bool SpaceCommitsMarkdownMarker(CompositionTextState text) => text.Mode == DisplayMode.Auto && text.IsMarkdownMarker;
+
+    /// <summary>Space の役割を分けない設定で、Space が変換ではなく確定して空白を入れるか。</summary>
+    private static bool SpaceCommits(CompositionTextState text, CompositionEnv env) =>
+        !StartsConversionDespiteEnglish(text, env) && (SpaceCommitsMarkdownMarker(text) || SpaceCommitsAsEnglish(text, env));
+
+    /// <summary>打っている間の Space が変換を始めるか (<see cref="SpaceKey"/> と同じ判定)。操作の案内に使う。</summary>
+    internal static bool SpaceStartsConversion(CompositionTextState text, CompositionEnv env)
+    {
+        // Space は、カーソルを末尾に戻してから処理する (Handle)
+        if (text.HasTail) text = text.MergeTail();
+        return !(text.Mode == DisplayMode.Auto && text.HasProtectedTail()) && (env.Settings.SeparateKeyRoles || !SpaceCommits(text.Settle(), env));
+    }
 
     private static bool SpaceCommitsAlphanumeric(CompositionTextState text, CompositionEnv env) =>
         TypedText.Of(text, env).IsAlphanumericAt(final: true);
@@ -315,12 +328,12 @@ internal static class TypingKeys
         return typed.Segments() switch
         {
             [.., { IsEnglish: true }] => true,
-            [.., { IsEnglish: true }, { Kana: [.., >= '0' and <= '9'] } last] => typed.Display(final: true).TakeLast(last.Kana.Length).All(char.IsAscii),
+            // かなにならない子音だけが残っている (my、Ed の d)。変換する日本語が無い
+            [.., { Kana: "" }] => typed.Display(final: true) is [.., var last] && char.IsAsciiLetter(last),
+            [.., { IsEnglish: true }, { Kana: [.., >= '0' and <= '9'] } digits] => typed.Display(final: true).TakeLast(digits.Kana.Length).All(char.IsAscii),
             _ => false,
         };
     }
-
-    private static bool SpaceCommitsAutoEnglish(CompositionTextState text, CompositionEnv env) => text.Mode == DisplayMode.Auto && env.Detector.Words.IsEnglishAtWordEnd(TypedText.Of(text, env).Raw, !env.Settings.AutoDetection);
 
     /// <summary>
     /// Space の分岐で変換を始める (StartConversion に行く) 場面か。Tab で始めるときも同じ場面に限る (issue #219)。

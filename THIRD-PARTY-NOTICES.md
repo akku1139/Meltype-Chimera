@@ -2,7 +2,7 @@
 
 Meltype のソースコード (このリポジトリ) には、次のものを除いて他者の著作物は含まれていません。
 
-- ローマ字の表の AZIK (`dictionaries/special/romaji-azik.generated.txt`): [benizara](https://github.com/k-ayaki/benizara) の配列定義ファイルから取りました。MIT License (Copyright (c) 2018 綾木健一郎)
+- かな配列 (月配列 U9・花配列・NICOLA・中指NICOLA・TRON 配列) の表 (`dictionaries/special/input-layouts.txt` のかなの配列のうち月配列 2-263 式を除く部分) と、ローマ字の表の AZIK (`dictionaries/special/romaji-azik.generated.txt`): [benizara](https://github.com/k-ayaki/benizara) の配列定義ファイルから取りました。MIT License (Copyright (c) 2018 綾木健一郎)
 
 ## 配布用パッケージに同梱しているもの
 
@@ -75,6 +75,8 @@ NATO(北大西洋条約機構) のように、英字の略語と日本語の正�
 ### 英単語のカタカナ表記 (dictionaries/special/katakana-spellings.generated.txt)
 
 export → エクスポート のように、英語として打った語の変換の候補にカタカナ表記を出すのに使います。JMdict のカタカナ語の英訳から括弧の説明を外し、よく使う英単語 1 語になるものを `tools/make-katakana-spellings.ts` で取り出して作りました。英訳が一致しただけの別語を減らすため、[CMUdict](https://github.com/cmusphinx/cmudict) の発音とカタカナの子音の並びが一致する組だけを残しています。CMUdict は生成時の照合にだけ使い、実行時には使いません。著作権・ライセンスは英訳の候補と同じ (EDRDG、CC BY-SA 4.0) で、この派生データも CC BY-SA 4.0 です。
+
+この表を逆に引いて、カタカナで打った語の候補に英語の綴り (えくすぽーと → export) を出すのにも使います。この表に無い語は `dictionaries/special/katakana-to-english.txt` に書いています。このファイルの「そのほかの語」は、[Mozc](https://github.com/google/mozc) の辞書のカタカナの名詞と英単語を結び付けた `dictionaries/engine/loanwords.txt` から、綴りの正しい組を選んだものです (Mozc の辞書のライセンスは上の表のとおり)。
 
 CMUdict の LICENSE の全文:
 
@@ -535,6 +537,7 @@ above as far as the program is concerned.
 | `person-names.generated.txt` | SKK 辞書 SKK-JISYO.jinmei・SKK-JISYO.fullname | Wnn Consortium、SKK Development Team、Akie Kaidoh | GPL-2.0-or-later (同上) |
 | `names.generated.txt` | SKK 辞書 SKK-JISYO.jinmei の読み | Wnn Consortium、SKK Development Team | GPL-2.0-or-later (同上) |
 | `laws.generated.txt` | [e-Gov 法令検索](https://laws.e-gov.go.jp/) の法令 API の、今ある法律の題名と読み | デジタル庁 | [公共データ利用規約 (第1.0版)](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0) (CC BY 4.0 と互換)。出典: e-Gov 法令検索。題名と読みを取り出して加工した |
+| `academic.generated.txt` | [科学技術用語形態素解析辞書](https://dbarchive.biosciencedbc.jp/jp/mecab/desc.html) (JSTシソーラス 2015年版の見出し語) | バイオサイエンスデータベースセンター (NBDC) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。科学技術用語形態素解析辞書 © バイオサイエンスデータベースセンター licensed under CC表示-継承4.0 国際。この派生データも CC BY-SA 4.0 |
 
 どの辞書も、Mozc が読みから出せる語を除いています (Mozc に読みを変換させて比べた)。
 
@@ -570,9 +573,9 @@ Meltype 本体と同じライセンス (GPL-3.0-or-later) です。
 
 ### Mozc-UT の辞書
 
-Mozc のデータ (`mozc.data`) には、[Mozc-UT](https://github.com/utuhiro78) の次の 6 つの辞書の語が入っています (版は `native/mozc/UT_DICTIONARIES`)。
+変換辞書 (`meltype.dic`) には、[Mozc-UT](https://github.com/utuhiro78) の次の 6 つの辞書の語が入っています (版は `native/mozc/UT_DICTIONARIES`)。
 Meltype は、コストに 1000 を足し、品詞 ID を Meltype が使う Mozc の版のものに置き換え、Mozc の辞書と重複する語と読みがひらがなでない語を除いて組み込んでいます。
-ライセンスと帰属の表示、上流の `LEGAL` (SudachiDict)・`COPYING` (mecab-ipadic-NEologd)、Apache License 2.0 の全文は、`mozc_server` の隣の `MOZC-UT-NOTICE.txt` にあります。
+ライセンスと帰属の表示、上流の `LEGAL` (SudachiDict)・`COPYING` (mecab-ipadic-NEologd)、Apache License 2.0 の全文は、`meltype.dic` の隣の `MOZC-UT-NOTICE.txt` にあります。
 
 | 辞書 | 元のデータ | ライセンス |
 | --- | --- | --- |

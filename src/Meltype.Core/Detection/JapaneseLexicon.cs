@@ -126,6 +126,9 @@ internal sealed class JapaneseLexicon
             : common.IsInflected(previous) || rare.IsInflected(previous);
     }
 
+    /// <summary>kana が、よく使う語の活用した形か (じらし・じらさ)。</summary>
+    internal static bool IsCommonInflected(string kana) => CommonConjugation.Value.IsInflected(kana);
+
     public static JapaneseLexicon Load(RomajiDetector romaji) => new(romaji, CommonReadings.Words, CommonConjugation.Value.Forms);
 
     public int Count { get; }
@@ -257,8 +260,7 @@ internal sealed class JapaneseLexicon
     /// </summary>
     public bool IsCommonJapanese(string letters)
     {
-        var lower = letters.ToLowerInvariant();
-        if (_romaji.AnalyzeFragment(lower, final: true) is not { IsValid: true, Partial: "", Kana: { Length: >= 2 } kana }) return false;
+        if (!_romaji.TryConvertFragment(letters, final: true, out var kana) || kana.Length < 2) return false;
         return Segment(kana) <= kana.Length / 2.0;
     }
 
