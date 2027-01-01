@@ -8,7 +8,7 @@ namespace Meltype.Conversion.Engines;
 /// llama-server の場所が空なら PATH の llama-server を探し (見つからなければ空 = Zenzai を使わない)、
 /// モデルの場所が空なら空にする (モデルが無ければ Zenzai を使わない)。ZenzaiHolder は空を「使わない」とみなす。
 /// </summary>
-internal static class ZenzaiBundle
+public static class ZenzaiBundle
 {
     /// <summary>PATH から探す llama-server のファイル名 (Windows は .exe も見る)。</summary>
     public static string ServerFileName => "llama-server";

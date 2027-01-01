@@ -18,6 +18,7 @@ fcitx5 のトレイのアイコン (日本語入力はピンクの「あ」、�
 ## ビルドする
 
 .NET 11 SDK を使います。公式配布物の NativeAOT は glibc 2.34 を基準にビルドします。手元では、`MELTYPE_SYSROOT` を指定しなければビルド環境の glibc が基準になります。古いディストリビューションへ配る場合は [native/build-core-linux.sh](../native/build-core-linux.sh) と [CI の sysroot 設定](../.github/actions/linux-native/action.yml) を参照してください。
+パッケージのビルドには変換辞書 `meltype.dic` (`native/dictionary/meltype.dic` に置くか環境変数 `MELTYPE_DIC` で指定。[native/mozc/README.md](../native/mozc/README.md)) が必要です。
 
 Linux でビルドできます (必要なものは `linux/build-cli.sh` の先頭にあります。`--setup` は Arch Linux の pacman で入れます)。
 
@@ -25,7 +26,7 @@ Linux でビルドできます (必要なものは `linux/build-cli.sh` の先�
 bash linux/build-cli.sh --setup --all
 ```
 
-`--all` は、本体のテスト → Mozc (mozc_server) のビルド → パッケージの作成までをまとめて行います。できたものは `linux/build/Meltype-linux/` に入ります。
+`--all` は、本体のテスト → パッケージの作成までをまとめて行います。できたものは `linux/build/Meltype-linux/` に入ります。
 
 一部だけ行うときは、次のように分けて実行できます。
 

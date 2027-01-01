@@ -33,7 +33,7 @@ class IntegrationTests(unittest.TestCase):
         cls.addClassCleanup(cls.data.cleanup)
         os.environ["MELTYPE_DATA_DIR"] = cls.data.name
         (Path(cls.data.name) / "config.json").write_text(json.dumps({
-            "SpaceAroundEnglish": True, "LiveConversion": False, "SigilWordsDirect": False,
+            "SpaceAroundEnglish": True, "LiveConversion": False, "SigilWordsDirect": False, "EnglishMentions": True,
             "ModeIndicator": "OnSwitchAndFocus", "AltKeysSwitchKeyboard": True, "SettingsVersion": 10}),
             encoding="utf-8")
         loader = importlib.machinery.SourceFileLoader(
@@ -168,7 +168,6 @@ class IntegrationTests(unittest.TestCase):
         # 「今日はいい天気ですね」は「今日はいい天気です」に「ね」を足すだけでも表示できる。
         self.type_text("tenki")
         expected = "天気"
-        self.assertNotEqual(expected, self.engine.marked, "打鍵の処理の中では答えを待たない")
         context = GLib.MainContext.default()
         deadline = time.monotonic() + 10
         while self.engine.marked != expected and time.monotonic() < deadline:
@@ -457,6 +456,9 @@ class IntegrationTests(unittest.TestCase):
         self.assertIsNone(self.engine.aux)
         self.engine.do_set_cursor_location(100, 100, 1, 20)
         self.assertEqual("あ", self.engine.aux)
+        # 前の入力の変換の結果が遅れて届いても、変換中でなければ表示を消さない
+        self.product._refresh_focused()
+        self.assertEqual("あ", self.engine.aux)
         self.special(IBus.KEY_Eisu_toggle)
         self.assertEqual(("A", "A"), (self.engine.panel_mode, self.engine.aux))
         self.special(IBus.KEY_Hiragana_Katakana)
@@ -474,6 +476,29 @@ class IntegrationTests(unittest.TestCase):
         self.assertFalse(self.scalar("a", IBus.ModifierType.CONTROL_MASK))
         self.assertEqual("@kuraido", self.engine.document)
         self.assertEqual(["@kuraido"], self.engine.commits)
+
+    def test_release_is_passed_only_after_a_passed_press(self):
+        # キーの解放は、押下をアプリに通したキーだけをアプリに通す (evdev の keycode)
+        release = IBus.ModifierType.RELEASE_MASK
+        self.assertFalse(self.engine.do_process_key_event(IBus.KEY_Left, 105, 0))
+        self.assertFalse(self.engine.do_process_key_event(IBus.KEY_Left, 105, release))
+        self.assertTrue(self.engine.do_process_key_event(IBus.KEY_k, 37, 0))
+        # Reset (Enter のたびに来るクライアントがある) のあとに届いた解放も、押下と対にする
+        self.engine.do_reset()
+        self.assertTrue(self.engine.do_process_key_event(IBus.KEY_k, 37, release))
+        # Shift を先に離すと、解放の keyval は押下と違う
+        self.assertTrue(self.engine.do_process_key_event(IBus.KEY_A, 30, IBus.ModifierType.SHIFT_MASK))
+        self.assertTrue(self.engine.do_process_key_event(IBus.KEY_a, 30, release))
+
+    def test_release_of_held_keys_is_sent_on_focus_out(self):
+        # フォーカスが外れると、押していたキーの解放はこのエンジンに届かない。本体には割り込まれて離したと送り、あとで届いた解放はアプリに通す
+        sent = []
+        send = self.engine.send
+        self.engine.send = lambda event_type, **fields: sent.append((event_type, fields)) or send(event_type, **fields)
+        self.assertTrue(self.engine.do_process_key_event(IBus.KEY_k, 37, 0))
+        self.engine.do_focus_out()
+        self.assertIn(("KeyReleased", {"key": {"vk": 0, "interrupted": True, "physical": {"type": "Evdev", "code": 37}}}), sent)
+        self.assertFalse(self.engine.do_process_key_event(IBus.KEY_k, 37, IBus.ModifierType.RELEASE_MASK))
 
     def test_no_empty_preedit_before_commit(self):
         # 確定 (commit-text) の直前に「変換中の文字を消すだけ」の preedit 更新を送らない。

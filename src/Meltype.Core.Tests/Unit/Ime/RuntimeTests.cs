@@ -15,79 +15,14 @@ namespace Meltype.Tests;
 public static class RuntimeTests
 {
     [Fact]
-    public static void MissingZenzai_ConvertsWithInProcessMozc()
+    public static void MissingZenzai_ConvertsWithTheDictionary()
     {
-        // Zenzai のモデルの場所が空 (同梱しないので、設定するまで使わない) なら Mozc だけで変換する
         using var directory = new TempDirectory();
         using var runtime = new MeltypeRuntime(directory.Path);
         Assert.True(runtime.Settings.Current.UseZenzai);
-        var converter = runtime.CreateConverter(directory.Path, new FakeMozc(FakeMozc.Answer));
-        Assert.True(converter.ConvertClauses("きょう", null) is [{ Text: "今日", Zenzai: false }]);
+        var converter = runtime.CreateConverter(directory.Path);
+        Assert.True(converter.Convert("きょう", null) is [{ Text: "今日", Zenzai: false }]);
         Assert.Equal("llama-server かモデルが見つかりません", runtime.ZenzaiStatus());
-    }
-
-    [Fact]
-    public static void Dispose_EndsTheZenzaiServer()
-    {
-        // Mac・Linux には Windows のジョブオブジェクトが無いので、終了するとき (meltype_shutdown) に解放して llama-server を終わらせる
-        if (OperatingSystem.IsWindows() || !File.Exists("/bin/sh")) return;
-        using var app = new TempDirectory();
-        var server = app.Write(ZenzaiBundle.ServerFileName, "#!/bin/sh\nexec sleep 120\n");
-        File.SetUnixFileMode(server, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        var model = app.Write("model.gguf", "");
-        using var directory = new TempDirectory();
-        // 同梱しないので、llama-server とモデルの場所を設定に書く (空なら PATH の llama-server、モデルが空なら Zenzai を使わない)
-        File.WriteAllText(Path.Combine(directory.Path, "config.json"), System.Text.Json.JsonSerializer.Serialize(new { ZenzaiServerPath = server, ZenzaiModelPath = model }));
-        using var runtime = new MeltypeRuntime(directory.Path);
-        // 変換すると Zenzai (偽の llama-server) を起動する
-        runtime.CreateConverter(app.Path).ConvertClauses("きょう", null);
-        var records = ZenzaiConverter.ServerRecords(directory.Path);
-        string? record = null;
-        for (var i = 0; i < 100 && record is null; i++)
-        {
-            record = Directory.Exists(records)
-                ? Directory.GetFiles(records, "*.pid").FirstOrDefault(f => File.ReadAllLines(f) is [_, "llama-server", ..])
-                : null;
-            if (record is null) Thread.Sleep(50);
-        }
-        Assert.True(record is not null, "llama-server を起動して記録した");
-        using var process = System.Diagnostics.Process.GetProcessById(int.Parse(File.ReadAllLines(record!)[0], System.Globalization.CultureInfo.InvariantCulture));
-        runtime.Dispose();
-        Assert.True(process.WaitForExit(5000), "解放したら llama-server を終わらせる");
-        Assert.True(!File.Exists(record), "終わらせた llama-server の記録を消す");
-    }
-
-    // #2014
-    [Fact]
-    public static void MozcLearningOfOlderVersions_IsDiscarded()
-    {
-        // 前の版が Mozc に覚えさせた区切り (boundary.db・segment.db) は、読みを誤った位置で区切る変換 (しょうひ → ショウ日) を固定する。変換エンジンを作るときに捨てる
-        using var directory = new TempDirectory();
-        using var runtime = new MeltypeRuntime(directory.Path);
-        var profile = Path.Combine(directory.Path, "mozc");
-        Directory.CreateDirectory(profile);
-        File.WriteAllText(Path.Combine(profile, "boundary.db"), "");
-        File.WriteAllText(Path.Combine(profile, "segment.db"), "");
-        var server = MeltypeRuntime.MozcServerPath(directory.Path);
-        File.WriteAllText(server, "installed server");
-        runtime.CreateConverter(directory.Path);
-        Assert.True(!File.Exists(Path.Combine(profile, "boundary.db")), "前の版の区切りの学習を捨てる");
-        Assert.True(!File.Exists(Path.Combine(profile, "segment.db")), "前の版の候補の学習を捨てる");
-        Assert.Equal("installed server", File.ReadAllText(server), "アプリの配置先と同じデータフォルダーでも、mozc_server を残す");
-    }
-
-    // #2014
-    [Fact]
-    public static void UnremovableMozcLearningDoesNotPreventStartup()
-    {
-        using var directory = new TempDirectory();
-        using var runtime = new MeltypeRuntime(directory.Path);
-        // 学習ファイルの名前にフォルダーがある場合も、消せないユーザーデータとして扱って起動を続ける。
-        // File.Delete は Windows・Linux とも UnauthorizedAccessException を投げる。
-        var blocked = Path.Combine(directory.Path, "mozc", "boundary.db");
-        Directory.CreateDirectory(blocked);
-        runtime.CreateConverter(directory.Path);
-        Assert.True(Directory.Exists(blocked), "消せなくても変換エンジンを作れる");
     }
 
     [Fact]
@@ -101,7 +36,7 @@ public static class RuntimeTests
             <?xml version="1.0" encoding="UTF-8"?>
             <plist version="1.0"><array><dict><key>phrase</key><string>雪代</string><key>shortcut</key><string>ゆきしろ</string></dict></array></plist>
             """);
-        new TestSession(runtime.SessionParts(new TypingHarness.FakeConverter(), _ => null), () => runtime.Settings.Current)
+        new TestSession(runtime.SessionParts(new ConversionService(new TypingHarness.FakeConverter())), () => runtime.Settings.Current)
             .HandleKey('A', 'a', false, false, false, false);
         Assert.Equal("雪代", runtime.UserDictionary.Lookup("ゆきしろ") is [var word, ..] ? word : "(なし)");
     }

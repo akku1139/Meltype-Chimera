@@ -1,4 +1,4 @@
-# Mozc の変換サーバー
+# Mozc / Mozc-UT 辞書データ
 
 Meltype はデスクトップ・TTY で、[Mozc](https://github.com/google/mozc)
 (Google 日本語入力のオープンソース版、BSD-3-Clause) の変換サーバー `mozc_server` を別のプロセスで動かし、Mozc の IPC で Mozc の命令 (`src/protocol/commands.proto`) を送って変換します。
@@ -22,21 +22,18 @@ Android では同じプロセス内の Mozc を JNI 経由で使い、1 行の�
 | `tests/` | `merge-ut-dictionary.py`・`make-meltype-dictionary.py` のテスト。本物の Mozc も Mozc-UT の辞書も要らない |
 | `bin/linux/` | ビルドした `mozc_server` と `mozc.data` (Git には入れない)。`linux/stage.sh` が配布物の `mozc/` に同梱する。`bin/release/` は `tools/fetch-mozc.ts` が取り出したもの |
 
-## Mozc のデータ
+## 組み込まれる辞書
 
-`mozc_server` の隣に置く Mozc のデータ `mozc.data` は、Mozc の辞書に次の語を足したものです。
+`meltype.dic` は、Mozc の辞書データ (`src/data/dictionary_oss`) に次を組み合わせて生成します。
 
-- Meltype の語の辞書の語のうち、Mozc の辞書に無い活用しない日本語の語 (選び方は `make-meltype-dictionary.py` の先頭)
-- Mozc・Zenzai の誤変換を直す語句 (`dictionaries/special/cheap-zenzai-clone.txt`・`zenzai-guesses-wrong.txt`) のうち、活用しない語句。Mozc の辞書にある語句も入れる。Mozc がこの語句にした文節は、Zenzai の答えで置き換えません (`EngineFixes.cs`)
-- Mozc-UT の辞書 (`UT_DICTIONARIES`) の語。人名・地名・SudachiDict・NEologd・EDICT2・SKK-JISYO の 6 つで、コストを 1000 上げて入れる (値の理由は `merge-ut-dictionary.py` の `COST_OFFSET`)。新しい版が出たら `ut-dictionaries-update.yml` が Issue を立てるので、`UT_DICTIONARIES` の commit と SHA-256 を替え、`MOZC-UT-NOTICE.txt` を確かめる
+- Meltype の語の辞書 (`dictionaries/words/`) および誤変換を直す語句 (`dictionaries/special/cheap-zenzai-clone.txt`・`zenzai-guesses-wrong.txt`)
+- Mozc-UT の辞書 (`UT_DICTIONARIES`)。人名・地名・SudachiDict・NEologd・EDICT2・SKK-JISYO の 6 つで、コストを上げて組み込みます (値の理由は `merge-ut-dictionary.py` の `COST_OFFSET`)。新しい版が出たら `ut-dictionaries-update.yml` が Issue を立てるので、`UT_DICTIONARIES` の commit と SHA-256 を替え、`MOZC-UT-NOTICE.txt` を確かめます
 
-Core は `mozc_server` につないだら、Mozc の命令 `SEND_ENGINE_RELOAD_REQUEST` で `mozc.data` を読ませます (`MozcServer.LoadData`)。
-`mozc_server` は語を空にしてビルドし、`mozc.data` は Mozc のデータのターゲット (`//data_manager/oss:mozc_dataset_for_oss`) だけをビルドするので、語の辞書を変えても `mozc_server` は変わりません。
-`mozc.data` は、同じ Mozc (`MOZC_COMMIT`) から作った `mozc_server` でしか読めません。ビルドスクリプトは、Mozc-UT の辞書を Mozc を置く場所の `ut-dictionaries/` に取ってきて、次のビルドで使い回します。
+## `meltype.dic` を手元で作る
 
-Mozc のユーザー辞書の語のコストには、語の数に応じた値 (500 × ln(語数 + 1)) が足されるので、語が増えるほど語が効かなくなります (#3047)。ユーザー辞書には、利用者の登録した語のほかは、語の辞書と誤変換を直す語句の活用する語だけを渡します (`UserDictionary.cs`)。
+必要なものは Python 3.10 以降、Git、.NET 11 SDK です。リポジトリのルートから実行します。スクリプトは `MOZC_COMMIT` と `UT_DICTIONARIES` に固定された Mozc と Mozc-UT の辞書データを取得し、Mozc-UT の圧縮ファイルを SHA-256 で検証します。Mozc 本体のビルドは不要です。
 
-## パッチ
+Linux・macOS:
 
 `mozc.patch` は、利用者が別に入れた Mozc (OSS 版) とプロファイル・IPC を共有しないためのものです。変換の手順は Core (`src/Meltype.Core/Conversion/Engines/MozcServer.cs`) が Mozc の命令で組み立て、パッチには入れません。
 
@@ -62,6 +59,4 @@ GitHub Actions では `.github/actions/linux-mozc` が同じスクリプトで�
 
 Linux では `native/mozc/build-mozc.sh` でビルドします。GitHub Releases の依存ファイルは Bazel の公式ミラー (`mirror.bazel.build`) を先に試し、なければ元の URL から取得します。取得した内容は、依存関係の定義にあるハッシュで Bazel が検証します。
 
-Meltype は Mozc に学習させません。Mozc のユーザーデータの場所 (OS ごとの Meltype データフォルダーの `mozc/`) から、Meltype は起動のたびに学習データ (`boundary.db`・`segment.db`) だけを消します。データフォルダーの場所は [共通の使い方](../../docs/USAGE.md#データと学習) を参照してください。
-
-Meltype は、Mozc の設定を操作する候補 (`COMMAND_CANDIDATE`) を変換結果から除外します。「シークレットモードをオン」などは入力する文字ではなく、Meltype ではその操作も実行しないためです。
+Mozc と Mozc-UT のデータは OS の一時ディレクトリに取得し、スクリプトの終了時に削除します。実行するたびに取得します。`native/dictionary/meltype.dic` が生成されます。

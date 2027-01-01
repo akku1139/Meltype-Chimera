@@ -209,9 +209,9 @@ public sealed class Settings
     [JsonConverter(typeof(InputModeJsonConverter))]
     public InputMode Mode { get; set; } = InputMode.Tsf;
 
-    [Category("入力方式"), DisplayName("ローマ字の配列"), Platforms(Platform.Windows),
-     Description("Meltype キーボードのみ。")]
-    public RomajiLayout RomajiLayout { get; set; } = RomajiLayout.Qwerty;
+    [Category("入力方式"), DisplayName("配列"),
+     Description("かなの配列 (JIS かな・月配列・花配列・NICOLA など) では、英語の自動判定を使いません (打ったかなをそのまま読みにします)。")]
+    public InputLayout InputLayout { get; set; } = InputLayout.Qwerty;
 
     [Category("入力方式"), DisplayName("ローマ字の表"),
      Description("変更は再起動後に反映します。")]
@@ -228,10 +228,11 @@ public sealed class Settings
      Description("例: /command・$skill・@ファイル名")]
     public bool SigilWordsDirect { get; set; } = true;
 
-    // 英字の名前のメンション (@kuraido) を英字のまま入れるのが既定。日本語の名前でメンションするチャット (LINE WORKS・Discord) のために OFF にできるようにする
+    // 日本語の名前でメンションするチャット (Discord のロール・LINE WORKS) に合わせて、既定は OFF。英字の名前 (@kuraido) でメンションする人は ON にする。
+    // コードの入力欄の @ (@param・@src/app.ts) は、OFF でも SigilWords がそのままアプリへ渡す
     [Category("英語 / 日本語の判定"), DisplayName("@ の後ろを英語にする"),
-     Description("OFF: @tanakasan → @田中さん")]
-    public bool EnglishMentions { get; set; } = true;
+     Description("OFF: @tanakasan → @田中さん、ON: @tanakasan のまま")]
+    public bool EnglishMentions { get; set; }
 
     // コード入力のコメントの記号は、設定画面でこの順に並ぶ。言語ごとに探せるよう、組で使う // と /* を並べ、使う人の少ない REM を最後にする
     [Category("英語 / 日本語の判定"), DisplayName("コード入力の // コメント")]
@@ -276,9 +277,17 @@ public sealed class Settings
      Description("空なら Zenzai を使いません。")]
     public string ZenzaiModelPath { get; set; } = "";
 
+    [Category("変換"), DisplayName("Zenzai: 計算に使うデバイス"), Platforms(Platform.Windows | Platform.Linux),
+     Description("空なら自動 (GPU と CPU の速い方)。固定する例: CPU、Vulkan0")]
+    public string ZenzaiDevice { get; set; } = "";
+
     [Category("便利変換"), DisplayName("リアルタイム敬語変換"),
      Description("例: りょうかい → 承知いたしました")]
     public bool KeigoMode { get; set; }
+
+    [Category("便利変換"), DisplayName("英語の短縮語を自動でひらく"),
+     Description("例: idk → I don't know")]
+    public bool ExpandEnglishAbbreviations { get; set; }
 
     [Category("便利変換"), DisplayName("計算式"),
      Description("例: 1+2*3 → 7")]
@@ -444,7 +453,7 @@ public sealed class Settings
     internal bool? LegacyHankaku { get; set; }
 
     [JsonIgnore, Browsable(false)]
-    public IReadOnlyList<ToggleShortcut> EffectiveToggleShortcuts => ToggleShortcuts ?? ToggleShortcut.Defaults();
+    public IReadOnlyList<ToggleShortcut> EffectiveToggleShortcuts => ToggleShortcuts ?? ToggleShortcut.DefaultList;
 
     /// <summary>旧形式の追加キーを読み込むためだけの項目。正規化時に一覧へ移し、保存時には出力しない。</summary>
     [Browsable(false), JsonInclude, JsonPropertyName("ToggleKeyboardShortcuts")]
@@ -499,13 +508,13 @@ public sealed class Settings
     public IReadOnlyList<Diagnostics.ShortcutExclusion> ShortcutExclusions { get; private set; } = [];
 
     /// <summary>
-    /// この PC で決める項目: 起動する llama-server・読み込むモデル (別の PC では場所が違う) と、
+    /// この PC で決める項目: 起動する llama-server・読み込むモデル・計算に使うデバイス (別の PC では場所も GPU も違う) と、
     /// ログ・打った文字の記録・ほかのアプリが送ったキーの扱い。
     /// バックアップで変わらないように、復元しても今の値のままにする。
     /// </summary>
     private static readonly ImmutableArray<string> LocalKeys =
     [
-        nameof(ZenzaiServerPath), nameof(ZenzaiModelPath),
+        nameof(ZenzaiServerPath), nameof(ZenzaiModelPath), nameof(ZenzaiDevice),
         nameof(FileLog), nameof(LogTypedText), nameof(AllowInjectedInput),
         // 履歴の許可は、この端末で選んだものを使う。
         nameof(ClipboardHistoryEnabled),
@@ -540,7 +549,7 @@ public sealed class Settings
         LegacyToggleKeyboardShortcuts = null;
     }
 
-    public const int CurrentVersion = 19;
+    public const int CurrentVersion = 20;
 
     /// <summary>このアプリの確定した文字の入れ方 (<see cref="AppRule.Commit"/>)。アプリ別設定に無ければ自動。</summary>
     public CommitMethod CommitMethodFor(string? processName) => FindRule(processName)?.Commit ?? CommitMethod.Auto;
@@ -694,7 +703,7 @@ public sealed class Settings
         ShortcutExclusions = excluded;
         // 数値で書いた config.json の、今は無い番号 (消した IME 自動切替) は初期値にする
         if (!Enum.IsDefined(Mode)) Mode = InputMode.Tsf;
-        if (!Enum.IsDefined(RomajiLayout)) RomajiLayout = RomajiLayout.Qwerty;
+        if (!Enum.IsDefined(InputLayout)) InputLayout = InputLayout.Qwerty;
         if (!Enum.IsDefined(RomajiTable)) RomajiTable = RomajiTable.Standard;
         if (!Enum.IsDefined(KeyCount)) KeyCount = KeyCountMode.Off;
         if (!Enum.IsDefined(KeyboardDiagram)) KeyboardDiagram = KeyboardDiagramLayout.Jis;
@@ -742,6 +751,7 @@ public sealed class Settings
         // v17: アプリ別設定に既定のルールを保存しないようにした。読み込む前の JSON で移す (MigrateToV17)。
         // v18: 「ゲームでは止める」とアプリの種類「ゲーム」を消し、ゲームは Meltype が判定するようにした。読み込む前の JSON で移す (MigrateToV18)。
         // v19: プロファイルと独自の種類を消した。読み込む前の JSON で移す (MigrateToV19)。
+        // v20: ローマ字の配列・入力方式・かな配列を「配列」にまとめた。読み込む前の JSON で移す (MigrateToV20)。
         SettingsVersion = CurrentVersion;
         return true;
     }
@@ -923,6 +933,25 @@ public sealed class Settings
         }
     }
 
+    /// <summary>
+    /// v20: ローマ字の配列 (RomajiLayout)・入力方式 (InputStyle)・かな配列 (KanaLayout) を「配列」(InputLayout) にまとめた。
+    /// かな入力を消していた版 (v19 まで) は InputStyle・KanaLayout を読まずに残していたので、前のかな入力の利用者のために読み直す。
+    /// 値は名前でも、前の enum の番号でも書いてある (InputStyle: Romaji・Kana。消した Both はローマ字入力。KanaLayout: 番号は前の enum の並び)。
+    /// </summary>
+    internal static void MigrateToV20(JsonObject values)
+    {
+        string[] kanaLayouts = ["Jis", "Tsuki", "Hana", "Nicola", "NakayubiNicola", "Tron", "Tsuki2263"];
+        static string? Name(JsonNode? node, string[] names) => node is not JsonValue value ? null
+            : value.TryGetValue<string>(out var name) ? name
+            : value.TryGetValue<int>(out var number) && number >= 0 && number < names.Length ? names[number]
+            : null;
+        values.Remove("RomajiLayout", out var romaji);
+        values.Remove("InputStyle", out var style);
+        values.Remove("KanaLayout", out var kana);
+        var layout = Name(style, ["Romaji", "Kana"]) == "Kana" ? Name(kana, kanaLayouts) ?? "Jis" : Name(romaji, ["Qwerty", "Sky"]);
+        if (layout is not null && Enum.TryParse<InputLayout>(layout, out var parsed)) values[nameof(InputLayout)] = parsed.ToString();
+    }
+
     private static void MigrateAppListsToV8(JsonObject values)
     {
         string[] lists = ["PasteApps", "NoPasteApps", "TextInputApps"];
@@ -1014,6 +1043,7 @@ public sealed class Settings
         if (version < 18) MigrateToV18(values);
         if (version < 19) MigrateToV19(values);
         if (version < 17) MigrateToV17(values);
+        if (version < 20) MigrateToV20(values);
         // 打鍵数を数えるかは、前の版が keycount.json に書いていた。ここで選んだ値があれば、移さない
         var legacyKeyCount = values.ContainsKey(nameof(KeyCount)) ? null : KeyCounter.LegacyMode(keyCountPath);
         var settings = values.Deserialize(JsonType) ?? new Settings();
